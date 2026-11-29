@@ -47,6 +47,25 @@ const TONE_VAR: Record<SeriesTone, string> = {
 };
 
 const HEIGHT = 200;
+const BAND_OPACITY = 0.22;
+
+/**
+ * The line a series draws: its high value, or its low value on days that
+ * report only one end of a range.
+ */
+export function lineValues(s: ChartSeries): (number | null)[] {
+  if (!s.low) return s.values;
+  return s.values.map((v, i) => v ?? s.low![i] ?? null);
+}
+
+/** The high value on days that report a real range (both ends, and different). */
+export function rangeMask(s: ChartSeries): (number | null)[] {
+  if (!s.low) return s.values.map(() => null);
+  return s.values.map((v, i) => {
+    const lo = s.low![i];
+    return v != null && lo != null && lo !== v ? v : null;
+  });
+}
 const M = { top: 12, right: 12, bottom: 24, left: 40 };
 const BAR_MAX = 24;
 const GAP = 2;
@@ -321,32 +340,55 @@ export function HistoryChart({
 
           {kind === "line" &&
             series.map((s) => {
-              const segs = segments(s.values);
-              const bands = s.low
-                ? segments(
-                    s.values.map((v, i) =>
-                      v != null && s.low![i] != null ? v : null,
-                    ),
-                  )
-                : [];
+              const top = lineValues(s);
+              const segs = segments(top);
+              const ranged = rangeMask(s);
+              const bands = segments(ranged);
               return (
                 <g key={s.id}>
-                  {bands
-                    .filter((seg) => seg.length > 1)
-                    .map((seg) => {
-                      const top = seg.map(([i, v]) => `${cx(i)},${y(v)}`);
-                      const bottom = [...seg]
-                        .reverse()
-                        .map(([i]) => `${cx(i)},${y(s.low![i]!)}`);
+                  {bands.map((seg) => {
+                    if (seg.length === 1) {
+                      // A lone day with a range: a short capsule from min to max.
+                      const i = seg[0]![0];
+                      const yHi = y(s.values[i]!);
+                      const yLo = y(s.low![i]!);
+                      const w = Math.min(10, Math.max(4, band * 0.5));
                       return (
-                        <polygon
-                          key={`band-${seg[0]![0]}`}
-                          points={[...top, ...bottom].join(" ")}
+                        <rect
+                          key={`band-${i}`}
+                          data-range-day
+                          x={cx(i) - w / 2}
+                          y={yHi}
+                          width={w}
+                          height={Math.max(0, yLo - yHi)}
+                          rx={w / 2}
                           style={{ fill: TONE_VAR[s.tone] }}
-                          fillOpacity={0.12}
+                          fillOpacity={BAND_OPACITY}
                         />
                       );
-                    })}
+                    }
+                    const upper = seg.map(([i, v]) => `${cx(i)},${y(v)}`);
+                    const lower = [...seg]
+                      .reverse()
+                      .map(([i]) => `${cx(i)},${y(s.low![i]!)}`);
+                    return (
+                      <g key={`band-${seg[0]![0]}`}>
+                        <polygon
+                          data-range-band
+                          points={[...upper, ...lower].join(" ")}
+                          style={{ fill: TONE_VAR[s.tone] }}
+                          fillOpacity={BAND_OPACITY}
+                        />
+                        <polyline
+                          points={[...lower].reverse().join(" ")}
+                          fill="none"
+                          style={{ stroke: TONE_VAR[s.tone] }}
+                          strokeOpacity={0.5}
+                          strokeWidth={1}
+                        />
+                      </g>
+                    );
+                  })}
                   {segs.map((seg) =>
                     seg.length > 1 ? (
                       <polyline
@@ -390,22 +432,26 @@ export function HistoryChart({
                 strokeWidth={1}
               />
               {kind === "line" &&
-                series.map((s) => {
-                  const v = s.values[active];
-                  if (v == null) return null;
-                  return (
-                    <circle
-                      key={s.id}
-                      cx={cx(active)}
-                      cy={y(v)}
-                      r={4}
-                      style={{
-                        fill: TONE_VAR[s.tone],
-                        stroke: "var(--background)",
-                      }}
-                      strokeWidth={2}
-                    />
-                  );
+                series.flatMap((s) => {
+                  const v = lineValues(s)[active];
+                  if (v == null) return [];
+                  const lowV =
+                    rangeMask(s)[active] != null ? s.low![active]! : null;
+                  return [v, lowV]
+                    .filter((p): p is number => p != null)
+                    .map((p, k) => (
+                      <circle
+                        key={`${s.id}-${k}`}
+                        cx={cx(active)}
+                        cy={y(p)}
+                        r={k === 0 ? 4 : 3}
+                        style={{
+                          fill: TONE_VAR[s.tone],
+                          stroke: "var(--background)",
+                        }}
+                        strokeWidth={2}
+                      />
+                    ));
                 })}
             </g>
           )}
