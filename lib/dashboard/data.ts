@@ -78,10 +78,11 @@ export async function loadDashboard(): Promise<DashboardResult> {
       ski
         .from("forecasts")
         .select(
-          "mountain_id, fetched_at, forecast_date, hi_f, lo_f, snowfall_in, weather_code",
+          "mountain_id, elevation, fetched_at, forecast_date, hi_f, lo_f, snowfall_in, weather_code, wind_max_mph",
         )
         .in("mountain_id", ids)
-        .eq("elevation", "base")
+        // Summit rows too: the go-day score uses the summit's wind.
+        .in("elevation", ["base", "summit"])
         .gte(
           "fetched_at",
           new Date(now.getTime() - FORECAST_WINDOW_MS).toISOString(),

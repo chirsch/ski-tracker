@@ -246,6 +246,52 @@ export type Database = {
           },
         ];
       };
+      mountain_webcams: {
+        Row: {
+          created_at: string;
+          id: number;
+          image_url: string | null;
+          label: string;
+          mountain_id: number;
+          page_url: string;
+          sort: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: never;
+          image_url?: string | null;
+          label: string;
+          mountain_id: number;
+          page_url: string;
+          sort?: number;
+        };
+        Update: {
+          created_at?: string;
+          id?: never;
+          image_url?: string | null;
+          label?: string;
+          mountain_id?: number;
+          page_url?: string;
+          sort?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mountain_webcams_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "mountains";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mountain_webcams_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "latest_conditions";
+            referencedColumns: ["mountain_id"];
+          },
+        ];
+      };
       mountains: {
         Row: {
           active: boolean;
@@ -356,6 +402,52 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "mountains";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      ski_days: {
+        Row: {
+          created_at: string;
+          day: string;
+          id: number;
+          mountain_id: number;
+          note: string | null;
+          rating: number | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          day: string;
+          id?: never;
+          mountain_id: number;
+          note?: string | null;
+          rating?: number | null;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          day?: string;
+          id?: never;
+          mountain_id?: number;
+          note?: string | null;
+          rating?: number | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ski_days_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "mountains";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ski_days_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "latest_conditions";
+            referencedColumns: ["mountain_id"];
           },
         ];
       };

@@ -15,6 +15,7 @@ import {
 } from "@/lib/dashboard/format";
 import type { DashboardMountain } from "@/lib/dashboard/types";
 import { FollowButton } from "@/components/follow-button";
+import { GoDayBadge, GoDayReasons } from "@/components/go-day";
 import { WeatherIcon } from "./weather-icon";
 
 const muted = "text-black/60 dark:text-white/60";
@@ -129,6 +130,11 @@ export function MountainCard({
           <p className={`text-sm ${muted}`}>
             {m.region}, {m.state}
           </p>
+          {m.goDay && (
+            <div className="mt-1.5">
+              <GoDayBadge s={m.goDay} />
+            </div>
+          )}
         </div>
         <div className="flex shrink-0 items-start gap-3">
           {(m.currentTempF != null || m.weatherCode != null) && (
@@ -158,6 +164,8 @@ export function MountainCard({
       </dl>
 
       <SinceYesterday m={m} />
+
+      {m.goDay && m.goDay.label !== "Closed" && <GoDayReasons s={m.goDay} />}
 
       {m.trailBreakdown && <TrailBreakdownStrip b={m.trailBreakdown} />}
 

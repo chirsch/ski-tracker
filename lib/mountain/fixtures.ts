@@ -155,6 +155,20 @@ export const DETAIL_ROWS: MountainDetailRows = {
       features: ["Freestyle Area"],
     },
   ],
+  webcams: [
+    {
+      id: 1,
+      label: "Summit",
+      page_url: "https://whiteface.com/mountain/webcams/",
+      image_url: null,
+    },
+    {
+      id: 2,
+      label: "Legacy Lodge",
+      page_url: "https://whiteface.com/mountain/webcams/",
+      image_url: null,
+    },
+  ],
   // Trails open by difficulty on the days with reports (none on Nov 27-28).
   difficultyDaily: [24, 25, 26, 29].flatMap((d, i) =>
     (
