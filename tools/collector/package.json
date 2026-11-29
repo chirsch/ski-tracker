@@ -1,0 +1,21 @@
+{
+  "name": "ski-collector",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Hourly home collector: loads the resort conditions pages in a real browser and pushes them to the ingest function.",
+  "engines": {
+    "node": ">=23.6"
+  },
+  "scripts": {
+    "collect": "node collect.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "playwright": "1.63.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3"
+  }
+}

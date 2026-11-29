@@ -11,6 +11,7 @@ export default defineConfig({
       "lib/**/*.test.{ts,tsx}",
       "components/**/*.test.{ts,tsx}",
       "supabase/functions/**/*.test.ts",
+      "tools/**/*.test.ts",
     ],
   },
 });

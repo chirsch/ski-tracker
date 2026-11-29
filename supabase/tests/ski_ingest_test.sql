@@ -59,6 +59,8 @@ reset role;
 -- Cron jobs: hourly at :07 and a daily prune; Mixtionary-style jobs untouched.
 do $$ begin
   assert (select schedule from cron.job where jobname = 'ski-ingest-hourly') = '7 * * * *', 'hourly at minute 7';
+  assert (select command from cron.job where jobname = 'ski-ingest-hourly') like '%"conditions": false%', 'hourly job is weather only';
+  assert (select count(*) from cron.job where jobname = 'ski-ingest-hourly') = 1, 'one hourly job';
   assert (select command from cron.job where jobname = 'ski-prune-raw-daily') like '%prune%', 'daily prune';
 end $$;
 

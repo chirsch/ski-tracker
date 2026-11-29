@@ -28,7 +28,22 @@ POST /functions/v1/ingest                      all active mountains
 POST /functions/v1/ingest?slug=gore            one mountain (repeatable)
 POST /functions/v1/ingest?archive_only=1       save raw HTML only, write no rows
 POST /functions/v1/ingest  {"task":"prune"}    delete ski-raw objects older than 60 days
+POST /functions/v1/ingest  {"conditions":false} weather only (what the hourly cron sends)
+POST /functions/v1/ingest  {"task":"targets"}  active mountains and their pages
+POST /functions/v1/ingest  {"task":"push","slug":"gore","html":"...","http_status":200}
+                                               a page the home collector fetched
 ```
+
+## Conditions come from the home collector
+
+The resort sites send Cloudflare's challenge to Supabase's IPs (every hourly run
+on 2026-11-29 got HTTP 403, `cf-mitigated: challenge`). So since migration
+`20261129050000` the hourly cron sends `{"conditions": false}` and only fetches
+weather, and `tools/collector` on Chris's PC loads the pages in a real browser
+and pushes them with `{"task":"push"}`. A pushed page goes through the same
+parse, dedup, archive and `changes` steps and gets its own `scrape_runs` row; a
+failed load (`"error": "challenge: ..."`) is logged as an error run. Pushes
+don't fetch weather. Both need the ingest secret.
 
 The admin page's Test scrape button (T9) uses a dry run instead:
 `POST /functions/v1/ingest?mountain=<slug>&dry=1` with the admin's own JWT in

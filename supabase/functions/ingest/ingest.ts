@@ -97,7 +97,8 @@ export interface Deps {
 
 export interface MountainResult {
   slug: string;
-  status: RunStatus | "archived";
+  /** `weather-only`: conditions weren't fetched (they're pushed by the collector). */
+  status: RunStatus | "archived" | "weather-only";
   runId?: number;
   snapshotId?: number;
   httpStatus?: number | null;
@@ -113,6 +114,20 @@ export interface IngestOptions {
   archiveOnly?: boolean;
   /** Limit to these slugs. */
   slugs?: string[];
+  /**
+   * false: don't fetch the conditions pages, only weather. The resort sites
+   * challenge datacenter IPs, so pages come from the home collector instead
+   * (see `ingestPushed`). Default true.
+   */
+  conditions?: boolean;
+}
+
+/** Options for one mountain's run. */
+export interface MountainOptions {
+  /** A page fetched elsewhere (the collector), used instead of fetching. */
+  page?: Page;
+  /** false: skip Open-Meteo for this run. Default true. */
+  weather?: boolean;
 }
 
 /** Ingests every active mountain. One mountain failing never stops the others. */
@@ -127,7 +142,11 @@ export async function ingestAll(
   // request per site.
   const settled = await Promise.allSettled(
     mountains.map((m) =>
-      opts.archiveOnly ? archiveOnly(deps, m) : ingestMountain(deps, m),
+      opts.archiveOnly
+        ? archiveOnly(deps, m)
+        : opts.conditions === false
+          ? weatherOnly(deps, m)
+          : ingestMountain(deps, m),
     ),
   );
   return settled.map((s, i) =>
@@ -137,9 +156,53 @@ export async function ingestAll(
   );
 }
 
+/** Weather for one mountain, with no scrape run logged. */
+async function weatherOnly(deps: Deps, m: Mountain): Promise<MountainResult> {
+  const weather = await ingestWeather(deps, m);
+  return {
+    slug: m.slug,
+    status: "weather-only",
+    weather,
+    ...(weather === "ok" ? {} : { error: `weather: ${weather}` }),
+  };
+}
+
+/** What the home collector sends for one mountain. */
+export interface PushedPage {
+  slug: string;
+  /** The page HTML as the browser saw it. Absent when the load failed. */
+  html?: string;
+  /** HTTP status of the main document, when the browser knew it. */
+  httpStatus?: number | null;
+  /** Why the collector couldn't get the page, e.g. "challenge: Just a moment...". */
+  error?: string;
+}
+
+/**
+ * Ingests a page the collector fetched in a real browser on Chris's machine.
+ * Same parsing, dedup, archive and change log as a fetched page; no weather
+ * (the hourly cron does that). A failed load is still logged as an error run.
+ */
+export async function ingestPushed(
+  deps: Deps,
+  m: Mountain,
+  pushed: PushedPage,
+): Promise<MountainResult> {
+  const status = pushed.httpStatus ?? (pushed.html ? 200 : 0);
+  const ok = !!pushed.html && !pushed.error && status >= 200 && status < 300;
+  const page: Page = {
+    ok,
+    status,
+    html: pushed.html ?? "",
+    detail: ok ? null : `collector: ${pushed.error ?? "no html"}`,
+  };
+  return ingestMountain(deps, m, { page, weather: false });
+}
+
 export async function ingestMountain(
   deps: Deps,
   m: Mountain,
+  opts: MountainOptions = {},
 ): Promise<MountainResult> {
   const { store } = deps;
   const now = deps.now ?? (() => new Date());
@@ -159,10 +222,11 @@ export async function ingestMountain(
   const rawPath = rawObjectPath(m.slug, startedAt);
 
   // Weather doesn't depend on the page, so it runs alongside it.
-  const weather = ingestWeather(deps, m);
+  const weather =
+    opts.weather === false ? Promise.resolve(null) : ingestWeather(deps, m);
 
   try {
-    const page = await fetchPage(deps.fetch, m.conditions_url);
+    const page = opts.page ?? (await fetchPage(deps.fetch, m.conditions_url));
     patch.http_status = page.status;
     if (!page.ok) throw new Error(httpError(page, m.conditions_url));
 
@@ -202,8 +266,10 @@ export async function ingestMountain(
   }
 
   const w = await weather;
-  result.weather = w;
-  if (w !== "ok") patch.error = joinErrors(patch.error, `weather: ${w}`);
+  if (w !== null) {
+    result.weather = w;
+    if (w !== "ok") patch.error = joinErrors(patch.error, `weather: ${w}`);
+  }
 
   patch.finished_at = now().toISOString();
   await store.finishRun(runId, patch);
