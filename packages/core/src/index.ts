@@ -14,14 +14,14 @@ export { parseOrdaConditions } from "./adapters/orda.ts";
 export { contentHash, VOLATILE_FIELDS } from "./contentHash.ts";
 export type { Database as SkiDatabase } from "./db.types.ts";
 export {
+  describeWeatherCode,
+  type WeatherDescription,
+  type WeatherIcon,
+} from "./weather/wmo.ts";
+export {
   getCurrentAndForecast,
   type CurrentAndForecast,
   type ForecastRow,
   type OpenMeteoError,
   type WeatherObservationRow,
 } from "./weather/openMeteo.ts";
-export {
-  describeWeatherCode,
-  type WeatherDescription,
-  type WeatherIcon,
-} from "./weather/wmo.ts";
