@@ -9,7 +9,7 @@ Task status lives in **GitHub Issues** (one issue per task, labelled by wave). T
 | Area | Decision |
 |---|---|
 | Frontend | Next.js (App Router, TypeScript), Tailwind, deployed on Vercel |
-| Backend | A new Supabase project, designed to be **shared by several apps** |
+| Backend | Chris's existing **`mixtionary`** Supabase project (ref `advdcrhlosnajchgeoce`, us-east-1), turned into a **shared project**. The free plan's 2-project limit ruled out a new one. Mixtionary keeps `public`, and Ski Tracker uses `ski`. |
 | Auth | Supabase Auth, email magic link. Google sign-in can come later. |
 | Access control | `public.apps` + `public.app_members` + RLS helper `public.has_app_access(app_id, min_role)`. Each app keeps its data in its own Postgres schema (this one is `ski`). |
 | Scheduling | `pg_cron` + Supabase Edge Function, hourly. We don't use Vercel cron because the Hobby plan only allows daily jobs. |
@@ -90,7 +90,7 @@ Tasks in the same wave can run **in parallel**. Each task's brief, with its acce
 | ID | Task | Wave | Depends on | Needs Chris? |
 |---|---|---|---|---|
 | T0 (#1) | Repo scaffold: Next.js, Tailwind, lint/test, CI, Supabase CLI folder | 1 | none | no |
-| T1 (#2) | Create the Supabase project and the shared access schema | 1 | none | **yes: approve project creation** |
+| T1 (#2) | Turn the `mixtionary` project into a shared project (shared access schema) | 1 | none | **yes: approve applying it to the live project** |
 | T3 (#4) | ORDA conditions parser and fixtures | 1 | none | maybe: fixture capture |
 | T4 (#5) | Open-Meteo client | 1 | none | no |
 | T10 (#11) | Ticket price spike (Accesso) | 1 | none | no |
@@ -107,8 +107,7 @@ Migrations for T2 can be written in parallel with T1, but they can only be **app
 
 ## Open items (with defaults chosen)
 
-- **Supabase region:** `us-east-1`, which is closest to the mountains and users.
-- **Supabase plan:** Free. Free projects pause after 7 days without activity, but hourly ingestion keeps this one active.
+- **Supabase:** We reuse `mixtionary` (us-east-1, Free plan). Hourly ingestion also keeps it from pausing. The Mixtionary app code still needs reviewing; see `docs/mixtionary-impact.md`.
 - **Email:** The built-in Supabase SMTP is rate-limited to a few emails an hour, which is fine for a few users. Add Resend later if needed.
 - **Politeness:** Make one request per mountain per hour with an honest User-Agent, and back off on errors.
 - **Retention:** Keep all snapshots. Delete the raw HTML archive after 60 days.
