@@ -1,0 +1,114 @@
+# Ski Tracker: Build Plan
+
+Track Northeast US ski mountains: lifts open, trails open, base depth, weather, forecast and (best effort) lift ticket prices. A dashboard lists all tracked mountains, and each mountain has a detail page with history. Data is collected hourly at first, then the cadence is reduced once we know when each mountain actually updates its report.
+
+Task status lives in **GitHub Issues** (one issue per task, labelled by wave). This file is the design reference; the per-task briefs live in [`docs/tasks/`](docs/tasks/). Agents: read [`CLAUDE.md`](CLAUDE.md) first.
+
+## Decisions
+
+| Area | Decision |
+|---|---|
+| Frontend | Next.js (App Router, TypeScript), Tailwind, deployed on Vercel |
+| Backend | A new Supabase project, designed to be **shared by several apps** |
+| Auth | Supabase Auth, email magic link. Google sign-in can come later. |
+| Access control | `public.apps` + `public.app_members` + RLS helper `public.has_app_access(app_id, min_role)`. Each app keeps its data in its own Postgres schema (this one is `ski`). |
+| Scheduling | `pg_cron` + Supabase Edge Function, hourly. We don't use Vercel cron because the Hobby plan only allows daily jobs. |
+| Weather & forecast | [Open-Meteo](https://open-meteo.com/), which is free and needs no key. We query at base and summit elevation. |
+| Lifts, trails, snow | Scrape each mountain's conditions page with one adapter per site platform |
+| Ticket prices | Best effort, and done as a spike first (see T10) |
+| Budget | Free sources only. A paid API is considered only if a free route fails. |
+| Users | Chris first, then a few friends by invite |
+
+## Research findings (2026-11-28)
+
+All three starting mountains are run by **ORDA** (NY Olympic Regional Development Authority). They share one WordPress platform and the same `orda-conditions` plugin, so **one parser covers all three**.
+
+| Mountain | Conditions URL | Approx. lat, lon | Base / summit elev (ft, approx.) |
+|---|---|---|---|
+| Belleayre | https://www.belleayre.com/mountain/conditions/ | 42.1336, -74.5054 | 2025 / 3429 |
+| Whiteface | https://whiteface.com/mountain/conditions/ | 44.3659, -73.9026 | 1220 / 4386 |
+| Gore | https://goremountain.com/the-mountain/conditions/ (the `/mountain/conditions/` URL redirects here) | 43.6727, -74.0063 | 998 / 3600 |
+
+The coordinates and elevations are from memory and need to be **verified in T2** before they're seeded.
+
+The pages are server-rendered HTML. There is no JSON endpoint: `/wp-json/` has no conditions routes. The structure observed is:
+
+- **Report time:** `.snow-report .last-update`, for example `9:00 AM , November 29, 2026` (Eastern time).
+- **Summary:** `.snow-report` text includes `LIFTS 2 of 14`, `TRAILS 2 of 108`, `TEMPERATURE 45°F`.
+- **Snow details:** `.report-box.snow-extra .extra-detail` holds `.label` / `.value` pairs. The labels are `Past 24 hrs:`, `Last 7 Days:`, `Base Depth:` (a range such as `6-12 in`) and `Season Total:`. Other boxes hold `BASE TEMP`, `SUMMIT TEMP`, `WIND`, and the primary and secondary `SURFACE CONDITIONS`.
+- **Lifts:** `.lifts-report .lifts-row`, and each row has
+  - `.data-type img[title]` → lift type (Quad, Gondola, Triple, Double, Surface Lift)
+  - `.data-name` → name
+  - `.data-icon img[title]` → `"<name> is open|closed|on hold"`
+  - `.data-last` → hours, for example `09:00 AM - 04:00 PM`
+- **Trails:** `.trails-report .trails-row` has the same layout. `.data-type` is the difficulty (Easier, More Difficult, Most Difficult, Expert, Glades, Cross Country), and `.data-last` holds feature icons (Groomed, Snowmaking, Moguls, and so on).
+- **Pre-season:** Belleayre is not open yet. Its page shows lifts and hours but no snow numbers, so the parser must allow fields to be missing.
+- **Ticket prices** are sold through an embedded **Accesso** ticketing widget (`orda-<mountain>.secure-cdn.na2.accessoticketing.com`) with date-based pricing. They are not on the WordPress page.
+- **Network note:** Claude cloud containers **cannot reach these sites** (the proxy blocks them). Supabase Edge Functions and Chris's machine can. Parser development uses saved fixtures; see T3.
+
+## Architecture
+
+```
+pg_cron (hourly) ──> Edge Function `ingest`
+                       ├─ for each active mountain:
+                       │    fetch conditions HTML ──> adapter (orda) ──> normalized report
+                       │    fetch Open-Meteo (base + summit)
+                       ├─ archive raw HTML to Storage bucket `ski-raw/<slug>/<ts>.html`
+                       ├─ insert snapshot rows (only if the report changed, but always log the run)
+                       └─ write scrape_runs row (status, duration, changed?, error)
+
+Next.js (Vercel) ──supabase-js (user JWT)──> ski.* views, protected by RLS has_app_access('ski')
+```
+
+### Shared access model (public schema, used by every app)
+
+- `public.apps (id text pk, name text, created_at)`. Seed it with `('ski', 'Ski Tracker')`.
+- `public.app_members (app_id → apps, user_id → auth.users, role text check in ('owner','admin','member'), created_at, pk(app_id,user_id))`
+- `public.app_invites (id, app_id, email citext, role, invited_by, created_at, accepted_at)`. A trigger on `auth.users` insert, plus a `claim_invites()` RPC on login, turns pending invites into memberships.
+- `public.has_app_access(p_app text, p_min_role text default 'member') returns boolean`. It is `security definer` and `stable`, checks `auth.uid()`, and ranks the roles owner > admin > member.
+- RLS on `app_members`: a user sees their own rows, and app admins see and manage the rows for their app.
+- Anyone can sign up to the shared project. **Signing up grants nothing**; only membership does.
+
+### `ski` schema
+
+Every table has RLS on. Reads need `has_app_access('ski')`. Writes to the reference tables need `'admin'`. Ingestion uses the service role.
+
+- `mountains`: id, slug, name, region, state, lat, lon, base_elev_ft, summit_elev_ft, timezone, conditions_url, tickets_url, adapter (`'orda'`), active, created_at
+- `scrape_runs`: id, mountain_id, started_at, finished_at, status (`ok|error|unchanged`), http_status, report_updated_at, content_hash, raw_path, error
+- `condition_snapshots`: id, mountain_id, run_id, observed_at, report_updated_at, lifts_open, lifts_total, trails_open, trails_total, base_depth_min_in, base_depth_max_in, new_snow_24h_in, new_snow_7d_in, season_total_in, base_temp_f, summit_temp_f, wind, surface_primary, surface_secondary
+- `lift_status`: snapshot_id, name, type, status (`open|closed|hold`), hours
+- `trail_status`: snapshot_id, name, difficulty, status, groomed bool, snowmaking bool, features text[]
+- `weather_observations`: mountain_id, observed_at, elevation (`base|summit`), temp_f, feels_like_f, wind_mph, gust_mph, wind_dir, precip_in, snowfall_in, weather_code
+- `forecasts`: mountain_id, fetched_at, elevation, forecast_date, hi_f, lo_f, snowfall_in, precip_prob, wind_max_mph, weather_code. Only the latest fetch is shown, but older ones are kept for comparison.
+- `ticket_prices`: mountain_id, observed_at, ski_date, product (for example `adult_1day`), price_usd, source
+- Views: `latest_conditions` (one row per mountain) and `daily_conditions` (one row per mountain per day, used for history charts)
+
+## Tasks and waves
+
+Tasks in the same wave can run **in parallel**. Each task's brief, with its acceptance criteria, is in `docs/tasks/`.
+
+| ID | Task | Wave | Depends on | Needs Chris? |
+|---|---|---|---|---|
+| T0 | Repo scaffold: Next.js, Tailwind, lint/test, CI, Supabase CLI folder | 1 | none | no |
+| T1 | Create the Supabase project and the shared access schema | 1 | none | **yes: approve project creation** |
+| T3 | ORDA conditions parser and fixtures | 1 | none | maybe: fixture capture |
+| T4 | Open-Meteo client | 1 | none | no |
+| T10 | Ticket price spike (Accesso) | 1 | none | no |
+| T2 | `ski` schema, RLS, seed the 3 mountains | 2 | T1 | no |
+| T6 | Auth and app access gate in Next.js | 2 | T0, T1 | no |
+| T11 | Vercel project, env vars, preview deploys | 2 | T0, T1 | **yes: link the Vercel project** |
+| T5 | `ingest` Edge Function and hourly pg_cron | 3 | T2, T3, T4 | no |
+| T7 | Dashboard page | 3 | T2, T6 | no |
+| T9 | Admin: manage mountains, invite friends | 3 | T2, T6 | no |
+| T8 | Mountain detail page with history charts | 4 | T7 | no |
+| T12 | Cadence review after about 2 weeks of data, then tune the schedule | 5 | T5 | yes: review |
+
+Migrations for T2 can be written in parallel with T1, but they can only be **applied** after T1.
+
+## Open items (with defaults chosen)
+
+- **Supabase region:** `us-east-1`, which is closest to the mountains and users.
+- **Supabase plan:** Free. Free projects pause after 7 days without activity, but hourly ingestion keeps this one active.
+- **Email:** The built-in Supabase SMTP is rate-limited to a few emails an hour, which is fine for a few users. Add Resend later if needed.
+- **Politeness:** Make one request per mountain per hour with an honest User-Agent, and back off on errors.
+- **Retention:** Keep all snapshots. Delete the raw HTML archive after 60 days.
