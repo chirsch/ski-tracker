@@ -18,7 +18,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium, type Browser } from "playwright";
+import { chromium, type Browser, type Page } from "playwright";
 import {
   isChallenge,
   logLine,
@@ -80,30 +80,40 @@ async function grab(
       timeout: 60_000,
     });
     const status = res?.status() ?? null;
-    // The document as the server sent it: what the parser's fixtures are.
-    const raw = res ? await res.text().catch(() => "") : "";
-    if (res?.ok() && raw && !isChallenge(await page.title(), raw))
-      return { html: raw, status };
-    // Give a non-interactive check a moment to clear on its own, then give up.
-    await page
-      .waitForFunction(
-        () => !/just a moment|security verification/i.test(document.title),
-        null,
-        {
-          timeout: 20_000,
-        },
-      )
-      .catch(() => {});
-    const title = await page.title();
-    const html = await page.content();
-    if (isChallenge(title, html))
-      return { status, error: `challenge: ${title}` };
-    return { html, status: 200 };
+    // Some ORDA pages (Whiteface, Gore) fill in the lift and trail lists with
+    // JavaScript, so send the page as the browser finished rendering it, not
+    // the HTML the server first sent.
+    await settle(page);
+    if (isChallenge(await page.title(), await page.content())) {
+      // Give a non-interactive check a moment to clear on its own, then give up.
+      await page
+        .waitForFunction(
+          () => !/just a moment|security verification/i.test(document.title),
+          null,
+          {
+            timeout: 20_000,
+          },
+        )
+        .catch(() => {});
+      await settle(page);
+      const title = await page.title();
+      if (isChallenge(title, await page.content()))
+        return { status, error: `challenge: ${title}` };
+      return { html: await page.content(), status: 200 };
+    }
+    return { html: await page.content(), status };
   } catch (e) {
     return { status: null, error: e instanceof Error ? e.message : String(e) };
   } finally {
     await page.close().catch(() => {});
   }
+}
+
+/** Waits until the page stops loading data (at most 15 s). */
+async function settle(page: Page) {
+  await page
+    .waitForLoadState("networkidle", { timeout: 15_000 })
+    .catch(() => {});
 }
 
 async function main() {
