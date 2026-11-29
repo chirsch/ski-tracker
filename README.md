@@ -1,6 +1,6 @@
 # Ski Tracker
 
-Tracks Northeast US ski mountain conditions: lifts and trails open, base depth, weather, forecast and (best effort) lift ticket prices. See [PLAN.md](PLAN.md) for the design and [CLAUDE.md](CLAUDE.md) for contributor rules.
+Tracks Northeast US ski mountain conditions: lifts and trails open, base depth, weather, forecast and (best effort) lift ticket prices. See [PLAN.md](PLAN.md) for the design, [CLAUDE.md](CLAUDE.md) for contributor rules and [docs/deployment.md](docs/deployment.md) for Vercel and Supabase Auth settings.
 
 ## Layout
 
