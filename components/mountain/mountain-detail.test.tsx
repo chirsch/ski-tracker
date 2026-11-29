@@ -1,0 +1,152 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import {
+  daily,
+  DETAIL_NOW,
+  DETAIL_ROWS,
+  DETAIL_TODAY,
+} from "@/lib/mountain/fixtures";
+import type { MountainDetailRows } from "@/lib/mountain/data";
+import type { RangeKey } from "@/lib/mountain/history";
+import { MountainDetail } from "./mountain-detail";
+
+function render(
+  rows: MountainDetailRows = DETAIL_ROWS,
+  range: RangeKey = "7d",
+  compare = false,
+) {
+  const html = renderToStaticMarkup(
+    <MountainDetail
+      rows={rows}
+      now={DETAIL_NOW}
+      today={DETAIL_TODAY}
+      range={range}
+      compare={compare}
+    />,
+  );
+  const text = html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#x27;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/[●◐○■◆✓]/g, "")
+    .replace(/\s+/g, " ");
+  return { html, text };
+}
+
+/** The markup of one chart, found by its title. */
+function chart(html: string, title: string): string {
+  const start = html.indexOf(`>${title}</h3>`);
+  expect(start).toBeGreaterThan(-1);
+  const end = html.indexOf("</figure>", start);
+  return html.slice(start, end);
+}
+
+const count = (s: string, needle: string) => s.split(needle).length - 1;
+
+describe("MountainDetail", () => {
+  it("shows current conditions and weather", () => {
+    const { text } = render();
+    expect(text).toContain("Whiteface");
+    expect(text).toContain("Report updated 1 hour ago");
+    expect(text).toContain("2 / 11");
+    expect(text).toContain("2 / 94");
+    expect(text).toContain("6–12 in");
+    expect(text).toContain("Season total 9 in");
+    expect(text).toContain("Packed Powder");
+    expect(text).toContain("Base · 1,220 ft");
+    expect(text).toContain("26°F");
+    expect(text).toContain("Summit · 4,386 ft");
+    expect(text).toContain("14°F");
+    expect(text).toContain("gusts 35");
+  });
+
+  it("shows a 7-day forecast at base and summit", () => {
+    const { html, text } = render();
+    const table = html.slice(
+      html.indexOf('id="forecast"'),
+      html.indexOf('id="history"'),
+    );
+    expect(count(table, "<tr")).toBe(8); // header + 7 days
+    expect(text).toContain("Today");
+    expect(text).toContain("Tomorrow");
+    expect(text).toContain("3.5 in / 6 in");
+    expect(text).toContain("30 mph");
+  });
+
+  it("shows lifts and trails with status, difficulty and grooming", () => {
+    const { text } = render();
+    expect(text).toContain("Lifts 2 of 4 open");
+    expect(text).toContain("Face Lift Quad Open 08:30 AM - 04:00 PM");
+    expect(text).toContain("Bear Den Triple On hold");
+    expect(text).toContain("Trails 2 of 4 open");
+    expect(text).toContain("Main Face 2 of 3 open");
+    expect(text).toContain("Paron's Run Easier Open Groomed Snowmaking");
+    expect(text).toContain("Skyward Expert Closed – No – No");
+  });
+
+  it("breaks lines at missing days instead of drawing through them", () => {
+    const { html, text } = render();
+    expect(text).toContain("4 of 7 days reported");
+    const trails = chart(html, "Trails open");
+    // Nov 24-26 is one line; the 29th, after a gap, is a lone dot.
+    expect(count(trails, "<polyline")).toBe(1);
+    expect(count(trails, "data-lone-day")).toBe(1);
+    // The table spells out the gap.
+    expect(trails).toContain("No report");
+  });
+
+  it("works with only one day of data", () => {
+    const rows = {
+      ...DETAIL_ROWS,
+      daily: [
+        daily(DETAIL_TODAY, {
+          trails_open: 2,
+          base_depth_min_in: 6,
+          base_depth_max_in: 12,
+          base_temp_f: 28,
+        }),
+      ],
+    };
+    const { html, text } = render(rows, "season");
+    expect(text).toContain("1 of 1 days reported");
+    const base = chart(html, "Base depth");
+    expect(count(base, "<polyline")).toBe(0);
+    expect(count(base, "data-lone-day")).toBe(1);
+    expect(base).toContain("6–12 in");
+    // A measure with no values that day says so rather than drawing an empty axis.
+    expect(chart(html, "Lifts open")).toContain("No data for this range yet");
+  });
+
+  it("renders before the first report", () => {
+    const rows: MountainDetailRows = {
+      ...DETAIL_ROWS,
+      latest: null,
+      lifts: [],
+      trails: [],
+      weather: [],
+      forecasts: [],
+      daily: [],
+    };
+    const { text } = render(rows, "30d");
+    expect(text).toContain("No report yet");
+    expect(text).toContain("No forecast yet.");
+    expect(text).toContain("No lift report yet.");
+    expect(text).toContain("No trail report yet.");
+    expect(text).toContain("no reports yet");
+    expect(count(text, "No data for this range yet")).toBe(5);
+    expect(text).not.toContain("Compare last season");
+  });
+
+  it("offers last season and overlays it when asked", () => {
+    const off = render();
+    expect(off.html).toContain('href="/m/whiteface?range=7d&amp;compare=1"');
+    expect(chart(off.html, "Trails open")).not.toContain("Last season");
+
+    const on = render(DETAIL_ROWS, "7d", true);
+    const trails = chart(on.html, "Trails open");
+    expect(trails).toContain("This season");
+    expect(trails).toContain("Last season");
+    // Toggling off keeps the range.
+    expect(on.html).toContain('href="/m/whiteface?range=7d"');
+  });
+});

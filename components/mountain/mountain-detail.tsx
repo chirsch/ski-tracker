@@ -1,0 +1,207 @@
+import Link from "next/link";
+import { WeatherIcon } from "@/components/dashboard/weather-icon";
+import {
+  formatCount,
+  formatDepthRange,
+  formatInches,
+  formatTemp,
+  isStale,
+  relativeTime,
+} from "@/lib/dashboard/format";
+import { currentWeather, forecastWeek } from "@/lib/mountain/assemble";
+import type { MountainDetailRows } from "@/lib/mountain/data";
+import { buildHistory, type RangeKey } from "@/lib/mountain/history";
+import type { CurrentWeather } from "@/lib/mountain/types";
+import { ForecastTable } from "./forecast-table";
+import { HistorySection } from "./history-section";
+import { LiftTable, TrailTable } from "./terrain-tables";
+
+const muted = "text-black/60 dark:text-white/60";
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className={`text-xs uppercase tracking-wide ${muted}`}>{label}</dt>
+      <dd className="text-lg font-semibold">{value}</dd>
+    </div>
+  );
+}
+
+function WeatherNow({
+  label,
+  elevFt,
+  w,
+  resortTempF,
+}: {
+  label: string;
+  elevFt: number;
+  w: CurrentWeather | null;
+  resortTempF: number | null;
+}) {
+  return (
+    <div className="rounded-lg border border-black/10 p-3 dark:border-white/10">
+      <div className={`text-sm ${muted}`}>
+        {label} · {elevFt.toLocaleString("en-US")} ft
+      </div>
+      <div className="mt-1 flex items-center gap-2 text-2xl">
+        {w && <WeatherIcon code={w.weatherCode} />}
+        <span>{formatTemp(w?.tempF ?? resortTempF)}</span>
+      </div>
+      {w ? (
+        <div className={`text-sm ${muted}`}>
+          Feels like {formatTemp(w.feelsLikeF)}
+          {w.windMph != null && (
+            <>
+              {" · "}Wind {Math.round(w.windMph)} mph
+              {w.gustMph != null && `, gusts ${Math.round(w.gustMph)}`}
+            </>
+          )}
+        </div>
+      ) : (
+        resortTempF != null && (
+          <div className={`text-sm ${muted}`}>Resort-reported</div>
+        )
+      )}
+    </div>
+  );
+}
+
+function ReportTime({ rows, now }: { rows: MountainDetailRows; now: Date }) {
+  const l = rows.latest;
+  const at = l?.report_updated_at ?? l?.observed_at ?? null;
+  if (!l?.snapshot_id || !at) {
+    return <p className={`text-sm ${muted}`}>No report yet</p>;
+  }
+  const next = l.next_report_expected_at;
+  return (
+    <p className={`flex flex-wrap items-center gap-2 text-sm ${muted}`}>
+      <span>
+        {l.report_updated_at ? "Report updated" : "Report first seen"}{" "}
+        <time dateTime={at}>{relativeTime(at, now)}</time>
+      </span>
+      {isStale(at, now) && (
+        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+          Stale
+        </span>
+      )}
+      {next && Date.parse(next) > now.getTime() && (
+        <span>
+          · Next report expected{" "}
+          <time dateTime={next}>{relativeTime(next, now)}</time>
+        </span>
+      )}
+    </p>
+  );
+}
+
+export function MountainDetail({
+  rows,
+  now,
+  today,
+  range,
+  compare,
+}: {
+  rows: MountainDetailRows;
+  now: Date;
+  today: string;
+  range: RangeKey;
+  compare: boolean;
+}) {
+  const { mountain: m, latest: l } = rows;
+  const history = buildHistory(rows.daily, range, today);
+  const forecast = forecastWeek(rows.forecasts, today);
+  const base = currentWeather(rows.weather, "base", now);
+  const summit = currentWeather(rows.weather, "summit", now);
+
+  return (
+    <article className="space-y-10">
+      <header className="space-y-1">
+        <Link href="/" className={`text-sm ${muted} hover:underline`}>
+          ← All mountains
+        </Link>
+        <h1 className="text-3xl font-semibold">{m.name}</h1>
+        <p className={muted}>
+          {m.region}, {m.state} ·{" "}
+          <a
+            href={m.conditions_url}
+            className="underline-offset-2 hover:underline"
+            rel="noreferrer"
+            target="_blank"
+          >
+            Resort report
+          </a>
+        </p>
+        <ReportTime rows={rows} now={now} />
+      </header>
+
+      <section aria-labelledby="now" className="space-y-4">
+        <h2 id="now" className="sr-only">
+          Current conditions
+        </h2>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
+          <Stat
+            label="Lifts"
+            value={formatCount(l?.lifts_open ?? null, l?.lifts_total ?? null)}
+          />
+          <Stat
+            label="Trails"
+            value={formatCount(l?.trails_open ?? null, l?.trails_total ?? null)}
+          />
+          <Stat
+            label="Base"
+            value={formatDepthRange(
+              l?.base_depth_min_in ?? null,
+              l?.base_depth_max_in ?? null,
+            )}
+          />
+          <Stat
+            label="24h snow"
+            value={formatInches(l?.new_snow_24h_in ?? null)}
+          />
+          <Stat
+            label="7-day snow"
+            value={formatInches(l?.new_snow_7d_in ?? null)}
+          />
+          <Stat
+            label="Season total"
+            value={formatInches(l?.season_total_in ?? null)}
+          />
+          <Stat label="Surface" value={l?.surface_primary ?? "–"} />
+          <Stat label="Wind" value={l?.wind ?? "–"} />
+        </dl>
+        {l?.surface_secondary && (
+          <p className="text-sm">
+            <span className={muted}>Also: </span>
+            {l.surface_secondary}
+          </p>
+        )}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <WeatherNow
+            label="Base"
+            elevFt={m.base_elev_ft}
+            w={base}
+            resortTempF={l?.base_temp_f ?? null}
+          />
+          <WeatherNow
+            label="Summit"
+            elevFt={m.summit_elev_ft}
+            w={summit}
+            resortTempF={l?.summit_temp_f ?? null}
+          />
+        </div>
+      </section>
+
+      <ForecastTable
+        days={forecast}
+        today={today}
+        baseElevFt={m.base_elev_ft}
+        summitElevFt={m.summit_elev_ft}
+      />
+
+      <HistorySection slug={m.slug} history={history} compare={compare} />
+
+      <LiftTable lifts={rows.lifts} />
+      <TrailTable trails={rows.trails} />
+    </article>
+  );
+}

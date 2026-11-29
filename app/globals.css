@@ -3,6 +3,12 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  /* History charts: categorical slots 1-2, a gray for last season, recessive grid. */
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-past: #8a8a8a;
+  --chart-grid: #ececec;
+  --chart-axis: #c4c4c4;
 }
 
 @theme inline {
@@ -14,6 +20,11 @@
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
+    --chart-1: #338ced;
+    --chart-2: #e76624;
+    --chart-past: #7a7a7a;
+    --chart-grid: #222222;
+    --chart-axis: #444444;
   }
 }
 
