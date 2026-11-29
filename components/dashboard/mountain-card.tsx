@@ -1,0 +1,147 @@
+import Link from "next/link";
+import {
+  dayLabel,
+  formatCount,
+  formatDepthRange,
+  formatInches,
+  formatPrice,
+  formatTemp,
+  isStale,
+  localDate,
+  relativeTime,
+  shortDate,
+} from "@/lib/dashboard/format";
+import type { DashboardMountain } from "@/lib/dashboard/types";
+import { WeatherIcon } from "./weather-icon";
+
+const muted = "text-black/60 dark:text-white/60";
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className={`text-xs uppercase tracking-wide ${muted}`}>{label}</dt>
+      <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+    </div>
+  );
+}
+
+function NextReport({ m, now }: { m: DashboardMountain; now: Date }) {
+  const at = m.nextReportExpectedAt;
+  if (!at || Date.parse(at) <= now.getTime()) return null;
+  return (
+    <p className={`text-sm ${muted}`}>
+      Next report expected <time dateTime={at}>{relativeTime(at, now)}</time>
+    </p>
+  );
+}
+
+function ReportTime({ m, now }: { m: DashboardMountain; now: Date }) {
+  // Without a resort time (common pre-season), fall back to when the report was seen.
+  const at = m.reportUpdatedAt ?? m.checkedAt;
+  if (!m.hasReport || !at) {
+    return <p className={`text-sm ${muted}`}>No report yet</p>;
+  }
+  return (
+    <p className={`flex flex-wrap items-center gap-2 text-sm ${muted}`}>
+      <span>
+        {m.reportUpdatedAt ? "Report updated" : "Report first seen"}{" "}
+        <time dateTime={at}>{relativeTime(at, now)}</time>
+      </span>
+      {isStale(at, now) && (
+        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+          Stale
+        </span>
+      )}
+    </p>
+  );
+}
+
+function Forecast({ m, now }: { m: DashboardMountain; now: Date }) {
+  if (m.forecast.length === 0) return null;
+  const today = localDate(now, m.timezone);
+  return (
+    <ol
+      aria-label="3-day forecast"
+      className="grid grid-cols-3 gap-2 border-t border-black/10 pt-3 text-center text-sm dark:border-white/10"
+    >
+      {m.forecast.map((d) => (
+        <li key={d.date} className="space-y-0.5">
+          <div className={`text-xs ${muted}`}>{dayLabel(d.date, today)}</div>
+          <div className="h-6 text-lg leading-6">
+            <WeatherIcon code={d.weatherCode} />
+          </div>
+          <div className="tabular-nums">
+            {formatTemp(d.hiF)}
+            <span className={muted}> / {formatTemp(d.loF)}</span>
+          </div>
+          {d.snowfallIn != null && d.snowfallIn > 0 && (
+            <div className="text-xs text-sky-700 tabular-nums dark:text-sky-300">
+              {formatInches(d.snowfallIn)} snow
+            </div>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** One mountain on the dashboard. Every field may be missing, for example before the season starts. */
+export function MountainCard({ m, now }: { m: DashboardMountain; now: Date }) {
+  return (
+    <article className="flex w-full flex-col gap-4 rounded-xl border border-black/10 p-4 dark:border-white/15">
+      <header className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold">
+            <Link href={`/m/${m.slug}`} className="hover:underline">
+              {m.name}
+            </Link>
+          </h2>
+          <p className={`text-sm ${muted}`}>
+            {m.region}, {m.state}
+          </p>
+        </div>
+        {(m.currentTempF != null || m.weatherCode != null) && (
+          <div className="flex shrink-0 items-center gap-1.5 text-xl tabular-nums">
+            <WeatherIcon code={m.weatherCode} />
+            <span>{formatTemp(m.currentTempF)}</span>
+          </div>
+        )}
+      </header>
+
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+        <Stat label="Lifts" value={formatCount(m.liftsOpen, m.liftsTotal)} />
+        <Stat label="Trails" value={formatCount(m.trailsOpen, m.trailsTotal)} />
+        <Stat
+          label="Base"
+          value={formatDepthRange(m.baseDepthMinIn, m.baseDepthMaxIn)}
+        />
+        <Stat label="24h snow" value={formatInches(m.newSnow24hIn)} />
+      </dl>
+
+      {m.surfacePrimary && (
+        <p className="text-sm">
+          <span className={muted}>Surface: </span>
+          {m.surfacePrimary}
+        </p>
+      )}
+
+      <Forecast m={m} now={now} />
+
+      <footer className="mt-auto flex flex-col gap-1 border-t border-black/10 pt-3 dark:border-white/10">
+        <ReportTime m={m} now={now} />
+        <NextReport m={m} now={now} />
+        {m.cheapestTicket && (
+          <p className="text-sm">
+            Adult day ticket from{" "}
+            <span className="font-semibold">
+              {formatPrice(m.cheapestTicket.priceUsd)}
+            </span>{" "}
+            <span className={muted}>
+              ({shortDate(m.cheapestTicket.skiDate)})
+            </span>
+          </p>
+        )}
+      </footer>
+    </article>
+  );
+}
