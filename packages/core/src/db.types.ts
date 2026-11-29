@@ -359,6 +359,52 @@ export type Database = {
           },
         ];
       };
+      ski_days: {
+        Row: {
+          created_at: string;
+          day: string;
+          id: number;
+          mountain_id: number;
+          note: string | null;
+          rating: number | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          day: string;
+          id?: never;
+          mountain_id: number;
+          note?: string | null;
+          rating?: number | null;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          day?: string;
+          id?: never;
+          mountain_id?: number;
+          note?: string | null;
+          rating?: number | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ski_days_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "mountains";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ski_days_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "latest_conditions";
+            referencedColumns: ["mountain_id"];
+          },
+        ];
+      };
       ticket_prices: {
         Row: {
           id: number;
