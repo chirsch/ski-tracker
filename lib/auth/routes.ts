@@ -7,6 +7,8 @@ export const MIN_PASSWORD_LENGTH = 8;
 export const NO_ACCESS_PATH = "/no-access";
 /** Where a password-reset link lands. Needs a session, but not app access. */
 export const RESET_PASSWORD_PATH = "/reset-password";
+/** An alert email's unsubscribe link. Works signed in or out. */
+export const UNSUBSCRIBE_PATH = "/unsubscribe";
 /** Admin pages. Only app admins (and owners) may open them. */
 export const ADMIN_PATH = "/admin";
 
@@ -20,7 +22,11 @@ function isAuthPage(pathname: string): boolean {
 
 /** Paths anyone can open without signing in. */
 export function isPublicPath(pathname: string): boolean {
-  return isAuthPage(pathname) || pathname.startsWith("/auth/");
+  return (
+    isAuthPage(pathname) ||
+    pathname.startsWith("/auth/") ||
+    pathname === UNSUBSCRIBE_PATH
+  );
 }
 
 /**
@@ -69,7 +75,11 @@ export async function decideGate(opts: {
 
   // Signed in. The callback and sign-out routes always run, and anyone with a
   // login (a Mixtionary user, say) may set a new password.
-  if (pathname.startsWith("/auth/") || pathname === RESET_PASSWORD_PATH) {
+  if (
+    pathname.startsWith("/auth/") ||
+    pathname === RESET_PASSWORD_PATH ||
+    pathname === UNSUBSCRIBE_PATH
+  ) {
     return { action: "continue" };
   }
 

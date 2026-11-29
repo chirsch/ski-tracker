@@ -10,6 +10,11 @@ export async function UserMenu() {
   const role = await getSkiRole();
   return (
     <div className="flex items-center gap-3 text-sm">
+      {role && (
+        <Link href="/alerts" className="hover:underline">
+          Alerts
+        </Link>
+      )}
       {atLeast(role, "admin") && (
         <Link href="/admin" className="hover:underline">
           Admin
