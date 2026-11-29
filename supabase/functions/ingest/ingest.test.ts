@@ -8,6 +8,7 @@ import {
   ingestAll,
   pruneRaw,
   rawObjectPath,
+  responseDetail,
   TRACKED_FIELDS,
   USER_AGENT,
   type Mountain,
@@ -268,6 +269,26 @@ describe("pruneRaw", () => {
     const out = await pruneRaw({ store: m.store, fetch: fakeFetch().fetch, now: clock("2026-11-29T08:23:00Z") });
     expect(out).toEqual({ removed: 1 });
     expect([...m.raw.keys()]).toEqual(["gore/new.html"]);
+  });
+});
+
+describe("responseDetail", () => {
+  it("names the CDN and the block page", () => {
+    const h = new Headers({ server: "cloudflare", "cf-mitigated": "challenge", "cf-ray": "abc-EWR" });
+    expect(responseDetail(h, "<html><head><title>Just a\n moment...</title>")).toBe(
+      "server: cloudflare; cf-mitigated: challenge; cf-ray: abc-EWR; title: Just a moment...",
+    );
+    expect(responseDetail(new Headers(), "nope")).toBeNull();
+  });
+
+  it("is included in the run's error", async () => {
+    const m = memoryStore();
+    const url = MOUNTAINS[2]!.conditions_url;
+    const { fetch } = fakeFetch({
+      [url]: () => new Response("<title>Access denied</title>", { status: 403, headers: { server: "cloudflare" } }),
+    });
+    await ingestAll({ store: m.store, fetch, now: clock("2026-11-29T14:07:00.000Z") }, { slugs: ["gore"] });
+    expect(m.runs[0]!.error).toBe(`HTTP 403 from ${url} (server: cloudflare; title: Access denied)`);
   });
 });
 

@@ -140,7 +140,7 @@ export function supabaseStore(db: Client): Store {
 
     async archive(path, html) {
       check(
-        await db.storage.from(RAW_BUCKET).upload(path, new Blob([html]), {
+        await db.storage.from(RAW_BUCKET).upload(path, new Blob([html], { type: "text/html" }), {
           contentType: "text/html",
           upsert: true,
         }),
