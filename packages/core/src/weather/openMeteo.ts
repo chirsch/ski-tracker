@@ -8,9 +8,9 @@
  * apart from the elevation (ft → m) we send.
  */
 
-export const OPEN_METEO_URL = 'https://api.open-meteo.com/v1/forecast';
+export const OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast";
 
-export type Elevation = 'base' | 'summit';
+export type Elevation = "base" | "summit";
 
 /** Fits `ski.weather_observations` (the caller adds `mountain_id`). */
 export interface WeatherObservationRow {
@@ -78,7 +78,8 @@ export interface ClientOptions {
   random?: () => number;
 }
 
-export type OpenMeteoErrorKind = 'network' | 'timeout' | 'http' | 'api' | 'parse';
+export type OpenMeteoErrorKind =
+  "network" | "timeout" | "http" | "api" | "parse";
 
 export interface OpenMeteoError {
   kind: OpenMeteoErrorKind;
@@ -91,26 +92,26 @@ export interface OpenMeteoError {
 export type Result<T, E> = { ok: true; data: T } | { ok: false; error: E };
 
 const CURRENT_VARS = [
-  'temperature_2m',
-  'apparent_temperature',
-  'wind_speed_10m',
-  'wind_gusts_10m',
-  'wind_direction_10m',
-  'precipitation',
-  'snowfall',
-  'weather_code',
+  "temperature_2m",
+  "apparent_temperature",
+  "wind_speed_10m",
+  "wind_gusts_10m",
+  "wind_direction_10m",
+  "precipitation",
+  "snowfall",
+  "weather_code",
 ] as const;
 
 const DAILY_VARS = [
-  'temperature_2m_max',
-  'temperature_2m_min',
-  'snowfall_sum',
-  'precipitation_probability_max',
-  'wind_speed_10m_max',
-  'weather_code',
+  "temperature_2m_max",
+  "temperature_2m_min",
+  "snowfall_sum",
+  "precipitation_probability_max",
+  "wind_speed_10m_max",
+  "weather_code",
 ] as const;
 
-const ELEVATIONS: readonly Elevation[] = ['base', 'summit'];
+const ELEVATIONS: readonly Elevation[] = ["base", "summit"];
 
 export const FT_TO_M = 0.3048;
 
@@ -125,11 +126,11 @@ export function buildOpenMeteoUrl(p: GetCurrentAndForecastParams): string {
     longitude: `${p.lon},${p.lon}`,
     elevation: `${feetToMeters(base)},${feetToMeters(summit)}`,
     timezone: p.timezone,
-    temperature_unit: 'fahrenheit',
-    wind_speed_unit: 'mph',
-    precipitation_unit: 'inch',
-    current: CURRENT_VARS.join(','),
-    daily: DAILY_VARS.join(','),
+    temperature_unit: "fahrenheit",
+    wind_speed_unit: "mph",
+    precipitation_unit: "inch",
+    current: CURRENT_VARS.join(","),
+    daily: DAILY_VARS.join(","),
     forecast_days: String(p.forecastDays ?? 7),
   });
   return `${OPEN_METEO_URL}?${qs.toString()}`;
@@ -147,12 +148,17 @@ export async function getCurrentAndForecast(
   const maxAttempts = Math.max(1, opts.maxAttempts ?? 3);
   const baseDelayMs = opts.baseDelayMs ?? 500;
   const timeoutMs = opts.timeoutMs ?? 10_000;
-  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const sleep =
+    opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const now = opts.now ?? (() => new Date());
   const random = opts.random ?? Math.random;
   const url = buildOpenMeteoUrl(params);
 
-  let last: OpenMeteoError = { kind: 'network', message: 'not attempted', attempts: 0 };
+  let last: OpenMeteoError = {
+    kind: "network",
+    message: "not attempted",
+    attempts: 0,
+  };
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const outcome = await attemptOnce(doFetch, url, timeoutMs, opts.userAgent);
@@ -160,7 +166,10 @@ export async function getCurrentAndForecast(
       try {
         return { ok: true, data: normalize(outcome.body, now().toISOString()) };
       } catch (e) {
-        return { ok: false, error: { kind: 'parse', message: errMsg(e), attempts: attempt } };
+        return {
+          ok: false,
+          error: { kind: "parse", message: errMsg(e), attempts: attempt },
+        };
       }
     }
     last = { ...outcome.error, attempts: attempt };
@@ -173,7 +182,7 @@ export async function getCurrentAndForecast(
 
 type Attempt =
   | { ok: true; body: unknown }
-  | { ok: false; retryable: boolean; error: Omit<OpenMeteoError, 'attempts'> };
+  | { ok: false; retryable: boolean; error: Omit<OpenMeteoError, "attempts"> };
 
 async function attemptOnce(
   doFetch: typeof fetch,
@@ -184,8 +193,8 @@ async function attemptOnce(
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const headers: Record<string, string> = { accept: 'application/json' };
-    if (userAgent) headers['user-agent'] = userAgent;
+    const headers: Record<string, string> = { accept: "application/json" };
+    if (userAgent) headers["user-agent"] = userAgent;
     let res: Response;
     try {
       res = await doFetch(url, { headers, signal: ctrl.signal });
@@ -195,8 +204,8 @@ async function attemptOnce(
         ok: false,
         retryable: true,
         error: aborted
-          ? { kind: 'timeout', message: `timed out after ${timeoutMs} ms` }
-          : { kind: 'network', message: errMsg(e) },
+          ? { kind: "timeout", message: `timed out after ${timeoutMs} ms` }
+          : { kind: "network", message: errMsg(e) },
       };
     }
 
@@ -210,19 +219,39 @@ async function attemptOnce(
 
     if (!res.ok) {
       // Open-Meteo errors look like {"error": true, "reason": "..."}.
-      const reason = isObj(body) && typeof body.reason === 'string' ? body.reason : text.slice(0, 200);
+      const reason =
+        isObj(body) && typeof body.reason === "string"
+          ? body.reason
+          : text.slice(0, 200);
       return {
         ok: false,
         retryable: res.status === 429 || res.status >= 500,
-        error: { kind: 'http', status: res.status, message: reason || `HTTP ${res.status}` },
+        error: {
+          kind: "http",
+          status: res.status,
+          message: reason || `HTTP ${res.status}`,
+        },
       };
     }
     if (body === undefined) {
-      return { ok: false, retryable: false, error: { kind: 'parse', status: res.status, message: 'response is not JSON' } };
+      return {
+        ok: false,
+        retryable: false,
+        error: {
+          kind: "parse",
+          status: res.status,
+          message: "response is not JSON",
+        },
+      };
     }
     if (isObj(body) && body.error === true) {
-      const reason = typeof body.reason === 'string' ? body.reason : 'unknown API error';
-      return { ok: false, retryable: false, error: { kind: 'api', status: res.status, message: reason } };
+      const reason =
+        typeof body.reason === "string" ? body.reason : "unknown API error";
+      return {
+        ok: false,
+        retryable: false,
+        error: { kind: "api", status: res.status, message: reason },
+      };
     }
     return { ok: true, body };
   } finally {
@@ -237,7 +266,10 @@ interface LocationResponse {
 }
 
 /** Turns a raw (two-location) Open-Meteo response into table rows. Exported for tests. */
-export function normalize(body: unknown, fetchedAt: string): CurrentAndForecast {
+export function normalize(
+  body: unknown,
+  fetchedAt: string,
+): CurrentAndForecast {
   if (!Array.isArray(body) || body.length !== ELEVATIONS.length) {
     throw new Error(`expected an array of ${ELEVATIONS.length} locations`);
   }
@@ -283,9 +315,12 @@ export function normalize(body: unknown, fetchedAt: string): CurrentAndForecast 
 function asLocation(raw: unknown, which: Elevation): LocationResponse {
   if (!isObj(raw)) throw new Error(`${which}: location is not an object`);
   const { utc_offset_seconds, current, daily } = raw;
-  if (typeof utc_offset_seconds !== 'number') throw new Error(`${which}: missing utc_offset_seconds`);
-  if (!isObj(current) || typeof current.time !== 'string') throw new Error(`${which}: missing current`);
-  if (!isObj(daily) || !Array.isArray(daily.time)) throw new Error(`${which}: missing daily`);
+  if (typeof utc_offset_seconds !== "number")
+    throw new Error(`${which}: missing utc_offset_seconds`);
+  if (!isObj(current) || typeof current.time !== "string")
+    throw new Error(`${which}: missing current`);
+  if (!isObj(daily) || !Array.isArray(daily.time))
+    throw new Error(`${which}: missing daily`);
   return raw as unknown as LocationResponse;
 }
 
@@ -297,11 +332,11 @@ export function localToUtcIso(local: string, utcOffsetSeconds: number): string {
 }
 
 function num(v: unknown): number | null {
-  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
 
 function isObj(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v);
+  return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
 function errMsg(e: unknown): string {

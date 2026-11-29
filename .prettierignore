@@ -1,0 +1,11 @@
+.next/
+out/
+build/
+coverage/
+pnpm-lock.yaml
+next-env.d.ts
+supabase/
+packages/core/fixtures/
+PLAN.md
+CLAUDE.md
+docs/

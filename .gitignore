@@ -1,7 +1,17 @@
 node_modules/
 .next/
+out/
+build/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
 .env*.local
 .env
 .vercel/
 supabase/.temp/
+supabase/.branches/
 .DS_Store
+*.pem
+npm-debug.log*
+.pnpm-debug.log*
