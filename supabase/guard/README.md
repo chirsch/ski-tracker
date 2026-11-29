@@ -1,0 +1,26 @@
+# Guard: proving a migration doesn't touch Mixtionary
+
+The live Supabase project is shared with Mixtionary, which owns `public` (see
+PLAN.md and Mixtionary's `supabase/README.md`). Before applying a Ski Tracker
+migration to live:
+
+1. Run `supabase/tests/run_local.sh` (local Postgres, stubbed Supabase).
+2. Build a rolled-back dry run and run it against live, through the Supabase
+   MCP `execute_sql` or the SQL editor:
+
+   ```sh
+   supabase/guard/dry_run.sh supabase/migrations/<new files>.sql > dry_run.sql
+   ```
+
+   The script fingerprints everything outside `ski` (public tables, columns,
+   constraints, indexes, policies, grants, functions, triggers, the triggers on
+   `auth.users`, storage policies and buckets, default privileges, extensions
+   and publications), applies the migration, and fingerprints it again. It
+   returns only the differences, then runs `ROLLBACK`.
+3. If the only rows are `schema ski` (added) and Ski Tracker's own buckets,
+   apply the migration for real in the SQL editor. Any other row means the
+   migration touches Mixtionary or shared objects, and it needs review first.
+
+Don't run `supabase db push`, `db reset --linked` or `migration repair`
+against the live project. Its migration history only has Mixtionary's
+versions, and they don't match either repo.
