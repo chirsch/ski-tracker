@@ -8,10 +8,11 @@ import type { ActiveAlertRow, AlertsByMountain } from "./types";
  * Any error, for example the migration not applied yet, gives no alerts, so
  * the pages render as before.
  */
-export async function loadActiveAlerts(
-  now = new Date(),
-): Promise<AlertsByMountain> {
+export async function loadActiveAlerts(): Promise<AlertsByMountain> {
+  // Reading the auth cookies first makes the page dynamic, so the clock is
+  // read at request time rather than at build.
   const supabase = await createClient();
+  const now = new Date();
   const { data, error } = await supabase
     .schema("ski")
     .from("active_weather_alerts")
