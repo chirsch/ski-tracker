@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { AlertsByMountain } from "@/lib/alerts/types";
 import { sortMountains, type SortKey } from "@/lib/dashboard/sort";
 import type { DashboardMountain } from "@/lib/dashboard/types";
 import {
@@ -29,6 +30,7 @@ export function Dashboard({
   now,
   followedIds = null,
   requestedView = null,
+  alerts,
 }: {
   mountains: readonly DashboardMountain[];
   sort: SortKey;
@@ -36,6 +38,8 @@ export function Dashboard({
   followedIds?: ReadonlySet<number> | null;
   /** From `?show=`; null means the user's default. */
   requestedView?: View | null;
+  /** Active NWS winter alerts per mountain id. */
+  alerts?: AlertsByMountain;
 }) {
   if (mountains.length === 0) {
     return <p className={muted}>No mountains are being tracked yet.</p>;
@@ -107,6 +111,7 @@ export function Dashboard({
                 m={m}
                 now={now}
                 following={followedIds ? followedIds.has(m.id) : null}
+                alerts={alerts?.get(m.id)}
               />
             </li>
           ))}

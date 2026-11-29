@@ -113,6 +113,7 @@ export function MountainDetail({
   range,
   compare,
   actions,
+  notice,
 }: {
   rows: MountainDetailRows;
   now: Date;
@@ -121,6 +122,8 @@ export function MountainDetail({
   compare: boolean;
   /** Controls shown beside the name, such as the follow button. */
   actions?: ReactNode;
+  /** Shown under the header, such as NWS weather alerts. */
+  notice?: ReactNode;
 }) {
   const { mountain: m, latest: l } = rows;
   const history = buildHistory(rows.daily, range, today);
@@ -167,6 +170,8 @@ export function MountainDetail({
         </p>
         <ReportTime rows={rows} now={now} />
       </header>
+
+      {notice}
 
       <section aria-labelledby="now" className="space-y-4">
         <h2 id="now" className="sr-only">

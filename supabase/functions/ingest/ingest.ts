@@ -4,13 +4,20 @@
 import {
   contentHash,
   getAdapter,
+  getActiveAlerts,
   getCurrentAndForecast,
   type ConditionsReport,
+  type WeatherAlertRow,
   type ForecastRow,
   type WeatherObservationRow,
 } from "@ski/core";
 
 export const USER_AGENT = "SkiTracker/0.1 (personal project)";
+/**
+ * api.weather.gov asks for the app and a contact. Chris chose the site URL
+ * over an email (2026-11-29).
+ */
+export const NWS_USER_AGENT = "SkiTracker/0.1 (https://ski.hirschris.com)";
 export const PAGE_TIMEOUT_MS = 15_000;
 export const RAW_BUCKET = "ski-raw";
 export const RAW_RETENTION_DAYS = 60;
@@ -83,6 +90,15 @@ export interface Store {
     observations: WeatherObservationRow[],
     forecasts: ForecastRow[],
   ): Promise<void>;
+  /**
+   * Makes the mountain's open NWS alerts exactly `alerts`: upserts them and
+   * clears the rest. Returns how many are open afterwards.
+   */
+  syncAlerts(
+    mountainId: number,
+    fetchedAt: string,
+    alerts: WeatherAlertRow[],
+  ): Promise<number>;
   archive(path: string, html: string): Promise<void>;
   /** Every object path in the raw bucket, with its creation time. */
   listRaw(): Promise<{ path: string; createdAt: string }[]>;
@@ -106,6 +122,8 @@ export interface MountainResult {
   /** What changed since the last ok run, e.g. ["lifts 2→4", "trails 10→18"]. */
   changes?: string[];
   weather?: "ok" | string;
+  /** Open NWS winter alerts after this run, or why they couldn't be fetched. */
+  alerts?: number | string;
   error?: string;
 }
 
@@ -158,12 +176,20 @@ export async function ingestAll(
 
 /** Weather for one mountain, with no scrape run logged. */
 async function weatherOnly(deps: Deps, m: Mountain): Promise<MountainResult> {
-  const weather = await ingestWeather(deps, m);
+  const [weather, alerts] = await Promise.all([
+    ingestWeather(deps, m),
+    ingestAlerts(deps, m),
+  ]);
+  const errors = [
+    weather === "ok" ? null : `weather: ${weather}`,
+    typeof alerts === "number" ? null : `alerts: ${alerts}`,
+  ].filter((e): e is string => e !== null);
   return {
     slug: m.slug,
     status: "weather-only",
     weather,
-    ...(weather === "ok" ? {} : { error: `weather: ${weather}` }),
+    alerts,
+    ...(errors.length ? { error: errors.join("; ") } : {}),
   };
 }
 
@@ -224,6 +250,8 @@ export async function ingestMountain(
   // Weather doesn't depend on the page, so it runs alongside it.
   const weather =
     opts.weather === false ? Promise.resolve(null) : ingestWeather(deps, m);
+  const alerts =
+    opts.weather === false ? Promise.resolve(null) : ingestAlerts(deps, m);
 
   try {
     const page = opts.page ?? (await fetchPage(deps.fetch, m.conditions_url));
@@ -269,6 +297,11 @@ export async function ingestMountain(
   if (w !== null) {
     result.weather = w;
     if (w !== "ok") patch.error = joinErrors(patch.error, `weather: ${w}`);
+  }
+  const a = await alerts;
+  if (a !== null) {
+    result.alerts = a;
+    if (typeof a !== "number") patch.error = joinErrors(patch.error, `alerts: ${a}`);
   }
 
   patch.finished_at = now().toISOString();
@@ -360,6 +393,25 @@ async function ingestWeather(deps: Deps, m: Mountain): Promise<string> {
       res.data.forecasts,
     );
     return "ok";
+  } catch (e) {
+    return errMsg(e);
+  }
+}
+
+/**
+ * Syncs the mountain's NWS winter alerts. Returns the open count, or an error
+ * message; never throws. A failed fetch leaves the stored alerts as they were
+ * (the site still hides them once they end).
+ */
+async function ingestAlerts(deps: Deps, m: Mountain): Promise<number | string> {
+  try {
+    const now = deps.now ?? (() => new Date());
+    const res = await getActiveAlerts(
+      { lat: m.lat, lon: m.lon },
+      { fetch: deps.fetch, userAgent: NWS_USER_AGENT, now },
+    );
+    if (!res.ok) return `${res.error.kind}: ${res.error.message}`;
+    return await deps.store.syncAlerts(m.id, now().toISOString(), res.data);
   } catch (e) {
     return errMsg(e);
   }

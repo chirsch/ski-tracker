@@ -26,6 +26,19 @@ export {
   type WeatherObservationRow,
 } from "./weather/openMeteo.ts";
 export {
+  alertsUrl,
+  compareAlerts,
+  getActiveAlerts,
+  isWinterEvent,
+  NWS_ALERTS_URL,
+  parseNwsAlerts,
+  severityRank,
+  WINTER_EVENTS,
+  type AlertSeverity,
+  type NwsError,
+  type WeatherAlertRow,
+} from "./weather/nws.ts";
+export {
   DIFFICULTY_KEYS,
   DIFFICULTY_LABELS,
   dedupeTrails,

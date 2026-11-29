@@ -155,3 +155,36 @@ describe("Dashboard", () => {
     });
   });
 });
+
+describe("Dashboard weather alerts", () => {
+  it("badges only the cards with an active NWS alert", () => {
+    const alerts = new Map([
+      [
+        idOf("whiteface"),
+        [
+          {
+            id: 1,
+            event: "Winter Storm Warning",
+            severity: "Severe",
+            headline: null,
+            onset: null,
+            ends: null,
+          },
+        ],
+      ],
+    ]);
+    const html = renderToStaticMarkup(
+      <Dashboard
+        mountains={mountains}
+        sort="name"
+        now={FIXTURE_NOW}
+        alerts={alerts}
+      />,
+    );
+    expect(html.match(/Weather alert: /g)).toHaveLength(1);
+    const whiteface = html.slice(html.indexOf(">Whiteface<"));
+    expect(
+      textOf(whiteface.slice(0, whiteface.indexOf("</header>"))),
+    ).toContain("Weather alert: Winter Storm Warning");
+  });
+});

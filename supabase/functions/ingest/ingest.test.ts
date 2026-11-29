@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { ConditionsReport, ForecastRow, WeatherObservationRow } from "@ski/core";
+import type { ConditionsReport, ForecastRow, WeatherAlertRow, WeatherObservationRow } from "@ski/core";
 import {
   describeChanges,
   dryRun,
@@ -11,6 +11,7 @@ import {
   rawObjectPath,
   responseDetail,
   TRACKED_FIELDS,
+  NWS_USER_AGENT,
   USER_AGENT,
   type Mountain,
   type RunPatch,
@@ -27,6 +28,8 @@ const HTML: Record<string, string> = {
   "https://goremountain.com/the-mountain/conditions/": fx("orda/gore-20261129.html"),
 };
 const METEO = fx("open-meteo/whiteface-base-summit.json");
+const NWS_NONE = fx("nws/none-whiteface.json");
+const NWS_ONE = fx("nws/one-winter-weather-advisory.json");
 
 const MOUNTAINS: Mountain[] = [
   ["belleayre", "https://www.belleayre.com/mountain/conditions/"],
@@ -57,6 +60,7 @@ function memoryStore() {
   const weather: (WeatherObservationRow & { mountain_id: number })[] = [];
   const forecasts: (ForecastRow & { mountain_id: number })[] = [];
   const raw = new Map<string, { html: string; createdAt: string }>();
+  const alerts: (WeatherAlertRow & { mountain_id: number; fetched_at: string; cleared_at: string | null })[] = [];
   let now = "2026-11-29T14:07:00.000Z";
 
   const store: Store = {
@@ -97,6 +101,19 @@ function memoryStore() {
           weather.push({ ...o, mountain_id });
       forecasts.push(...fc.map((f) => ({ ...f, mountain_id })));
     },
+    async syncAlerts(mountain_id, fetched_at, rows) {
+      // Mirrors ski.sync_weather_alerts.
+      for (const r of rows) {
+        const i = alerts.findIndex((a) => a.mountain_id === mountain_id && a.nws_id === r.nws_id);
+        const row = { ...r, mountain_id, fetched_at, cleared_at: null };
+        if (i >= 0) alerts[i] = row;
+        else alerts.push(row);
+      }
+      for (const a of alerts)
+        if (a.mountain_id === mountain_id && a.cleared_at === null && !rows.some((r) => r.nws_id === a.nws_id))
+          a.cleared_at = fetched_at;
+      return alerts.filter((a) => a.mountain_id === mountain_id && a.cleared_at === null).length;
+    },
     async archive(path, html) {
       raw.set(path, { html, createdAt: now });
     },
@@ -107,7 +124,7 @@ function memoryStore() {
       for (const p of paths) raw.delete(p);
     },
   };
-  return { store, runs, snapshots, weather, forecasts, raw, setNow: (t: string) => (now = t) };
+  return { store, runs, snapshots, weather, forecasts, raw, alerts, setNow: (t: string) => (now = t) };
 }
 
 function fakeFetch(overrides: Record<string, () => Response | Promise<Response>> = {}) {
@@ -117,6 +134,7 @@ function fakeFetch(overrides: Record<string, () => Response | Promise<Response>>
     calls.push({ url, ua: new Headers(init?.headers).get("user-agent") });
     for (const [k, fn] of Object.entries(overrides)) if (url.startsWith(k)) return fn();
     if (url.startsWith("https://api.open-meteo.com/")) return new Response(METEO, { status: 200 });
+    if (url.startsWith("https://api.weather.gov/")) return new Response(NWS_NONE, { status: 200 });
     const html = HTML[url];
     return html ? new Response(html, { status: 200 }) : new Response("nope", { status: 404 });
   }) as typeof fetch;
@@ -149,7 +167,9 @@ describe("ingestAll", () => {
       "gore/2026-11-29T14-07-00Z.html",
       "whiteface/2026-11-29T14-07-00Z.html",
     ]);
-    expect(calls.every((c) => c.ua === USER_AGENT)).toBe(true);
+    expect(
+      calls.every((c) => c.ua === (c.url.startsWith("https://api.weather.gov/") ? NWS_USER_AGENT : USER_AGENT)),
+    ).toBe(true);
   });
 
   it("records an unchanged report without a duplicate snapshot or archive", async () => {
@@ -254,9 +274,86 @@ describe("weather-only mode", () => {
       ["whiteface", "weather-only", "ok"],
       ["gore", "weather-only", "ok"],
     ]);
-    expect(calls.every((c) => c.url.startsWith("https://api.open-meteo.com/"))).toBe(true);
+    expect(
+      calls.every(
+        (c) => c.url.startsWith("https://api.open-meteo.com/") || c.url.startsWith("https://api.weather.gov/"),
+      ),
+    ).toBe(true);
     expect(m.runs).toHaveLength(0);
     expect(m.weather).toHaveLength(6);
+  });
+});
+
+describe("NWS alerts", () => {
+  it("fetches each mountain's point with the contact User-Agent and stores winter alerts", async () => {
+    const m = memoryStore();
+    const { fetch, calls } = fakeFetch({ "https://api.weather.gov/": () => new Response(NWS_ONE) });
+    const res = await ingestAll(
+      { store: m.store, fetch, now: clock("2026-11-29T08:07:00.000Z") },
+      { conditions: false },
+    );
+    expect(res.map((r) => [r.slug, r.alerts, r.error])).toEqual([
+      ["belleayre", 1, undefined],
+      ["whiteface", 1, undefined],
+      ["gore", 1, undefined],
+    ]);
+    const nws = calls.filter((c) => c.url.startsWith("https://api.weather.gov/"));
+    expect(nws).toHaveLength(3);
+    expect(nws[0]).toEqual({
+      url: "https://api.weather.gov/alerts/active?point=44,-74",
+      ua: NWS_USER_AGENT,
+    });
+    expect(m.alerts.map((a) => [a.mountain_id, a.event, a.fetched_at])).toEqual([
+      [1, "Winter Weather Advisory", "2026-11-29T08:07:00.000Z"],
+      [2, "Winter Weather Advisory", "2026-11-29T08:07:00.000Z"],
+      [3, "Winter Weather Advisory", "2026-11-29T08:07:00.000Z"],
+    ]);
+  });
+
+  it("clears an alert that drops out of the feed", async () => {
+    const m = memoryStore();
+    await ingestAll(
+      { store: m.store, fetch: fakeFetch({ "https://api.weather.gov/": () => new Response(NWS_ONE) }).fetch, now: clock("2026-11-29T08:07:00.000Z") },
+      { conditions: false, slugs: ["gore"] },
+    );
+    const res = await ingestAll(
+      { store: m.store, fetch: fakeFetch().fetch, now: clock("2026-11-29T09:07:00.000Z") },
+      { conditions: false, slugs: ["gore"] },
+    );
+    expect(res[0]!.alerts).toBe(0);
+    expect(m.alerts[0]!.cleared_at).toBe("2026-11-29T09:07:00.000Z");
+  });
+
+  it("logs a failed NWS call without touching stored alerts or weather", async () => {
+    const m = memoryStore();
+    await ingestAll(
+      { store: m.store, fetch: fakeFetch({ "https://api.weather.gov/": () => new Response(NWS_ONE) }).fetch, now: clock("2026-11-29T08:07:00.000Z") },
+      { conditions: false, slugs: ["gore"] },
+    );
+    const { fetch } = fakeFetch({
+      "https://api.weather.gov/": () => new Response('{"detail":"Forbidden"}', { status: 403 }),
+    });
+    const res = await ingestAll(
+      { store: m.store, fetch, now: clock("2026-11-29T09:07:00.000Z") },
+      { conditions: false, slugs: ["gore"] },
+    );
+    expect(res[0]).toMatchObject({
+      weather: "ok",
+      alerts: "http: HTTP 403 from https://api.weather.gov/alerts/active?point=44,-74: Forbidden",
+      error: "alerts: http: HTTP 403 from https://api.weather.gov/alerts/active?point=44,-74: Forbidden",
+    });
+    expect(m.alerts[0]!.cleared_at).toBeNull();
+  });
+
+  it("isn't fetched for a page the collector pushed", async () => {
+    const m = memoryStore();
+    const { fetch, calls } = fakeFetch();
+    await ingestPushed({ store: m.store, fetch, now: clock("2026-11-29T14:07:00.000Z") }, MOUNTAINS[2]!, {
+      slug: "gore",
+      html: HTML[MOUNTAINS[2]!.conditions_url]!,
+      httpStatus: 200,
+    });
+    expect(calls.some((c) => c.url.startsWith("https://api.weather.gov/"))).toBe(false);
   });
 });
 

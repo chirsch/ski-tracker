@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FollowButton } from "@/components/follow-button";
 import { MountainDetail } from "@/components/mountain/mountain-detail";
+import { WeatherAlertBanner } from "@/components/weather-alerts";
+import { loadActiveAlerts } from "@/lib/alerts/data";
 import { loadFollowedIds } from "@/lib/follows/data";
 import { loadMountainDetail } from "@/lib/mountain/data";
 import { parseCompare, parseRange } from "@/lib/mountain/history";
@@ -21,9 +23,10 @@ export async function generateMetadata({
 
 async function DetailData({ params, searchParams }: PageProps<"/m/[slug]">) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
-  const [result, followedIds] = await Promise.all([
+  const [result, followedIds, alerts] = await Promise.all([
     loadMountainDetail(slug),
     loadFollowedIds(),
+    loadActiveAlerts(),
   ]);
   if (!result.ok) {
     if (result.notFound) notFound();
@@ -40,6 +43,13 @@ async function DetailData({ params, searchParams }: PageProps<"/m/[slug]">) {
       today={result.today}
       range={parseRange(sp.range)}
       compare={parseCompare(sp.compare)}
+      notice={
+        <WeatherAlertBanner
+          alerts={alerts.get(result.rows.mountain.id) ?? []}
+          now={result.now}
+          timezone={result.rows.mountain.timezone}
+        />
+      }
       actions={
         followedIds && (
           <FollowButton
