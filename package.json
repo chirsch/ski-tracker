@@ -13,15 +13,20 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "next typegen && tsc --noEmit && pnpm -r typecheck",
-    "test": "pnpm -r test"
+    "test": "vitest run && pnpm -r test",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@ski/core": "workspace:*",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.119.2",
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22",
     "@types/react": "^19",
@@ -31,6 +36,7 @@
     "eslint-config-prettier": "^10",
     "prettier": "^3",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   }
 }
