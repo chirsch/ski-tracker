@@ -38,4 +38,6 @@ https://ski-tracker-*-hirschris.vercel.app/**
 http://localhost:3000/**
 ```
 
-Because the Site URL belongs to Mixtionary, the app must always pass `emailRedirectTo` (built from the current origin) when it sends a magic link. Otherwise Supabase falls back to the Site URL and the user lands on Mixtionary.
+Because the Site URL belongs to Mixtionary, every auth email the app sends (sign-up confirmation, password reset) must pass a redirect built from the current origin (`emailRedirectTo` / `redirectTo`, pointing at `<origin>/auth/callback`). The app does this in `lib/auth/actions.ts`. If the URL is not in the allow-list above, Supabase silently falls back to the Site URL and the user lands on Mixtionary.
+
+Sign-in is email and password. A login is shared with Mixtionary, so an existing Mixtionary user signs in with their Mixtionary password, and changing it here changes it there too.
