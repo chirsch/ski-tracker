@@ -1,0 +1,3 @@
+-- Local-only seed data, loaded by `supabase db reset`.
+-- The tracked mountains are reference data and live in a migration
+-- (20261129010100_ski_seed_mountains.sql), so production gets them too.
