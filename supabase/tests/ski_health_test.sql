@@ -1,4 +1,4 @@
--- Tests for 20261129093500_ski_health_alerts.sql. Run after ski_trail_follows_test.sql.
+-- Tests for 20261129093500_ski_health_alerts.sql. Run last.
 -- User 1 is the ski owner (an admin, email channel switched off by the
 -- unsubscribe test); user 4 is a plain ski member; user 9 is made an admin
 -- here with no channels. Belleayre and Whiteface are active, in New York time.
@@ -13,11 +13,17 @@ insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-000000000009', 'admin2@example.com', now());
 insert into public.app_members (app_id, user_id, role) values
   ('ski', '00000000-0000-0000-0000-000000000009', 'admin');
--- ski_trail_follows_test.sql deletes Belleayre; put it back.
+-- Earlier suites delete some mountains; this one needs exactly Belleayre and
+-- Whiteface active, so put them back and switch the others off until the end.
 insert into ski.mountains (slug, name, region, state, lat, lon, base_elev_ft, summit_elev_ft, timezone, conditions_url, adapter)
 values ('belleayre', 'Belleayre', 'Northeast', 'NY', 42.1422, -74.5108, 2025, 3429, 'America/New_York',
-        'https://www.belleayre.com/mountain/conditions/', 'orda')
-on conflict (slug) do nothing;
+        'https://www.belleayre.com/mountain/conditions/', 'orda'),
+       ('whiteface', 'Whiteface', 'Northeast', 'NY', 44.3581, -73.8643, 1220, 4386, 'America/New_York',
+        'https://whiteface.com/mountain/conditions/', 'orda')
+on conflict (slug) do update set active = true;
+create temp table _health_switched_off as
+  select id from ski.mountains where active and slug not in ('belleayre', 'whiteface');
+update ski.mountains set active = false where id in (select id from _health_switched_off);
 select set_config('test.bel', id::text, false) from ski.mountains where slug = 'belleayre';
 select set_config('test.wf', id::text, false) from ski.mountains where slug = 'whiteface';
 
@@ -238,4 +244,5 @@ delete from ski.mountains where id = current_setting('test.wf')::bigint;
 do $$ begin
   assert not exists (select 1 from ski.health_incidents where mountain_id = current_setting('test.wf')::bigint), 'cascade';
 end $$;
+update ski.mountains set active = true where id in (select id from _health_switched_off);
 select 'SKI HEALTH TESTS PASSED';

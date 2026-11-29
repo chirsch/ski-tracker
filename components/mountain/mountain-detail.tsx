@@ -30,11 +30,13 @@ import {
 import type { CurrentWeather } from "@/lib/mountain/types";
 import { GoDayWeek } from "@/components/go-day";
 import { goDayCurrent, goDayDays } from "@/lib/go-day";
+import { ForecastAccuracySection } from "./forecast-accuracy";
 import { ChangesSection } from "./changes-section";
 import { ForecastTable } from "./forecast-table";
 import { HistorySection } from "./history-section";
 import { followedTrails } from "@/lib/trail-follows/view";
 import { LiftTable, TrailTable } from "./terrain-tables";
+import { WebcamsSection } from "./webcams-section";
 
 const muted = "text-black/60 dark:text-white/60";
 
@@ -257,6 +259,8 @@ export function MountainDetail({
         />
       )}
 
+      <WebcamsSection webcams={rows.webcams} name={m.name} />
+
       {breakdown && <TrailBreakdownTable b={breakdown} />}
 
       <GoDayWeek days={goDays} today={today} />
@@ -265,6 +269,12 @@ export function MountainDetail({
         days={forecast}
         today={today}
         baseElevFt={m.base_elev_ft}
+        summitElevFt={m.summit_elev_ft}
+      />
+
+      <ForecastAccuracySection
+        rows={rows.accuracy ?? []}
+        today={today}
         summitElevFt={m.summit_elev_ft}
       />
 

@@ -6,6 +6,10 @@ import { ConfirmButton } from "@/components/admin/confirm-button";
 import { InviteForm } from "@/components/admin/invite-form";
 import { MountainForm } from "@/components/admin/mountain-form";
 import { TestScrape } from "@/components/admin/test-scrape";
+import {
+  WebcamsEditor,
+  type AdminWebcamRow,
+} from "@/components/admin/webcams-editor";
 import { buttonClass, mutedClass } from "@/components/admin/ui";
 import { atLeast, getAdminContext, type AppRole } from "@/lib/admin/access";
 import { APP_ID } from "@/lib/supabase/env";
@@ -55,7 +59,7 @@ async function Admin() {
   if (!ctx) notFound();
   const { supabase } = ctx;
 
-  const [mountains, members, invites] = await Promise.all([
+  const [mountains, members, invites, webcams] = await Promise.all([
     supabase
       .schema("ski")
       .from("mountains")
@@ -68,11 +72,18 @@ async function Admin() {
       .eq("app_id", APP_ID)
       .is("accepted_at", null)
       .order("created_at", { ascending: false }),
+    supabase
+      .schema("ski")
+      .from("mountain_webcams")
+      .select("id, mountain_id, label, page_url, image_url, sort")
+      .order("sort")
+      .order("id"),
   ]);
   for (const [what, r] of [
     ["mountains", mountains],
     ["members", members],
     ["invites", invites],
+    ["webcams", webcams],
   ] as const) {
     if (r.error)
       console.error(`admin: loading ${what} failed:`, r.error.message);
@@ -89,6 +100,7 @@ async function Admin() {
         <Mountains
           rows={(mountains.data ?? []) as MountainRow[]}
           failed={Boolean(mountains.error)}
+          webcams={(webcams.data ?? []) as AdminWebcamRow[]}
         />
         <details className="rounded-md border border-black/10 p-4 dark:border-white/10">
           <summary className="cursor-pointer font-medium">
@@ -126,7 +138,15 @@ function LoadError({ what }: { what: string }) {
   );
 }
 
-function Mountains({ rows, failed }: { rows: MountainRow[]; failed: boolean }) {
+function Mountains({
+  rows,
+  failed,
+  webcams,
+}: {
+  rows: MountainRow[];
+  failed: boolean;
+  webcams: AdminWebcamRow[];
+}) {
   if (failed) return <LoadError what="the mountains" />;
   if (!rows.length) return <p className={mutedClass}>No mountains yet.</p>;
   return (
@@ -171,6 +191,11 @@ function Mountains({ rows, failed }: { rows: MountainRow[]; failed: boolean }) {
             </form>
           </div>
           <TestScrape slug={m.slug} name={m.name} />
+          <WebcamsEditor
+            mountainId={m.id}
+            mountainName={m.name}
+            webcams={webcams.filter((w) => w.mountain_id === m.id)}
+          />
         </li>
       ))}
     </ul>

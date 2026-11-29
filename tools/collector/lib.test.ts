@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { isChallenge, logLine, parseEnv, pushBody, readConfig } from "./lib.ts";
+import { PAGE_SEPARATOR as CORE_SEPARATOR } from "../../packages/core/src/pages.ts";
+import {
+  combineGrabs,
+  isChallenge,
+  logLine,
+  PAGE_SEPARATOR,
+  parseEnv,
+  pushBody,
+  readConfig,
+  targetUrls,
+} from "./lib.ts";
 
 describe("collector helpers", () => {
   it("parses .env files", () => {
@@ -72,5 +82,42 @@ describe("collector helpers", () => {
     expect(
       logLine(new Date("2026-11-29T07:05:12.345Z"), "gore", "ok 200"),
     ).toBe("2026-11-29T07:05:12Z gore ok 200");
+  });
+
+  it("joins a mountain's pages, or reports the first that failed", () => {
+    expect(PAGE_SEPARATOR).toBe(CORE_SEPARATOR);
+    const a = { url: "https://x/a", got: { html: "<a>", status: 200 } };
+    const b = { url: "https://x/b", got: { html: "<b>", status: 200 } };
+    expect(combineGrabs([a])).toBe(a.got);
+    expect(combineGrabs([a, b])).toEqual({
+      html: `<a>${PAGE_SEPARATOR}<b>`,
+      status: 200,
+    });
+    expect(
+      combineGrabs([
+        a,
+        {
+          url: "https://x/b",
+          got: { status: 403, error: "challenge: Just a moment..." },
+        },
+      ]),
+    ).toEqual({
+      status: 403,
+      error: "challenge: Just a moment... (https://x/b)",
+    });
+    expect(
+      combineGrabs([
+        { url: "https://x/a", got: { html: "x", status: 404 } },
+        b,
+      ]),
+    ).toEqual({
+      status: 404,
+      error: "HTTP 404 (https://x/a)",
+    });
+  });
+
+  it("reads target URLs from old and new ingest responses", () => {
+    expect(targetUrls({ url: "u" })).toEqual(["u"]);
+    expect(targetUrls({ url: "u", urls: ["u", "v"] })).toEqual(["u", "v"]);
   });
 });

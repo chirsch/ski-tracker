@@ -14,7 +14,7 @@ import {
 type Client = SupabaseClient<SkiDatabase, "ski">;
 
 const MOUNTAIN_COLUMNS =
-  "id, slug, lat, lon, base_elev_ft, summit_elev_ft, timezone, conditions_url, adapter";
+  "id, slug, lat, lon, base_elev_ft, summit_elev_ft, timezone, conditions_url, conditions_extra_urls, adapter";
 
 // TrackedSummary key → condition_snapshots column.
 const SUMMARY_COLUMNS: Record<keyof TrackedSummary, string> = {

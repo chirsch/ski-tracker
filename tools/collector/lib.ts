@@ -68,6 +68,46 @@ export function isChallenge(title: string, html: string): boolean {
   );
 }
 
+/** Same text as PAGE_SEPARATOR in packages/core/src/pages.ts (a test checks). */
+export const PAGE_SEPARATOR = "\n<!-- ski-tracker: next page -->\n";
+
+export interface Grab {
+  html?: string;
+  status: number | null;
+  error?: string;
+}
+
+/**
+ * One result from a mountain's pages (Vail has two). The first failed page
+ * makes the whole push a failure, named by its URL; otherwise the HTML is
+ * joined in order.
+ */
+export function combineGrabs(
+  grabs: readonly { url: string; got: Grab }[],
+): Grab {
+  if (grabs.length === 1) return grabs[0]!.got;
+  for (const { url, got } of grabs) {
+    const bad =
+      got.error ||
+      !got.html ||
+      (got.status !== null && (got.status < 200 || got.status >= 300));
+    if (bad)
+      return {
+        status: got.status,
+        error: `${got.error ?? `HTTP ${got.status}`} (${url})`,
+      };
+  }
+  return {
+    html: grabs.map((g) => g.got.html).join(PAGE_SEPARATOR),
+    status: 200,
+  };
+}
+
+/** The pages to load for a target, from `urls` or the older single `url`. */
+export function targetUrls(t: { url: string; urls?: string[] }): string[] {
+  return t.urls?.length ? t.urls : [t.url];
+}
+
 export interface PushBody {
   task: "push";
   slug: string;
