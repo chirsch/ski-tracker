@@ -1,0 +1,294 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import type { ConditionsReport, ForecastRow, WeatherObservationRow } from "@ski/core";
+import {
+  describeChanges,
+  dryRun,
+  ingestAll,
+  pruneRaw,
+  rawObjectPath,
+  TRACKED_FIELDS,
+  USER_AGENT,
+  type Mountain,
+  type RunPatch,
+  type Store,
+  type TrackedSummary,
+} from "./ingest.ts";
+
+const fx = (p: string) =>
+  readFileSync(fileURLToPath(new URL(`../../../packages/core/fixtures/${p}`, import.meta.url)), "utf8");
+
+const HTML: Record<string, string> = {
+  "https://www.belleayre.com/mountain/conditions/": fx("orda/belleayre-20261129.html"),
+  "https://whiteface.com/mountain/conditions/": fx("orda/whiteface-20261129.html"),
+  "https://goremountain.com/the-mountain/conditions/": fx("orda/gore-20261129.html"),
+};
+const METEO = fx("open-meteo/whiteface-base-summit.json");
+
+const MOUNTAINS: Mountain[] = [
+  ["belleayre", "https://www.belleayre.com/mountain/conditions/"],
+  ["whiteface", "https://whiteface.com/mountain/conditions/"],
+  ["gore", "https://goremountain.com/the-mountain/conditions/"],
+].map(([slug, url], i) => ({
+  id: i + 1,
+  slug: slug!,
+  lat: 44,
+  lon: -74,
+  base_elev_ft: 1000,
+  summit_elev_ft: 3000,
+  timezone: "America/New_York",
+  conditions_url: url!,
+  adapter: "orda",
+}));
+
+interface Run extends Partial<RunPatch> {
+  id: number;
+  mountain_id: number;
+  started_at: string;
+}
+
+/** In-memory Store that behaves like the real tables. */
+function memoryStore() {
+  const runs: Run[] = [];
+  const snapshots: { id: number; mountain_id: number; run_id: number; report: ConditionsReport }[] = [];
+  const weather: (WeatherObservationRow & { mountain_id: number })[] = [];
+  const forecasts: (ForecastRow & { mountain_id: number })[] = [];
+  const raw = new Map<string, { html: string; createdAt: string }>();
+  let now = "2026-11-29T14:07:00.000Z";
+
+  const store: Store = {
+    async activeMountains() {
+      return MOUNTAINS;
+    },
+    async mountainBySlug(slug) {
+      return MOUNTAINS.find((m) => m.slug === slug) ?? null;
+    },
+    async lastOk(mountainId) {
+      const run = runs.filter((r) => r.mountain_id === mountainId && r.status === "ok").at(-1);
+      if (!run) return null;
+      const snap = snapshots.find((s) => s.run_id === run.id);
+      const summary = snap
+        ? (Object.fromEntries(
+            Object.keys(TRACKED_FIELDS).map((k) => [k, snap.report[k as keyof TrackedSummary]]),
+          ) as TrackedSummary)
+        : null;
+      return { contentHash: run.content_hash ?? null, summary };
+    },
+    async startRun(mountain_id, started_at) {
+      const id = runs.length + 1;
+      runs.push({ id, mountain_id, started_at });
+      return id;
+    },
+    async finishRun(id, patch) {
+      Object.assign(runs.find((r) => r.id === id)!, patch);
+    },
+    async insertSnapshot(mountain_id, run_id, _at, report) {
+      const id = snapshots.length + 1;
+      snapshots.push({ id, mountain_id, run_id, report });
+      return id;
+    },
+    async insertWeather(mountain_id, obs, fc) {
+      // Mirrors the unique keys + ignoreDuplicates upsert.
+      for (const o of obs)
+        if (!weather.some((w) => w.mountain_id === mountain_id && w.elevation === o.elevation && w.observed_at === o.observed_at))
+          weather.push({ ...o, mountain_id });
+      forecasts.push(...fc.map((f) => ({ ...f, mountain_id })));
+    },
+    async archive(path, html) {
+      raw.set(path, { html, createdAt: now });
+    },
+    async listRaw() {
+      return [...raw].map(([path, o]) => ({ path, createdAt: o.createdAt }));
+    },
+    async removeRaw(paths) {
+      for (const p of paths) raw.delete(p);
+    },
+  };
+  return { store, runs, snapshots, weather, forecasts, raw, setNow: (t: string) => (now = t) };
+}
+
+function fakeFetch(overrides: Record<string, () => Response | Promise<Response>> = {}) {
+  const calls: { url: string; ua: string | null }[] = [];
+  const f = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    calls.push({ url, ua: new Headers(init?.headers).get("user-agent") });
+    for (const [k, fn] of Object.entries(overrides)) if (url.startsWith(k)) return fn();
+    if (url.startsWith("https://api.open-meteo.com/")) return new Response(METEO, { status: 200 });
+    const html = HTML[url];
+    return html ? new Response(html, { status: 200 }) : new Response("nope", { status: 404 });
+  }) as typeof fetch;
+  return { fetch: f, calls };
+}
+
+const clock = (iso: string) => () => new Date(iso);
+
+describe("ingestAll", () => {
+  it("fills data for all 3 mountains on the first run", async () => {
+    const m = memoryStore();
+    const { fetch, calls } = fakeFetch();
+    const results = await ingestAll({ store: m.store, fetch, now: clock("2026-11-29T14:07:00.000Z") });
+
+    expect(results.map((r) => [r.slug, r.status, r.weather])).toEqual([
+      ["belleayre", "ok", "ok"],
+      ["whiteface", "ok", "ok"],
+      ["gore", "ok", "ok"],
+    ]);
+    expect(m.runs).toHaveLength(3);
+    expect(m.runs.every((r) => r.status === "ok" && r.http_status === 200 && r.content_hash)).toBe(true);
+    expect(m.runs.every((r) => r.changes?.[0] === "first snapshot")).toBe(true);
+    expect(m.snapshots).toHaveLength(3);
+    expect(m.snapshots.find((s) => s.mountain_id === 2)!.report.lifts.length).toBeGreaterThan(0);
+    // base + summit observation per mountain; 7 days × 2 elevations of forecast.
+    expect(m.weather).toHaveLength(6);
+    expect(m.forecasts.length).toBe(3 * 14);
+    expect([...m.raw.keys()].sort()).toEqual([
+      "belleayre/2026-11-29T14-07-00Z.html",
+      "gore/2026-11-29T14-07-00Z.html",
+      "whiteface/2026-11-29T14-07-00Z.html",
+    ]);
+    expect(calls.every((c) => c.ua === USER_AGENT)).toBe(true);
+  });
+
+  it("records an unchanged report without a duplicate snapshot or archive", async () => {
+    const m = memoryStore();
+    const { fetch } = fakeFetch();
+    await ingestAll({ store: m.store, fetch, now: clock("2026-11-29T14:07:00.000Z") });
+    const second = await ingestAll({ store: m.store, fetch, now: clock("2026-11-29T15:07:00.000Z") });
+
+    expect(second.map((r) => r.status)).toEqual(["unchanged", "unchanged", "unchanged"]);
+    expect(m.runs).toHaveLength(6);
+    expect(m.snapshots).toHaveLength(3);
+    expect(m.raw.size).toBe(3);
+    expect(m.runs.slice(3).every((r) => r.content_hash === m.runs[0]!.content_hash || r.status === "unchanged")).toBe(true);
+    expect(m.runs.slice(3).every((r) => r.changes === null)).toBe(true);
+  });
+
+  it("stores a new snapshot when the report changes, and says what changed", async () => {
+    const m = memoryStore();
+    await ingestAll({ store: m.store, fetch: fakeFetch().fetch, now: clock("2026-11-29T14:07:00.000Z") });
+    const url = MOUNTAINS[1]!.conditions_url;
+    // Change one lift's hours on Whiteface: a detail the summary counts don't show.
+    const changed = HTML[url]!.replace("08:30 AM - 03:30 PM", "09:00 AM - 03:30 PM");
+    expect(changed).not.toBe(HTML[url]);
+    const { fetch } = fakeFetch({ [url]: () => new Response(changed) });
+    const res = await ingestAll({ store: m.store, fetch, now: clock("2026-11-29T15:07:00.000Z") });
+
+    expect(res.map((r) => r.status)).toEqual(["unchanged", "ok", "unchanged"]);
+    expect(m.snapshots).toHaveLength(4);
+    expect(res[1]!.changes).toEqual(["lift or trail details"]);
+  });
+
+  it("keeps going when one mountain fails", async () => {
+    const m = memoryStore();
+    const gore = MOUNTAINS[2]!.conditions_url;
+    const { fetch } = fakeFetch({
+      [gore]: () => {
+        throw new TypeError("connection reset");
+      },
+    });
+    const res = await ingestAll({ store: m.store, fetch, now: clock("2026-11-29T14:07:00.000Z") });
+
+    expect(res.map((r) => r.status)).toEqual(["ok", "ok", "error"]);
+    expect(m.runs[2]).toMatchObject({ status: "error", error: "connection reset", http_status: null });
+    expect(m.snapshots).toHaveLength(2);
+    // Weather still lands for the failing mountain.
+    expect(m.weather.filter((w) => w.mountain_id === 3)).toHaveLength(2);
+  });
+
+  it("records HTTP errors and archives pages the parser rejects", async () => {
+    const m = memoryStore();
+    const [b, w] = [MOUNTAINS[0]!.conditions_url, MOUNTAINS[1]!.conditions_url];
+    const { fetch } = fakeFetch({
+      [b]: () => new Response("busy", { status: 503 }),
+      [w]: () => new Response("<html><body>Maintenance</body></html>"),
+    });
+    await ingestAll({ store: m.store, fetch, now: clock("2026-11-29T14:07:00.000Z") });
+
+    expect(m.runs[0]).toMatchObject({ status: "error", http_status: 503, raw_path: null });
+    expect(m.runs[0]!.error).toContain("HTTP 503");
+    expect(m.runs[1]).toMatchObject({ status: "error", http_status: 200, raw_path: "whiteface/2026-11-29T14-07-00Z.html" });
+    expect(m.runs[1]!.error).toMatch(/^parse: /);
+    expect(m.snapshots.map((s) => s.mountain_id)).toEqual([3]);
+  });
+
+  it("logs a weather failure on the run without failing the conditions", async () => {
+    const m = memoryStore();
+    const { fetch } = fakeFetch({
+      "https://api.open-meteo.com/": () => new Response('{"error":true,"reason":"bad"}', { status: 400 }),
+    });
+    const res = await ingestAll({ store: m.store, fetch, now: clock("2026-11-29T14:07:00.000Z") });
+
+    expect(res.map((r) => r.status)).toEqual(["ok", "ok", "ok"]);
+    expect(m.runs[0]!.error).toBe("weather: http: bad");
+    expect(m.weather).toHaveLength(0);
+  });
+
+  it("archive-only mode saves the HTML and writes no rows", async () => {
+    const m = memoryStore();
+    const res = await ingestAll(
+      { store: m.store, fetch: fakeFetch().fetch, now: clock("2026-11-29T14:07:00.000Z") },
+      { archiveOnly: true, slugs: ["gore"] },
+    );
+    expect(res).toEqual([
+      { slug: "gore", status: "archived", httpStatus: 200, rawPath: "gore/2026-11-29T14-07-00Z.html" },
+    ]);
+    expect(m.raw.get("gore/2026-11-29T14-07-00Z.html")!.html).toBe(HTML[MOUNTAINS[2]!.conditions_url]);
+    expect(m.runs).toHaveLength(0);
+    expect(m.weather).toHaveLength(0);
+  });
+});
+
+describe("dryRun", () => {
+  it("parses one mountain and writes nothing", async () => {
+    const m = memoryStore();
+    const res = await dryRun(fakeFetch().fetch, MOUNTAINS[1]!);
+    expect(res).toMatchObject({ slug: "whiteface", httpStatus: 200 });
+    expect(res.report!.lifts.length).toBeGreaterThan(0);
+    expect(res.contentHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(m.runs.length + m.snapshots.length + m.raw.size).toBe(0);
+  });
+
+  it("reports HTTP and parse failures in the body", async () => {
+    const url = MOUNTAINS[0]!.conditions_url;
+    const busy = await dryRun(fakeFetch({ [url]: () => new Response("x", { status: 503 }) }).fetch, MOUNTAINS[0]!);
+    expect(busy).toMatchObject({ httpStatus: 503, report: null, error: expect.stringContaining("HTTP 503") });
+    const junk = await dryRun(fakeFetch({ [url]: () => new Response("<p>hi</p>") }).fetch, MOUNTAINS[0]!);
+    expect(junk.error).toMatch(/^parse: /);
+  });
+});
+
+describe("pruneRaw", () => {
+  it("removes only objects older than 60 days", async () => {
+    const m = memoryStore();
+    m.setNow("2026-09-01T00:00:00Z");
+    await m.store.archive("gore/old.html", "x");
+    m.setNow("2026-11-01T00:00:00Z");
+    await m.store.archive("gore/new.html", "y");
+    const out = await pruneRaw({ store: m.store, fetch: fakeFetch().fetch, now: clock("2026-11-29T08:23:00Z") });
+    expect(out).toEqual({ removed: 1 });
+    expect([...m.raw.keys()]).toEqual(["gore/new.html"]);
+  });
+});
+
+describe("helpers", () => {
+  it("builds storage-safe raw paths", () => {
+    expect(rawObjectPath("whiteface", "2026-11-29T14:07:00.123Z")).toBe("whiteface/2026-11-29T14-07-00Z.html");
+  });
+
+  it("describes summary changes and ignores formatting differences", () => {
+    const prev = {
+      liftsOpen: 2,
+      trailsOpen: 10,
+      baseDepthMinIn: 6,
+      baseDepthMaxIn: 12,
+      newSnow24hIn: 0,
+      seasonTotalIn: 20,
+      surfacePrimary: "Packed Powder",
+      reportUpdatedAt: "2026-11-29T14:00:00+00:00",
+    } satisfies TrackedSummary;
+    const next = { ...prev, liftsOpen: 4, newSnow24hIn: 3, reportUpdatedAt: "2026-11-29T14:00:00.000Z" } as unknown as ConditionsReport;
+    expect(describeChanges(prev, next)).toEqual(["lifts open 2 → 4", "new snow 24h 0 → 3"]);
+    expect(describeChanges(null, next)).toEqual(["first snapshot"]);
+  });
+});

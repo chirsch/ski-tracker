@@ -269,6 +269,7 @@ export type Database = {
       };
       scrape_runs: {
         Row: {
+          changes: string[] | null;
           content_hash: string | null;
           error: string | null;
           finished_at: string | null;
@@ -282,6 +283,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          changes?: string[] | null;
           content_hash?: string | null;
           error?: string | null;
           finished_at?: string | null;
@@ -294,6 +296,7 @@ export type Database = {
           status?: string | null;
         };
         Update: {
+          changes?: string[] | null;
           content_hash?: string | null;
           error?: string | null;
           finished_at?: string | null;
@@ -564,7 +567,17 @@ export type Database = {
       };
     };
     Functions: {
-      [_ in never]: never;
+      ingest_conditions: {
+        Args: {
+          p_mountain_id: number;
+          p_observed_at: string;
+          p_report: Json;
+          p_run_id: number;
+        };
+        Returns: number;
+      };
+      ingest_secret_matches: { Args: { p_secret: string }; Returns: boolean };
+      invoke_ingest: { Args: { p_body?: Json }; Returns: number };
     };
     Enums: {
       [_ in never]: never;

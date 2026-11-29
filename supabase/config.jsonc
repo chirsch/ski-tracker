@@ -465,6 +465,15 @@
     // },
   },
 
+  // The ingest function is called by pg_cron with an `x-ingest-secret` header
+  // instead of a user JWT, and checks that header itself.
+  "functions": {
+    "ingest": {
+      "verify_jwt": false,
+      "import_map": "./functions/ingest/deno.json"
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
