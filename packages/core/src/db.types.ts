@@ -104,6 +104,40 @@ export type Database = {
           },
         ];
       };
+      follows: {
+        Row: {
+          created_at: string;
+          mountain_id: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          mountain_id: number;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          mountain_id?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "follows_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "mountains";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "follows_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "latest_conditions";
+            referencedColumns: ["mountain_id"];
+          },
+        ];
+      };
       forecasts: {
         Row: {
           elevation: string;

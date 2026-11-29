@@ -2,9 +2,13 @@ import { Suspense } from "react";
 import { Dashboard } from "@/components/dashboard/dashboard";
 import { loadDashboard } from "@/lib/dashboard/data";
 import { parseSortKey } from "@/lib/dashboard/sort";
+import { parseView } from "@/lib/follows/view";
 
 async function DashboardData({ searchParams }: PageProps<"/">) {
-  const [{ sort }, result] = await Promise.all([searchParams, loadDashboard()]);
+  const [{ sort, show }, result] = await Promise.all([
+    searchParams,
+    loadDashboard(),
+  ]);
   if (!result.ok) {
     return (
       <p role="alert" className="text-red-700 dark:text-red-300">
@@ -17,6 +21,8 @@ async function DashboardData({ searchParams }: PageProps<"/">) {
       mountains={result.mountains}
       sort={parseSortKey(sort)}
       now={result.now}
+      followedIds={result.followedIds}
+      requestedView={parseView(show)}
     />
   );
 }

@@ -1,22 +1,51 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { assembleDashboard } from "@/lib/dashboard/assemble";
 import { FIXTURE_NOW, FIXTURE_ROWS } from "@/lib/dashboard/fixtures";
 import { Dashboard } from "./dashboard";
 
+// The server action pulls in server-only modules; the buttons only need a stand-in.
+vi.mock("@/app/follows/actions", () => ({
+  setFollow: async () => ({ status: "idle" }),
+}));
+
 const mountains = assembleDashboard(FIXTURE_ROWS, FIXTURE_NOW);
+const idOf = (slug: string) => mountains.find((m) => m.slug === slug)!.id;
+
+function textOf(html: string) {
+  // Strip tags so assertions read like the visible text.
+  return html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#x27;/g, "'")
+    .replace(/\s+/g, " ");
+}
 
 function render(sort: "trails" | "snow" | "name" = "trails") {
   const html = renderToStaticMarkup(
     <Dashboard mountains={mountains} sort={sort} now={FIXTURE_NOW} />,
   );
-  // Strip tags so assertions read like the visible text.
-  const text = html
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&#x27;/g, "'")
-    .replace(/\s+/g, " ");
-  return { html, text };
+  return { html, text: textOf(html) };
 }
+
+function renderFollows(
+  followed: string[],
+  requestedView: "following" | "all" | null = null,
+  sort: "trails" | "snow" | "name" = "trails",
+) {
+  const html = renderToStaticMarkup(
+    <Dashboard
+      mountains={mountains}
+      sort={sort}
+      now={FIXTURE_NOW}
+      followedIds={new Set(followed.map(idOf))}
+      requestedView={requestedView}
+    />,
+  );
+  return { html, text: textOf(html) };
+}
+
+const cards = (html: string) =>
+  ["Belleayre", "Gore", "Whiteface"].filter((n) => html.includes(`>${n}</a>`));
 
 describe("Dashboard", () => {
   it("renders a full card", () => {
@@ -70,5 +99,56 @@ describe("Dashboard", () => {
       <Dashboard mountains={[]} sort="trails" now={FIXTURE_NOW} />,
     );
     expect(html).toContain("No mountains are being tracked yet.");
+  });
+
+  it("has no follow controls when follows can't be read", () => {
+    const { html } = render();
+    expect(html).not.toContain("Follow");
+    expect(cards(html)).toHaveLength(3);
+  });
+
+  describe("following", () => {
+    it("opens on followed mountains and links to the rest", () => {
+      const { html, text } = renderFollows(["gore"]);
+      expect(cards(html)).toEqual(["Gore"]);
+      expect(html).toContain('aria-label="Unfollow Gore"');
+      expect(html).toMatch(
+        /<a aria-current="page"[^>]*href="\/"[^>]*>Following/,
+      );
+      expect(text).toContain("Following 1");
+      expect(text).toContain("All mountains 3");
+      expect(text).toContain("Browse all 3 mountains to follow more.");
+      expect(html).toContain('href="/?show=all"');
+    });
+
+    it("lists everything with follow buttons when following none", () => {
+      const { html, text } = renderFollows([]);
+      expect(cards(html)).toHaveLength(3);
+      expect(html).toContain('aria-label="Follow Whiteface"');
+      expect(html).not.toContain("Unfollow");
+      expect(text).toContain("Follow the mountains you care about");
+      expect(html).toContain('href="/?show=following"');
+    });
+
+    it("shows all mountains, marking the followed ones, on ?show=all", () => {
+      const { html } = renderFollows(["gore", "whiteface"], "all");
+      expect(cards(html)).toHaveLength(3);
+      expect(html).toContain('aria-label="Unfollow Whiteface"');
+      expect(html).toContain('aria-label="Follow Belleayre"');
+      expect(html).toMatch(/<a aria-current="page"[^>]*href="\/\?show=all"/);
+    });
+
+    it("explains an empty following view", () => {
+      const { html, text } = renderFollows([], "following");
+      expect(cards(html)).toHaveLength(0);
+      expect(text).toContain("You aren't following any mountains yet.");
+      expect(html).toContain('href="/"');
+    });
+
+    it("keeps the view when changing the sort", () => {
+      const { html } = renderFollows(["gore"], "all", "name");
+      expect(html).toContain('href="/?show=all&amp;sort=name"');
+      expect(html).toContain('href="/?sort=name"'); // back to Following, the default
+    });
   });
 });

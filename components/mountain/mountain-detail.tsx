@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { WeatherIcon } from "@/components/dashboard/weather-icon";
 import {
   formatCount,
@@ -100,12 +101,15 @@ export function MountainDetail({
   today,
   range,
   compare,
+  actions,
 }: {
   rows: MountainDetailRows;
   now: Date;
   today: string;
   range: RangeKey;
   compare: boolean;
+  /** Controls shown beside the name, such as the follow button. */
+  actions?: ReactNode;
 }) {
   const { mountain: m, latest: l } = rows;
   const history = buildHistory(rows.daily, range, today);
@@ -119,7 +123,10 @@ export function MountainDetail({
         <Link href="/" className={`text-sm ${muted} hover:underline`}>
           ← All mountains
         </Link>
-        <h1 className="text-3xl font-semibold">{m.name}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-semibold">{m.name}</h1>
+          {actions}
+        </div>
         <p className={muted}>
           {m.region}, {m.state} ·{" "}
           <a
