@@ -13,6 +13,9 @@ import {
 
 type Client = SupabaseClient<SkiDatabase, "ski">;
 
+const MOUNTAIN_COLUMNS =
+  "id, slug, lat, lon, base_elev_ft, summit_elev_ft, timezone, conditions_url, adapter";
+
 // TrackedSummary key → condition_snapshots column.
 const SUMMARY_COLUMNS: Record<keyof TrackedSummary, string> = {
   liftsOpen: "lifts_open",
@@ -41,13 +44,22 @@ export function supabaseStore(db: Client): Store {
       const rows = check(
         await db
           .from("mountains")
-          .select(
-            "id, slug, lat, lon, base_elev_ft, summit_elev_ft, timezone, conditions_url, adapter",
-          )
+          .select(MOUNTAIN_COLUMNS)
           .eq("active", true)
           .order("id"),
       );
       return rows as Mountain[];
+    },
+
+    async mountainBySlug(slug) {
+      const rows = check(
+        await db
+          .from("mountains")
+          .select(MOUNTAIN_COLUMNS)
+          .eq("slug", slug)
+          .limit(1),
+      );
+      return ((rows as unknown as Mountain[])[0]) ?? null;
     },
 
     async lastOk(mountainId) {

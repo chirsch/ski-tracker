@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { ConditionsReport, ForecastRow, WeatherObservationRow } from "@ski/core";
 import {
   describeChanges,
+  dryRun,
   ingestAll,
   pruneRaw,
   rawObjectPath,
@@ -59,6 +60,9 @@ function memoryStore() {
   const store: Store = {
     async activeMountains() {
       return MOUNTAINS;
+    },
+    async mountainBySlug(slug) {
+      return MOUNTAINS.find((m) => m.slug === slug) ?? null;
     },
     async lastOk(mountainId) {
       const run = runs.filter((r) => r.mountain_id === mountainId && r.status === "ok").at(-1);
@@ -232,6 +236,25 @@ describe("ingestAll", () => {
     expect(m.raw.get("gore/2026-11-29T14-07-00Z.html")!.html).toBe(HTML[MOUNTAINS[2]!.conditions_url]);
     expect(m.runs).toHaveLength(0);
     expect(m.weather).toHaveLength(0);
+  });
+});
+
+describe("dryRun", () => {
+  it("parses one mountain and writes nothing", async () => {
+    const m = memoryStore();
+    const res = await dryRun(fakeFetch().fetch, MOUNTAINS[1]!);
+    expect(res).toMatchObject({ slug: "whiteface", httpStatus: 200 });
+    expect(res.report!.lifts.length).toBeGreaterThan(0);
+    expect(res.contentHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(m.runs.length + m.snapshots.length + m.raw.size).toBe(0);
+  });
+
+  it("reports HTTP and parse failures in the body", async () => {
+    const url = MOUNTAINS[0]!.conditions_url;
+    const busy = await dryRun(fakeFetch({ [url]: () => new Response("x", { status: 503 }) }).fetch, MOUNTAINS[0]!);
+    expect(busy).toMatchObject({ httpStatus: 503, report: null, error: expect.stringContaining("HTTP 503") });
+    const junk = await dryRun(fakeFetch({ [url]: () => new Response("<p>hi</p>") }).fetch, MOUNTAINS[0]!);
+    expect(junk.error).toMatch(/^parse: /);
   });
 });
 

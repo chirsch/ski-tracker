@@ -65,6 +65,8 @@ export interface RunPatch {
 /** Everything the ingest needs from the database and Storage. */
 export interface Store {
   activeMountains(): Promise<Mountain[]>;
+  /** Any mountain, active or not, by slug; null if there is none. */
+  mountainBySlug(slug: string): Promise<Mountain | null>;
   /** The mountain's newest `ok` run and its snapshot, or null. */
   lastOk(mountainId: number): Promise<LastOk | null>;
   startRun(mountainId: number, startedAt: string): Promise<number>;
@@ -226,6 +228,51 @@ async function archiveOnly(deps: Deps, m: Mountain): Promise<MountainResult> {
     rawPath: path,
     ...(page.ok ? {} : { error: `HTTP ${page.status}` }),
   };
+}
+
+export interface DryRunResult {
+  slug: string;
+  httpStatus: number;
+  contentHash: string | null;
+  report: ConditionsReport | null;
+  error?: string;
+}
+
+/**
+ * Fetches and parses one mountain and writes nothing: no archive, no run, no
+ * snapshot. Used by the admin page's Test scrape button (T9).
+ */
+export async function dryRun(
+  doFetch: typeof fetch,
+  m: Mountain,
+): Promise<DryRunResult> {
+  const page = await fetchPage(doFetch, m.conditions_url);
+  if (!page.ok)
+    return {
+      slug: m.slug,
+      httpStatus: page.status,
+      contentHash: null,
+      report: null,
+      error: `HTTP ${page.status} from ${m.conditions_url}`,
+    };
+  try {
+    const report = getAdapter(m.adapter)(page.html, { timezone: m.timezone });
+    assertPlausible(report);
+    return {
+      slug: m.slug,
+      httpStatus: page.status,
+      contentHash: contentHash(report),
+      report,
+    };
+  } catch (e) {
+    return {
+      slug: m.slug,
+      httpStatus: page.status,
+      contentHash: null,
+      report: null,
+      error: `parse: ${errMsg(e)}`,
+    };
+  }
 }
 
 /** Returns "ok" or an error message; never throws. */

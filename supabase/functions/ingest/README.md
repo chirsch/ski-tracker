@@ -30,7 +30,15 @@ POST /functions/v1/ingest?archive_only=1       save raw HTML only, write no rows
 POST /functions/v1/ingest  {"task":"prune"}    delete ski-raw objects older than 60 days
 ```
 
-Every call needs `x-ingest-secret`. The function checks it against the Vault
+The admin page's Test scrape button (T9) uses a dry run instead:
+`POST /functions/v1/ingest?mountain=<slug>&dry=1` with the admin's own JWT in
+`Authorization` (via `supabase.functions.invoke`). The caller must pass
+`public.has_app_access('ski', 'admin')`, checked with a client built from their
+token. It fetches and parses that one mountain and writes nothing (no archive,
+no run, no snapshot), returning the parsed report. 401 without a token, 403 for
+a non-admin, 404 for an unknown slug.
+
+Every other call needs `x-ingest-secret`. The function checks it against the Vault
 secret `ski_ingest_secret` (`ski.ingest_secret_matches`), so there is no
 function secret to keep in sync. JWT verification is off for this function
 (`supabase/config.jsonc`), since pg_cron has no user token.
