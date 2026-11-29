@@ -15,3 +15,5 @@ supabase/.branches/
 *.pem
 npm-debug.log*
 .pnpm-debug.log*
+test-results/
+playwright-report/
