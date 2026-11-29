@@ -44,6 +44,8 @@ function renderFollows(
   return { html, text: textOf(html) };
 }
 
+const count = (s: string, needle: string) => s.split(needle).length - 1;
+
 const cards = (html: string) =>
   ["Belleayre", "Gore", "Whiteface"].filter((n) => html.includes(`>${n}</a>`));
 
@@ -95,6 +97,17 @@ describe("Dashboard", () => {
     );
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(html).toMatch(/<a aria-current="page"[^>]*href="\/\?sort=name"/);
+  });
+
+  it("shows the change in open terrain since yesterday", () => {
+    const { html, text } = render();
+    // Whiteface: 0 → 2 lifts, 1 → 2 trails.
+    expect(text).toContain("+2 lifts, +1 trail since yesterday");
+    expect(html).toContain('href="/m/whiteface#changes"');
+    // Belleayre's latest report is from before today.
+    expect(text).toContain("No change in open lifts or trails since yesterday");
+    // Gore has no report, so no line at all.
+    expect(count(text, "since yesterday")).toBe(2);
   });
 
   it("shows an empty state", () => {

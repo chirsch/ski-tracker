@@ -1,9 +1,11 @@
 import "server-only";
+import { startOfLocalDay } from "@ski/core";
 import { loadFollowedIds } from "@/lib/follows/data";
 import { createClient } from "@/lib/supabase/server";
 import { assembleDashboard, FORECAST_DAYS, TICKET_PRODUCT } from "./assemble";
 import { addDays, localDate } from "./format";
 import type {
+  BaselineRow,
   DashboardMountain,
   ForecastRow,
   LatestConditionsRow,
@@ -61,62 +63,86 @@ export async function loadDashboard(): Promise<DashboardResult> {
   // them to each mountain's own local "today".
   const utcToday = now.toISOString().slice(0, 10);
 
-  const [weather, forecasts, trails, ...tickets] = await Promise.all([
-    ski
-      .from("weather_observations")
-      .select("mountain_id, observed_at, temp_f, weather_code")
-      .in("mountain_id", ids)
-      .eq("elevation", "base")
-      .gte(
-        "observed_at",
-        new Date(now.getTime() - WEATHER_WINDOW_MS).toISOString(),
-      )
-      .lte("observed_at", now.toISOString()),
-    ski
-      .from("forecasts")
-      .select(
-        "mountain_id, fetched_at, forecast_date, hi_f, lo_f, snowfall_in, weather_code",
-      )
-      .in("mountain_id", ids)
-      .eq("elevation", "base")
-      .gte(
-        "fetched_at",
-        new Date(now.getTime() - FORECAST_WINDOW_MS).toISOString(),
-      )
-      .gte("forecast_date", addDays(utcToday, -1))
-      .lte("forecast_date", addDays(utcToday, FORECAST_DAYS)),
-    // One query per latest snapshot (about a hundred rows each), so a
-    // growing mountain list never runs into the API's per-request row cap.
-    Promise.all(
-      snapshotIds.map((id) =>
-        ski
-          .from("trail_status")
-          .select("snapshot_id, name, difficulty, status, area")
-          .eq("snapshot_id", id)
-          .order("id"),
-      ),
-    ),
-    // One small query per mountain: the cheapest row only, instead of every
-    // observation of every date.
-    ...rows.map((r) => {
-      const today = localDate(now, r.timezone);
-      return ski
-        .from("ticket_prices")
-        .select("mountain_id, ski_date, price_usd, product")
-        .eq("mountain_id", r.mountain_id)
-        .eq("product", TICKET_PRODUCT)
-        .not("price_usd", "is", null)
+  const [weather, forecasts, trails, baselines, ...tickets] = await Promise.all(
+    [
+      ski
+        .from("weather_observations")
+        .select("mountain_id, observed_at, temp_f, weather_code")
+        .in("mountain_id", ids)
+        .eq("elevation", "base")
         .gte(
           "observed_at",
-          new Date(now.getTime() - TICKET_WINDOW_MS).toISOString(),
+          new Date(now.getTime() - WEATHER_WINDOW_MS).toISOString(),
         )
-        .gte("ski_date", today)
-        .lte("ski_date", addDays(today, TICKET_LOOKAHEAD_DAYS - 1))
-        .order("price_usd", { ascending: true })
-        .order("ski_date", { ascending: true })
-        .limit(1);
-    }),
-  ]);
+        .lte("observed_at", now.toISOString()),
+      ski
+        .from("forecasts")
+        .select(
+          "mountain_id, fetched_at, forecast_date, hi_f, lo_f, snowfall_in, weather_code",
+        )
+        .in("mountain_id", ids)
+        .eq("elevation", "base")
+        .gte(
+          "fetched_at",
+          new Date(now.getTime() - FORECAST_WINDOW_MS).toISOString(),
+        )
+        .gte("forecast_date", addDays(utcToday, -1))
+        .lte("forecast_date", addDays(utcToday, FORECAST_DAYS)),
+      // One query per latest snapshot (about a hundred rows each), so a
+      // growing mountain list never runs into the API's per-request row cap.
+      Promise.all(
+        snapshotIds.map((id) =>
+          ski
+            .from("trail_status")
+            .select("snapshot_id, name, difficulty, status, area")
+            .eq("snapshot_id", id)
+            .order("id"),
+        ),
+      ),
+      // Each mountain's last snapshot before its local midnight, for the
+      // "since yesterday" line. One row per mountain.
+      Promise.all(
+        rows
+          .filter((r) => r.snapshot_id != null)
+          .map((r) =>
+            ski
+              .from("condition_snapshots")
+              .select("id, mountain_id, lifts_open, trails_open")
+              .eq("mountain_id", r.mountain_id)
+              .lt(
+                "observed_at",
+                startOfLocalDay(
+                  localDate(now, r.timezone),
+                  r.timezone,
+                ).toISOString(),
+              )
+              .order("observed_at", { ascending: false })
+              .order("id", { ascending: false })
+              .limit(1),
+          ),
+      ),
+      // One small query per mountain: the cheapest row only, instead of every
+      // observation of every date.
+      ...rows.map((r) => {
+        const today = localDate(now, r.timezone);
+        return ski
+          .from("ticket_prices")
+          .select("mountain_id, ski_date, price_usd, product")
+          .eq("mountain_id", r.mountain_id)
+          .eq("product", TICKET_PRODUCT)
+          .not("price_usd", "is", null)
+          .gte(
+            "observed_at",
+            new Date(now.getTime() - TICKET_WINDOW_MS).toISOString(),
+          )
+          .gte("ski_date", today)
+          .lte("ski_date", addDays(today, TICKET_LOOKAHEAD_DAYS - 1))
+          .order("price_usd", { ascending: true })
+          .order("ski_date", { ascending: true })
+          .limit(1);
+      }),
+    ],
+  );
 
   function rowsOf<T>(
     label: string,
@@ -142,6 +168,9 @@ export async function loadDashboard(): Promise<DashboardResult> {
           rowsOf<TrailStatusRow>("trail_status", t),
         ),
         tickets: tickets.flatMap((t) => rowsOf<TicketRow>("ticket_prices", t)),
+        baselines: baselines.flatMap((b) =>
+          rowsOf<BaselineRow>("condition_snapshots", b),
+        ),
       },
       now,
     ),
