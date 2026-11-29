@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   daily,
+  DETAIL_CHANGES,
   DETAIL_NOW,
   DETAIL_ROWS,
   DETAIL_TODAY,
@@ -10,13 +11,19 @@ import type { MountainDetailRows } from "@/lib/mountain/data";
 import type { RangeKey } from "@/lib/mountain/history";
 import { MountainDetail } from "./mountain-detail";
 
+vi.mock("@/app/trail-follows/actions", () => ({
+  setTrailFollow: async () => ({ status: "idle" }),
+}));
+
 function render(
   rows: MountainDetailRows = DETAIL_ROWS,
   range: RangeKey = "7d",
   compare = false,
+  trailFollows?: { trail_key: string; trail_name: string }[] | null,
 ) {
   const html = renderToStaticMarkup(
     <MountainDetail
+      trailFollows={trailFollows}
       rows={rows}
       now={DETAIL_NOW}
       today={DETAIL_TODAY}
@@ -203,5 +210,89 @@ describe("MountainDetail", () => {
     expect(trails).toContain("Last season");
     // Toggling off keeps the range.
     expect(on.html).toContain('href="/m/whiteface?range=7d"');
+  });
+
+  describe("What changed", () => {
+    const withChanges = { ...DETAIL_ROWS, changes: DETAIL_CHANGES };
+
+    it("lists what opened, closed and changed since yesterday", () => {
+      const { html, text } = render(withChanges);
+      expect(text).toContain("What changed");
+      expect(text).toContain(
+        "Compared with the report updated yesterday (Sat, Nov 28)",
+      );
+      expect(text).toContain("+1 lift, +1 trail open since yesterday");
+      expect(text).toContain(
+        "Lifts Opened (1): Face Lift On hold (1): Bear Den",
+      );
+      expect(text).toContain("Opened (1): Excelsior (was Excelsior Trail)");
+      expect(text).toContain("Closed (1): Lower Valley");
+      expect(text).toContain("Newly groomed (2): Paron's Run, Excelsior");
+      expect(text).toContain("Newly on snowmaking (1): Excelsior");
+      expect(text).toContain("No longer listed (1): Old Road");
+      expect(text).not.toContain("Closed (1): Old Road");
+      expect(html).toContain('aria-current="page"');
+    });
+
+    it("switches to the last report and keeps the history choices", () => {
+      const { html } = render(withChanges, "7d", true);
+      expect(html).toContain(
+        'href="/m/whiteface?range=7d&amp;compare=1&amp;changes=last"',
+      );
+      const last = render({
+        ...DETAIL_ROWS,
+        changes: { ...DETAIL_CHANGES, mode: "last" },
+      });
+      expect(last.text).toContain("open since last report");
+      expect(last.html).toContain('href="/m/whiteface"');
+    });
+
+    it("says so when nothing changed or there is nothing to compare", () => {
+      const same = render({
+        ...DETAIL_ROWS,
+        changes: {
+          ...DETAIL_CHANGES,
+          baseline: { ...DETAIL_CHANGES.baseline!, id: 11 },
+        },
+      });
+      expect(same.text).toContain("No lift or trail changes since yesterday.");
+
+      const none = render({
+        ...DETAIL_ROWS,
+        changes: { ...DETAIL_CHANGES, baseline: null },
+      });
+      expect(none.text).toContain("No earlier report to compare with yet.");
+
+      // Without a loaded baseline the section isn't shown.
+      expect(render().text).not.toContain("What changed");
+    });
+  });
+
+  describe("trail follows", () => {
+    it("shows plain names when follows can't be read", () => {
+      const { html } = render(DETAIL_ROWS, "7d", false, null);
+      expect(html).not.toContain(`name="trail_name"`);
+      expect(html).not.toContain("Trails you follow");
+    });
+
+    it("makes each trail a follow toggle and invites a first follow", () => {
+      const { html, text } = render(DETAIL_ROWS, "7d", false, []);
+      expect(html).toContain('value="Skyward"');
+      expect(count(html, 'aria-pressed="true"')).toBe(0);
+      expect(text).toContain("Click a trail to follow it.");
+      expect(html).toContain('href="/alerts"');
+    });
+
+    it("lists followed trails with their status, including ones not reported", () => {
+      const { html, text } = render(DETAIL_ROWS, "7d", false, [
+        { trail_key: "skyward", trail_name: "Skyward" },
+        { trail_key: "gone run", trail_name: "Gone Run" },
+      ]);
+      expect(text).toContain("Trails you follow");
+      expect(text).toContain("Not in today's report");
+      // Skyward is pressed in the summary and in the table; Gone Run in the summary.
+      expect(count(html, 'aria-pressed="true"')).toBe(3);
+      expect(text).not.toContain("Click a trail to follow it.");
+    });
   });
 });

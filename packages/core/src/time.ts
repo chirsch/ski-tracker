@@ -104,3 +104,9 @@ export function parseLocalDateTime(
     timeZone,
   ).toISOString();
 }
+
+/** The UTC instant local midnight starts `date` (`YYYY-MM-DD`) in `timeZone`. */
+export function startOfLocalDay(date: string, timeZone: string): Date {
+  const [y, m, d] = date.split("-").map(Number);
+  return zonedTimeToUtc(y!, m!, d!, 0, 0, timeZone);
+}

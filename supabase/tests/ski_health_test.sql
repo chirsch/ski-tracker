@@ -1,4 +1,4 @@
--- Tests for 20261129093500_ski_health_alerts.sql. Run after ski_alerts_test.sql.
+-- Tests for 20261129093500_ski_health_alerts.sql. Run after ski_trail_follows_test.sql.
 -- User 1 is the ski owner (an admin, email channel switched off by the
 -- unsubscribe test); user 4 is a plain ski member; user 9 is made an admin
 -- here with no channels. Belleayre and Whiteface are active, in New York time.
@@ -13,6 +13,11 @@ insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-000000000009', 'admin2@example.com', now());
 insert into public.app_members (app_id, user_id, role) values
   ('ski', '00000000-0000-0000-0000-000000000009', 'admin');
+-- ski_trail_follows_test.sql deletes Belleayre; put it back.
+insert into ski.mountains (slug, name, region, state, lat, lon, base_elev_ft, summit_elev_ft, timezone, conditions_url, adapter)
+values ('belleayre', 'Belleayre', 'Northeast', 'NY', 42.1422, -74.5108, 2025, 3429, 'America/New_York',
+        'https://www.belleayre.com/mountain/conditions/', 'orda')
+on conflict (slug) do nothing;
 select set_config('test.bel', id::text, false) from ski.mountains where slug = 'belleayre';
 select set_config('test.wf', id::text, false) from ski.mountains where slug = 'whiteface';
 

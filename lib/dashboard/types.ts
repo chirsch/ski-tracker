@@ -1,4 +1,4 @@
-import type { SkiDatabase, TrailBreakdown } from "@ski/core";
+import type { NetOpenChange, SkiDatabase, TrailBreakdown } from "@ski/core";
 import type { Freshness } from "./freshness";
 
 type Ski = SkiDatabase["ski"];
@@ -26,6 +26,12 @@ export type TicketRow = Pick<
 export type TrailStatusRow = Pick<
   Ski["Tables"]["trail_status"]["Row"],
   "snapshot_id" | "name" | "difficulty" | "status" | "area"
+>;
+
+/** A mountain's last snapshot from before local midnight today. */
+export type BaselineRow = Pick<
+  Ski["Tables"]["condition_snapshots"]["Row"],
+  "id" | "mountain_id" | "lifts_open" | "trails_open"
 >;
 
 export interface ForecastDay {
@@ -72,6 +78,11 @@ export interface DashboardMountain {
   weatherCode: number | null;
   forecast: ForecastDay[];
   cheapestTicket: CheapestTicket | null;
+  /**
+   * Change in open lifts and trails since the end of yesterday; null when
+   * there is no report from before today to compare with.
+   */
+  sinceYesterday: NetOpenChange | null;
   /** When the data was last checked, and any open scraper problems. */
   freshness: Freshness;
 }
