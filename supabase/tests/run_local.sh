@@ -12,3 +12,4 @@ for f in supabase/migrations/*.sql; do
 done
 $P -d shared_access_test -tA -f supabase/tests/shared_app_access_test.sql
 $P -d shared_access_test -tA -f supabase/tests/ski_schema_test.sql
+$P -d shared_access_test -tA -f supabase/tests/ski_admin_test.sql

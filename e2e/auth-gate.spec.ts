@@ -52,3 +52,8 @@ test("sign-up checks the passwords match before contacting Supabase", async ({
     "The passwords don't match.",
   );
 });
+
+test("/admin needs a session", async ({ page }) => {
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/login\?next=%2Fadmin$/);
+});

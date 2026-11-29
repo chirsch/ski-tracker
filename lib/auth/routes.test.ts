@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { decideGate, isPublicPath, safeNextPath } from "./routes";
+import { decideGate, isAdminPath, isPublicPath, safeNextPath } from "./routes";
 
 describe("safeNextPath", () => {
   it.each([
@@ -40,12 +40,13 @@ describe("decideGate", () => {
     signedIn: boolean,
     allowed = false,
     search = "",
+    admin = false,
   ) => {
     const hasAccess = vi.fn(async () => allowed);
-    return decideGate({ pathname, search, signedIn, hasAccess }).then((d) => ({
-      d,
-      hasAccess,
-    }));
+    const isAdmin = vi.fn(async () => admin);
+    return decideGate({ pathname, search, signedIn, hasAccess, isAdmin }).then(
+      (d) => ({ d, hasAccess, isAdmin }),
+    );
   };
 
   it("sends signed-out visitors to /login and remembers where they were going", async () => {
@@ -116,5 +117,33 @@ describe("decideGate", () => {
       action: "redirect",
       to: "/login?next=%2Freset-password",
     });
+  });
+
+  it("only lets admins into /admin", async () => {
+    expect((await run("/admin", false)).d).toEqual({
+      action: "redirect",
+      to: "/login?next=%2Fadmin",
+    });
+    expect((await run("/admin", true, false)).d).toEqual({
+      action: "redirect",
+      to: "/no-access",
+    });
+    expect((await run("/admin", true, true, "", false)).d).toEqual({
+      action: "redirect",
+      to: "/",
+    });
+    expect((await run("/admin/members", true, true, "", false)).d).toEqual({
+      action: "redirect",
+      to: "/",
+    });
+    expect((await run("/admin", true, true, "", true)).d).toEqual({
+      action: "continue",
+    });
+  });
+
+  it("doesn't check the admin role outside /admin", async () => {
+    const { isAdmin } = await run("/mountains/gore", true, true);
+    expect(isAdmin).not.toHaveBeenCalled();
+    expect(isAdminPath("/administrator")).toBe(false);
   });
 });

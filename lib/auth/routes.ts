@@ -7,6 +7,12 @@ export const MIN_PASSWORD_LENGTH = 8;
 export const NO_ACCESS_PATH = "/no-access";
 /** Where a password-reset link lands. Needs a session, but not app access. */
 export const RESET_PASSWORD_PATH = "/reset-password";
+/** Admin pages. Only app admins (and owners) may open them. */
+export const ADMIN_PATH = "/admin";
+
+export function isAdminPath(pathname: string): boolean {
+  return pathname === ADMIN_PATH || pathname.startsWith(`${ADMIN_PATH}/`);
+}
 
 function isAuthPage(pathname: string): boolean {
   return AUTH_PAGES.includes(pathname);
@@ -41,16 +47,17 @@ export type GateDecision =
   { action: "continue" } | { action: "redirect"; to: string };
 
 /**
- * Decides where a request goes. `hasAccess` is only called when the answer
- * depends on it, because it costs a database round trip.
+ * Decides where a request goes. `hasAccess` and `isAdmin` are only called when
+ * the answer depends on them, because each costs a database round trip.
  */
 export async function decideGate(opts: {
   pathname: string;
   search: string;
   signedIn: boolean;
   hasAccess: () => Promise<boolean>;
+  isAdmin: () => Promise<boolean>;
 }): Promise<GateDecision> {
-  const { pathname, search, signedIn, hasAccess } = opts;
+  const { pathname, search, signedIn, hasAccess, isAdmin } = opts;
 
   if (!signedIn) {
     if (isPublicPath(pathname)) return { action: "continue" };
@@ -74,7 +81,11 @@ export async function decideGate(opts: {
   if (pathname === NO_ACCESS_PATH) {
     return allowed ? { action: "redirect", to: "/" } : { action: "continue" };
   }
-  return allowed
-    ? { action: "continue" }
-    : { action: "redirect", to: NO_ACCESS_PATH };
+  if (!allowed) return { action: "redirect", to: NO_ACCESS_PATH };
+  // Members who aren't admins are sent home. The admin page checks again,
+  // and RLS refuses their writes regardless.
+  if (isAdminPath(pathname) && !(await isAdmin())) {
+    return { action: "redirect", to: "/" };
+  }
+  return { action: "continue" };
 }
