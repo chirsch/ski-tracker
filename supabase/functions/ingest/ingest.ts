@@ -1,0 +1,404 @@
+// Ingestion logic for the `ingest` Edge Function, kept free of Deno and
+// Supabase APIs so Vitest can run it against the HTML fixtures. index.ts wires
+// it to the real fetch and to Supabase (store.ts).
+import {
+  contentHash,
+  getAdapter,
+  getCurrentAndForecast,
+  type ConditionsReport,
+  type ForecastRow,
+  type WeatherObservationRow,
+} from "@ski/core";
+
+export const USER_AGENT = "SkiTracker/0.1 (personal project)";
+export const PAGE_TIMEOUT_MS = 15_000;
+export const RAW_BUCKET = "ski-raw";
+export const RAW_RETENTION_DAYS = 60;
+
+export interface Mountain {
+  id: number;
+  slug: string;
+  lat: number;
+  lon: number;
+  base_elev_ft: number;
+  summit_elev_ft: number;
+  timezone: string;
+  conditions_url: string;
+  adapter: string;
+}
+
+/** Snapshot fields compared between runs to describe what changed. */
+export const TRACKED_FIELDS = {
+  liftsOpen: "lifts open",
+  trailsOpen: "trails open",
+  baseDepthMinIn: "base min",
+  baseDepthMaxIn: "base max",
+  newSnow24hIn: "new snow 24h",
+  seasonTotalIn: "season total",
+  surfacePrimary: "surface",
+  reportUpdatedAt: "report time",
+} as const satisfies Partial<Record<keyof ConditionsReport, string>>;
+
+export type TrackedSummary = {
+  [K in keyof typeof TRACKED_FIELDS]: ConditionsReport[K];
+};
+
+export interface LastOk {
+  contentHash: string | null;
+  summary: TrackedSummary | null;
+}
+
+export type RunStatus = "ok" | "unchanged" | "error";
+
+export interface RunPatch {
+  finished_at: string;
+  status: RunStatus;
+  http_status: number | null;
+  report_updated_at: string | null;
+  content_hash: string | null;
+  raw_path: string | null;
+  error: string | null;
+  /** Human-readable differences from the previous ok snapshot. */
+  changes: string[] | null;
+}
+
+/** Everything the ingest needs from the database and Storage. */
+export interface Store {
+  activeMountains(): Promise<Mountain[]>;
+  /** Any mountain, active or not, by slug; null if there is none. */
+  mountainBySlug(slug: string): Promise<Mountain | null>;
+  /** The mountain's newest `ok` run and its snapshot, or null. */
+  lastOk(mountainId: number): Promise<LastOk | null>;
+  startRun(mountainId: number, startedAt: string): Promise<number>;
+  finishRun(runId: number, patch: RunPatch): Promise<void>;
+  /** Snapshot + lifts + trails in one transaction. Returns the snapshot id. */
+  insertSnapshot(
+    mountainId: number,
+    runId: number,
+    observedAt: string,
+    report: ConditionsReport,
+  ): Promise<number>;
+  insertWeather(
+    mountainId: number,
+    observations: WeatherObservationRow[],
+    forecasts: ForecastRow[],
+  ): Promise<void>;
+  archive(path: string, html: string): Promise<void>;
+  /** Every object path in the raw bucket, with its creation time. */
+  listRaw(): Promise<{ path: string; createdAt: string }[]>;
+  removeRaw(paths: string[]): Promise<void>;
+}
+
+export interface Deps {
+  store: Store;
+  fetch: typeof fetch;
+  now?: () => Date;
+}
+
+export interface MountainResult {
+  slug: string;
+  status: RunStatus | "archived";
+  runId?: number;
+  snapshotId?: number;
+  httpStatus?: number | null;
+  rawPath?: string | null;
+  /** What changed since the last ok run, e.g. ["lifts 2→4", "trails 10→18"]. */
+  changes?: string[];
+  weather?: "ok" | string;
+  error?: string;
+}
+
+export interface IngestOptions {
+  /** Only fetch and archive the raw HTML: no parsing, no rows. */
+  archiveOnly?: boolean;
+  /** Limit to these slugs. */
+  slugs?: string[];
+}
+
+/** Ingests every active mountain. One mountain failing never stops the others. */
+export async function ingestAll(
+  deps: Deps,
+  opts: IngestOptions = {},
+): Promise<MountainResult[]> {
+  let mountains = await deps.store.activeMountains();
+  if (opts.slugs?.length)
+    mountains = mountains.filter((m) => opts.slugs!.includes(m.slug));
+  // Each mountain is a different host, so running them together is still one
+  // request per site.
+  const settled = await Promise.allSettled(
+    mountains.map((m) =>
+      opts.archiveOnly ? archiveOnly(deps, m) : ingestMountain(deps, m),
+    ),
+  );
+  return settled.map((s, i) =>
+    s.status === "fulfilled"
+      ? s.value
+      : { slug: mountains[i]!.slug, status: "error", error: errMsg(s.reason) },
+  );
+}
+
+export async function ingestMountain(
+  deps: Deps,
+  m: Mountain,
+): Promise<MountainResult> {
+  const { store } = deps;
+  const now = deps.now ?? (() => new Date());
+  const startedAt = now().toISOString();
+  const runId = await store.startRun(m.id, startedAt);
+  const result: MountainResult = { slug: m.slug, status: "error", runId };
+  const patch: RunPatch = {
+    finished_at: startedAt,
+    status: "error",
+    http_status: null,
+    report_updated_at: null,
+    content_hash: null,
+    raw_path: null,
+    error: null,
+    changes: null,
+  };
+  const rawPath = rawObjectPath(m.slug, startedAt);
+
+  // Weather doesn't depend on the page, so it runs alongside it.
+  const weather = ingestWeather(deps, m);
+
+  try {
+    const page = await fetchPage(deps.fetch, m.conditions_url);
+    patch.http_status = page.status;
+    if (!page.ok) throw new Error(`HTTP ${page.status} from ${m.conditions_url}`);
+
+    let report: ConditionsReport;
+    try {
+      report = getAdapter(m.adapter)(page.html, { timezone: m.timezone });
+      assertPlausible(report);
+    } catch (e) {
+      // Keep the page that broke the parser so it can become a fixture.
+      patch.raw_path = await tryArchive(store, rawPath, page.html);
+      throw new Error(`parse: ${errMsg(e)}`);
+    }
+
+    const hash = contentHash(report);
+    patch.content_hash = hash;
+    patch.report_updated_at = report.reportUpdatedAt;
+
+    const previous = await store.lastOk(m.id);
+    if (previous?.contentHash === hash) {
+      patch.status = "unchanged";
+    } else {
+      // Only changed pages are archived: every fetch would be roughly 1-2 GB
+      // over the 60 days kept, which is more than the free plan's Storage.
+      patch.raw_path = await tryArchive(store, rawPath, page.html);
+      result.snapshotId = await store.insertSnapshot(
+        m.id,
+        runId,
+        startedAt,
+        report,
+      );
+      patch.changes = describeChanges(previous?.summary ?? null, report);
+      patch.status = "ok";
+    }
+  } catch (e) {
+    patch.status = "error";
+    patch.error = errMsg(e);
+  }
+
+  const w = await weather;
+  result.weather = w;
+  if (w !== "ok") patch.error = joinErrors(patch.error, `weather: ${w}`);
+
+  patch.finished_at = now().toISOString();
+  await store.finishRun(runId, patch);
+
+  result.status = patch.status;
+  result.httpStatus = patch.http_status;
+  result.rawPath = patch.raw_path;
+  if (patch.changes) result.changes = patch.changes;
+  if (patch.error) result.error = patch.error;
+  return result;
+}
+
+async function archiveOnly(deps: Deps, m: Mountain): Promise<MountainResult> {
+  const at = (deps.now ?? (() => new Date()))().toISOString();
+  const page = await fetchPage(deps.fetch, m.conditions_url);
+  const path = rawObjectPath(m.slug, at);
+  await deps.store.archive(path, page.html);
+  return {
+    slug: m.slug,
+    status: page.ok ? "archived" : "error",
+    httpStatus: page.status,
+    rawPath: path,
+    ...(page.ok ? {} : { error: `HTTP ${page.status}` }),
+  };
+}
+
+export interface DryRunResult {
+  slug: string;
+  httpStatus: number;
+  contentHash: string | null;
+  report: ConditionsReport | null;
+  error?: string;
+}
+
+/**
+ * Fetches and parses one mountain and writes nothing: no archive, no run, no
+ * snapshot. Used by the admin page's Test scrape button (T9).
+ */
+export async function dryRun(
+  doFetch: typeof fetch,
+  m: Mountain,
+): Promise<DryRunResult> {
+  const page = await fetchPage(doFetch, m.conditions_url);
+  if (!page.ok)
+    return {
+      slug: m.slug,
+      httpStatus: page.status,
+      contentHash: null,
+      report: null,
+      error: `HTTP ${page.status} from ${m.conditions_url}`,
+    };
+  try {
+    const report = getAdapter(m.adapter)(page.html, { timezone: m.timezone });
+    assertPlausible(report);
+    return {
+      slug: m.slug,
+      httpStatus: page.status,
+      contentHash: contentHash(report),
+      report,
+    };
+  } catch (e) {
+    return {
+      slug: m.slug,
+      httpStatus: page.status,
+      contentHash: null,
+      report: null,
+      error: `parse: ${errMsg(e)}`,
+    };
+  }
+}
+
+/** Returns "ok" or an error message; never throws. */
+async function ingestWeather(deps: Deps, m: Mountain): Promise<string> {
+  try {
+    const res = await getCurrentAndForecast(
+      {
+        lat: m.lat,
+        lon: m.lon,
+        elevationFt: { base: m.base_elev_ft, summit: m.summit_elev_ft },
+        timezone: m.timezone,
+      },
+      { fetch: deps.fetch, userAgent: USER_AGENT, now: deps.now },
+    );
+    if (!res.ok) return `${res.error.kind}: ${res.error.message}`;
+    await deps.store.insertWeather(
+      m.id,
+      res.data.observations,
+      res.data.forecasts,
+    );
+    return "ok";
+  } catch (e) {
+    return errMsg(e);
+  }
+}
+
+/**
+ * What changed since the previous snapshot, e.g. `["lifts open 2 → 4"]`. When
+ * only lift or trail rows changed (a status flip the summary doesn't show), it
+ * says so rather than returning nothing.
+ */
+export function describeChanges(
+  prev: TrackedSummary | null,
+  next: ConditionsReport,
+): string[] {
+  if (!prev) return ["first snapshot"];
+  const out: string[] = [];
+  for (const [key, label] of Object.entries(TRACKED_FIELDS) as [
+    keyof TrackedSummary,
+    string,
+  ][]) {
+    const a = norm(prev[key]);
+    const b = norm(next[key]);
+    if (a !== b) out.push(`${label} ${a ?? "–"} → ${b ?? "–"}`);
+  }
+  return out.length ? out : ["lift or trail details"];
+}
+
+function norm(v: unknown): string | null {
+  if (v === null || v === undefined) return null;
+  if (typeof v === "number") return String(Number(v));
+  // Timestamps from Postgres and from the parser differ in format.
+  if (typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v)) {
+    const t = Date.parse(v);
+    if (!Number.isNaN(t)) return new Date(t).toISOString();
+  }
+  return String(v);
+}
+
+/** Deletes raw HTML older than the retention window. */
+export async function pruneRaw(
+  deps: Deps,
+  days = RAW_RETENTION_DAYS,
+): Promise<{ removed: number }> {
+  const cutoff = (deps.now ?? (() => new Date()))().getTime() - days * 86_400_000;
+  const old = (await deps.store.listRaw())
+    .filter((o) => Date.parse(o.createdAt) < cutoff)
+    .map((o) => o.path);
+  for (let i = 0; i < old.length; i += 100)
+    await deps.store.removeRaw(old.slice(i, i + 100));
+  return { removed: old.length };
+}
+
+export async function fetchPage(
+  doFetch: typeof fetch,
+  url: string,
+  timeoutMs = PAGE_TIMEOUT_MS,
+): Promise<{ ok: boolean; status: number; html: string }> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await doFetch(url, {
+      headers: { "user-agent": USER_AGENT, accept: "text/html" },
+      redirect: "follow",
+      signal: ctrl.signal,
+    });
+    return { ok: res.ok, status: res.status, html: await res.text() };
+  } catch (e) {
+    if (ctrl.signal.aborted) throw new Error(`timed out after ${timeoutMs} ms`);
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** `whiteface`, `2026-11-29T14:07:00.123Z` → `whiteface/2026-11-29T14-07-00Z.html` */
+export function rawObjectPath(slug: string, iso: string): string {
+  return `${slug}/${iso.replace(/\.\d+Z$/, "Z").replace(/:/g, "-")}.html`;
+}
+
+/**
+ * A page with no summary counts and no lift rows means the layout changed (or
+ * we got an error page), not that the resort has no lifts. Don't store it.
+ */
+function assertPlausible(r: ConditionsReport) {
+  if (r.liftsTotal === null && r.lifts.length === 0)
+    throw new Error("no lift summary or lift rows found");
+}
+
+async function tryArchive(
+  store: Store,
+  path: string,
+  html: string,
+): Promise<string | null> {
+  try {
+    await store.archive(path, html);
+    return path;
+  } catch {
+    return null;
+  }
+}
+
+function joinErrors(a: string | null, b: string): string {
+  return a ? `${a}; ${b}` : b;
+}
+
+function errMsg(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
