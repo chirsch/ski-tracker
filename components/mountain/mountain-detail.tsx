@@ -26,6 +26,8 @@ import {
   type RangeKey,
 } from "@/lib/mountain/history";
 import type { CurrentWeather } from "@/lib/mountain/types";
+import { GoDayWeek } from "@/components/go-day";
+import { goDayCurrent, goDayDays } from "@/lib/go-day";
 import { ChangesSection } from "./changes-section";
 import { ForecastTable } from "./forecast-table";
 import { HistorySection } from "./history-section";
@@ -132,6 +134,7 @@ export function MountainDetail({
   const { mountain: m, latest: l } = rows;
   const history = buildHistory(rows.daily, range, today);
   const forecast = forecastWeek(rows.forecasts, today);
+  const goDays = goDayDays(goDayCurrent(l), forecast, today);
   const base = currentWeather(rows.weather, "base", now);
   const summit = currentWeather(rows.weather, "summit", now);
   const trails = uniqueTrails(rows.trails);
@@ -249,6 +252,8 @@ export function MountainDetail({
       )}
 
       {breakdown && <TrailBreakdownTable b={breakdown} />}
+
+      <GoDayWeek days={goDays} today={today} />
 
       <ForecastTable
         days={forecast}
