@@ -38,3 +38,8 @@ before and after; changes outside ski: (none).
 
 Ski days dry run (2026-11-29, `20261129070000_ski_days.sql`): 454 objects
 before and after; changes outside ski: (none).
+
+Trail follows dry run (2026-11-29, `20261129090000_ski_trail_follows.sql`,
+before the alerts migration was live): 454 objects before and after; changes
+outside ski: (none). A smoke test in the same run re-inserted each mountain's
+newest trail list with one trail flipped and found exactly one change each.

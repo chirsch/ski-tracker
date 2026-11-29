@@ -5,10 +5,12 @@ import { FollowButton } from "@/components/follow-button";
 import { MountainDetail } from "@/components/mountain/mountain-detail";
 import { LogDayButton } from "@/components/ski-days/log-day-button";
 import { loadFollowedIds } from "@/lib/follows/data";
+import { parseChangesMode } from "@/lib/mountain/changes";
 import { loadMountainDetail } from "@/lib/mountain/data";
 import { parseCompare, parseRange } from "@/lib/mountain/history";
 import { loadMyDaysAt } from "@/lib/ski-days/data";
 import { seasonRange, seasonYear } from "@/lib/ski-days/season";
+import { loadTrailFollows } from "@/lib/trail-follows/data";
 
 export async function generateMetadata({
   params,
@@ -25,7 +27,7 @@ export async function generateMetadata({
 async function DetailData({ params, searchParams }: PageProps<"/m/[slug]">) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const [result, followedIds] = await Promise.all([
-    loadMountainDetail(slug),
+    loadMountainDetail(slug, parseChangesMode(sp.changes)),
     loadFollowedIds(),
   ]);
   if (!result.ok) {
@@ -37,14 +39,15 @@ async function DetailData({ params, searchParams }: PageProps<"/m/[slug]">) {
     );
   }
   const { mountain } = result.rows;
-  // Needs the mountain id, so it runs after the detail load.
-  const myDays = await loadMyDaysAt(
-    mountain.id,
-    seasonRange(seasonYear(result.today)).from,
-  );
+  // Both need the mountain id, so they run after the detail load.
+  const [myDays, trailFollows] = await Promise.all([
+    loadMyDaysAt(mountain.id, seasonRange(seasonYear(result.today)).from),
+    loadTrailFollows(mountain.id),
+  ]);
   return (
     <MountainDetail
       rows={result.rows}
+      trailFollows={trailFollows}
       now={result.now}
       today={result.today}
       range={parseRange(sp.range)}

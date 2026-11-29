@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { signOut } from "@/app/auth/actions";
 import { atLeast, getSkiRole } from "@/lib/admin/access";
 import { getCurrentUser } from "@/lib/auth/user";
+import { SignOutButton } from "./sign-out-button";
 
 /** Header email and sign-out button. Reads the session, so render it inside <Suspense>. */
 export async function UserMenu() {
@@ -26,14 +26,7 @@ export async function UserMenu() {
         </Link>
       )}
       <span className="text-black/60 dark:text-white/60">{user.email}</span>
-      <form action={signOut}>
-        <button
-          type="submit"
-          className="rounded-md border border-black/20 px-2 py-1 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
-        >
-          Sign out
-        </button>
-      </form>
+      <SignOutButton />
     </div>
   );
 }

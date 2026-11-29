@@ -451,6 +451,115 @@ export type Database = {
           },
         ];
       };
+      trail_changes: {
+        Row: {
+          field: string;
+          id: number;
+          mountain_id: number;
+          new_value: string | null;
+          observed_at: string;
+          old_value: string | null;
+          prev_snapshot_id: number | null;
+          snapshot_id: number;
+          trail_key: string;
+          trail_name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          field: string;
+          id?: never;
+          mountain_id: number;
+          new_value?: string | null;
+          observed_at: string;
+          old_value?: string | null;
+          prev_snapshot_id?: number | null;
+          snapshot_id: number;
+          trail_key: string;
+          trail_name: string;
+        };
+        Update: {
+          field?: string;
+          id?: never;
+          mountain_id?: number;
+          new_value?: string | null;
+          observed_at?: string;
+          old_value?: string | null;
+          prev_snapshot_id?: number | null;
+          snapshot_id?: number;
+          trail_key?: string;
+          trail_name?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "trail_changes_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "mountains";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trail_changes_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "latest_conditions";
+            referencedColumns: ["mountain_id"];
+          },
+          {
+            foreignKeyName: "trail_changes_prev_snapshot_id_fkey";
+            columns: ["prev_snapshot_id"];
+            isOneToOne: false;
+            referencedRelation: "condition_snapshots";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trail_changes_snapshot_id_fkey";
+            columns: ["snapshot_id"];
+            isOneToOne: false;
+            referencedRelation: "condition_snapshots";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      trail_follows: {
+        Row: {
+          created_at: string;
+          mountain_id: number;
+          trail_key: string;
+          trail_name: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          mountain_id: number;
+          trail_key?: never;
+          trail_name: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          mountain_id?: number;
+          trail_key?: never;
+          trail_name?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "trail_follows_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "mountains";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trail_follows_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "latest_conditions";
+            referencedColumns: ["mountain_id"];
+          },
+        ];
+      };
       trail_status: {
         Row: {
           area: string | null;

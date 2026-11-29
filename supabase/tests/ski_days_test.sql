@@ -103,8 +103,11 @@ delete from auth.users where id = '00000000-0000-0000-0000-000000000007';
 do $$ begin
   assert not exists (select 1 from ski.ski_days where user_id = '00000000-0000-0000-0000-000000000007'), 'cascades with user';
 end $$;
+-- Rolled back so later tests still have Whiteface.
+begin;
 delete from ski.mountains where slug = 'whiteface';
 do $$ begin
   assert (select count(*) from ski.ski_days) = 0, 'cascades with mountain';
 end $$;
+rollback;
 select 'SKI DAYS TESTS PASSED';
