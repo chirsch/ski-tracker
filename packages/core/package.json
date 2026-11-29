@@ -1,5 +1,21 @@
 {
   "name": "@ski/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "vitest": "^3"
+  },
+  "dependencies": {
+    "linkedom": "^0.18.15"
   "version": "0.0.0",
   "private": true,
   "type": "module",
