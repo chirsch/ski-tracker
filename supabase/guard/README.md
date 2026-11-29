@@ -16,11 +16,15 @@ migration to live:
    constraints, indexes, policies, grants, functions, triggers, the triggers on
    `auth.users`, storage policies and buckets, default privileges, extensions
    and publications), applies the migration, and fingerprints it again. It
-   returns only the differences, then runs `ROLLBACK`.
-3. If the only rows are `schema ski` (added) and Ski Tracker's own buckets,
-   apply the migration for real in the SQL editor. Any other row means the
+   raises an error listing the differences, so nothing can commit.
+3. If the only changes listed are `schema ski added` and Ski Tracker's own buckets,
+   apply the migration for real in the SQL editor. Anything else means the
    migration touches Mixtionary or shared objects, and it needs review first.
 
 Don't run `supabase db push`, `db reset --linked` or `migration repair`
 against the live project. Its migration history only has Mixtionary's
 versions, and they don't match either repo.
+
+First live run (2026-11-29, T2 migrations): 449 objects fingerprinted. The
+only changes were `bucket ski-raw added` and `schema ski added`, and afterwards
+neither existed on live.
