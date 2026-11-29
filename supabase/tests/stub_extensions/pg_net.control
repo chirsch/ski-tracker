@@ -1,0 +1,5 @@
+# Test-only stand-in for Supabase's pg_net (see ../run_local.sh).
+comment = 'stub pg_net for local tests: records requests instead of sending them'
+default_version = '0.0'
+relocatable = false
+schema = net
