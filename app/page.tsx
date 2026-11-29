@@ -1,10 +1,50 @@
-export default function Home() {
-  return (
-    <section className="space-y-2">
-      <h1 className="text-2xl font-semibold">Mountains</h1>
-      <p className="text-black/60 dark:text-white/60">
-        The dashboard arrives in a later task. Nothing is tracked yet.
+import { Suspense } from "react";
+import { Dashboard } from "@/components/dashboard/dashboard";
+import { loadDashboard } from "@/lib/dashboard/data";
+import { parseSortKey } from "@/lib/dashboard/sort";
+
+async function DashboardData({ searchParams }: PageProps<"/">) {
+  const [{ sort }, result] = await Promise.all([searchParams, loadDashboard()]);
+  if (!result.ok) {
+    return (
+      <p role="alert" className="text-red-700 dark:text-red-300">
+        {result.message} Try reloading the page.
       </p>
+    );
+  }
+  return (
+    <Dashboard
+      mountains={result.mountains}
+      sort={parseSortKey(sort)}
+      now={result.now}
+    />
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading mountains"
+      className="grid gap-4 md:grid-cols-2"
+    >
+      {[0, 1, 2].map((i) => (
+        <div
+          key={i}
+          className="h-64 animate-pulse rounded-xl border border-black/10 bg-black/5 dark:border-white/15 dark:bg-white/5"
+        />
+      ))}
+    </div>
+  );
+}
+
+export default function Home(props: PageProps<"/">) {
+  return (
+    <section className="space-y-4">
+      <h1 className="text-2xl font-semibold">Mountains</h1>
+      <Suspense fallback={<DashboardSkeleton />}>
+        <DashboardData {...props} />
+      </Suspense>
     </section>
   );
 }

@@ -1,0 +1,123 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import { assembleDashboard, FORECAST_DAYS, TICKET_PRODUCT } from "./assemble";
+import { addDays, localDate } from "./format";
+import type {
+  DashboardMountain,
+  ForecastRow,
+  LatestConditionsRow,
+  TicketRow,
+  WeatherRow,
+} from "./types";
+
+const HOUR = 60 * 60 * 1000;
+/** Ingest runs hourly, so a few hours of observations always holds the latest one. */
+const WEATHER_WINDOW_MS = 6 * HOUR;
+/** Only forecasts this fresh are shown; older fetches are kept for history but skipped here. */
+const FORECAST_WINDOW_MS = 12 * HOUR;
+/** Prices observed longer ago than this may have changed, so they aren't shown. */
+const TICKET_WINDOW_MS = 3 * 24 * HOUR;
+/** The cheapest price is looked for over the next two weeks. */
+export const TICKET_LOOKAHEAD_DAYS = 14;
+
+export type DashboardResult =
+  | { ok: true; mountains: DashboardMountain[]; now: Date }
+  | { ok: false; message: string };
+
+/**
+ * Loads every card on the dashboard, as the signed-in user (RLS applies).
+ * Weather, forecast and prices are optional: if one of those reads fails, the
+ * cards still render without it.
+ */
+export async function loadDashboard(): Promise<DashboardResult> {
+  const supabase = await createClient();
+  const ski = supabase.schema("ski");
+  const now = new Date();
+
+  const conditions = await ski
+    .from("latest_conditions")
+    .select("*")
+    .order("name");
+  if (conditions.error) {
+    console.error("latest_conditions failed:", conditions.error.message);
+    return { ok: false, message: "Couldn't load mountain conditions." };
+  }
+  const rows = conditions.data as LatestConditionsRow[];
+  if (rows.length === 0) return { ok: true, mountains: [], now };
+
+  const ids = rows.map((r) => r.mountain_id);
+  // Day bounds in UTC, widened by a day either side; assembleDashboard trims
+  // them to each mountain's own local "today".
+  const utcToday = now.toISOString().slice(0, 10);
+
+  const [weather, forecasts, ...tickets] = await Promise.all([
+    ski
+      .from("weather_observations")
+      .select("mountain_id, observed_at, temp_f, weather_code")
+      .in("mountain_id", ids)
+      .eq("elevation", "base")
+      .gte(
+        "observed_at",
+        new Date(now.getTime() - WEATHER_WINDOW_MS).toISOString(),
+      )
+      .lte("observed_at", now.toISOString()),
+    ski
+      .from("forecasts")
+      .select(
+        "mountain_id, fetched_at, forecast_date, hi_f, lo_f, snowfall_in, weather_code",
+      )
+      .in("mountain_id", ids)
+      .eq("elevation", "base")
+      .gte(
+        "fetched_at",
+        new Date(now.getTime() - FORECAST_WINDOW_MS).toISOString(),
+      )
+      .gte("forecast_date", addDays(utcToday, -1))
+      .lte("forecast_date", addDays(utcToday, FORECAST_DAYS)),
+    // One small query per mountain: the cheapest row only, instead of every
+    // observation of every date.
+    ...rows.map((r) => {
+      const today = localDate(now, r.timezone);
+      return ski
+        .from("ticket_prices")
+        .select("mountain_id, ski_date, price_usd, product")
+        .eq("mountain_id", r.mountain_id)
+        .eq("product", TICKET_PRODUCT)
+        .not("price_usd", "is", null)
+        .gte(
+          "observed_at",
+          new Date(now.getTime() - TICKET_WINDOW_MS).toISOString(),
+        )
+        .gte("ski_date", today)
+        .lte("ski_date", addDays(today, TICKET_LOOKAHEAD_DAYS - 1))
+        .order("price_usd", { ascending: true })
+        .order("ski_date", { ascending: true })
+        .limit(1);
+    }),
+  ]);
+
+  function rowsOf<T>(
+    label: string,
+    res: { data: unknown; error: { message: string } | null },
+  ): T[] {
+    if (res.error) {
+      console.error(`${label} failed:`, res.error.message);
+      return [];
+    }
+    return (res.data ?? []) as T[];
+  }
+
+  return {
+    ok: true,
+    now,
+    mountains: assembleDashboard(
+      {
+        conditions: rows,
+        weather: rowsOf<WeatherRow>("weather_observations", weather),
+        forecasts: rowsOf<ForecastRow>("forecasts", forecasts),
+        tickets: tickets.flatMap((t) => rowsOf<TicketRow>("ticket_prices", t)),
+      },
+      now,
+    ),
+  };
+}
