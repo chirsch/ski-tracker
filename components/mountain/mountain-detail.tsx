@@ -24,6 +24,7 @@ import {
   type RangeKey,
 } from "@/lib/mountain/history";
 import type { CurrentWeather } from "@/lib/mountain/types";
+import { ForecastAccuracySection } from "./forecast-accuracy";
 import { ForecastTable } from "./forecast-table";
 import { HistorySection } from "./history-section";
 import { LiftTable, TrailTable } from "./terrain-tables";
@@ -231,6 +232,12 @@ export function MountainDetail({
         days={forecast}
         today={today}
         baseElevFt={m.base_elev_ft}
+        summitElevFt={m.summit_elev_ft}
+      />
+
+      <ForecastAccuracySection
+        rows={rows.accuracy ?? []}
+        today={today}
         summitElevFt={m.summit_elev_ft}
       />
 

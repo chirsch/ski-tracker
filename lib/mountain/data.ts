@@ -1,9 +1,11 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, localDate } from "@/lib/dashboard/format";
+import { ACCURACY_LEADS, ACCURACY_WINDOW_DAYS } from "./accuracy";
 import { DETAIL_FORECAST_DAYS } from "./assemble";
 import { earliestNeeded, seasonStart } from "./history";
 import type {
+  AccuracyRow,
   DailyRow,
   DetailForecastRow,
   DifficultyDailyRow,
@@ -28,6 +30,8 @@ export interface MountainDetailRows {
   daily: DailyRow[];
   /** Trails open per difficulty per day; empty if the view isn't there yet. */
   difficultyDaily: DifficultyDailyRow[];
+  /** Summit forecast vs actual rows; empty if the view isn't there yet. */
+  accuracy?: AccuracyRow[];
 }
 
 export type MountainDetailResult =
@@ -111,7 +115,7 @@ export async function loadMountainDetail(
   const mountain = m.data as MountainRow;
   const today = localDate(now, mountain.timezone);
 
-  const [latest, weather, forecasts, daily, difficultyDaily] =
+  const [latest, weather, forecasts, daily, difficultyDaily, accuracy] =
     await Promise.all([
       ski
         .from("latest_conditions")
@@ -158,6 +162,17 @@ export async function loadMountainDetail(
           : addDays(today, -29),
         today,
       ),
+      ski
+        .from("forecast_accuracy")
+        .select(
+          "day, elevation, lead_days, forecast_snowfall_in, forecast_hi_f, model_snowfall_in, model_hi_f, reported_snow_in",
+        )
+        .eq("mountain_id", mountain.id)
+        .eq("elevation", "summit")
+        .in("lead_days", [...ACCURACY_LEADS])
+        .gte("day", addDays(today, -ACCURACY_WINDOW_DAYS))
+        .lt("day", today)
+        .order("day"),
     ]);
 
   const latestRow = latest.error
@@ -199,6 +214,7 @@ export async function loadMountainDetail(
       forecasts: rowsOf<DetailForecastRow>("forecasts", forecasts),
       daily: rowsOf<DailyRow>("daily_conditions", daily),
       difficultyDaily,
+      accuracy: rowsOf<AccuracyRow>("forecast_accuracy", accuracy),
     },
   };
 }
