@@ -1,4 +1,4 @@
-import type { SkiDatabase, TrailBreakdown } from "@ski/core";
+import type { GoDayScore, SkiDatabase, TrailBreakdown } from "@ski/core";
 
 type Ski = SkiDatabase["ski"];
 
@@ -16,7 +16,11 @@ export type ForecastRow = Pick<
   | "lo_f"
   | "snowfall_in"
   | "weather_code"
->;
+> &
+  // Rows without an elevation are base rows.
+  Partial<
+    Pick<Ski["Tables"]["forecasts"]["Row"], "elevation" | "wind_max_mph">
+  >;
 export type TicketRow = Pick<
   Ski["Tables"]["ticket_prices"]["Row"],
   "mountain_id" | "ski_date" | "price_usd" | "product"
@@ -34,6 +38,8 @@ export interface ForecastDay {
   loF: number | null;
   snowfallIn: number | null;
   weatherCode: number | null;
+  /** Max wind: the summit's if there is a summit forecast, else the base's. */
+  windMaxMph: number | null;
 }
 
 export interface CheapestTicket {
@@ -65,10 +71,13 @@ export interface DashboardMountain {
   baseDepthMinIn: number | null;
   baseDepthMaxIn: number | null;
   newSnow24hIn: number | null;
+  newSnow7dIn: number | null;
   surfacePrimary: string | null;
   /** Current temperature: the Open-Meteo base reading, else the resort's base temp. */
   currentTempF: number | null;
   weatherCode: number | null;
   forecast: ForecastDay[];
   cheapestTicket: CheapestTicket | null;
+  /** Today's go-day score; null without any data to score. */
+  goDay: GoDayScore | null;
 }

@@ -1,10 +1,11 @@
 import type { DashboardMountain } from "./types";
 
-export const SORT_KEYS = ["trails", "snow", "name"] as const;
+export const SORT_KEYS = ["trails", "score", "snow", "name"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 
 export const SORT_LABELS: Record<SortKey, string> = {
   trails: "Trails open",
+  score: "Go-day score",
   snow: "New snow",
   name: "Name",
 };
@@ -44,6 +45,8 @@ export function sortMountains(
       ? byName
       : key === "snow"
         ? byNumberDesc((m) => m.newSnow24hIn)
-        : byNumberDesc((m) => m.trailsOpen);
+        : key === "score"
+          ? byNumberDesc((m) => m.goDay?.score ?? null)
+          : byNumberDesc((m) => m.trailsOpen);
   return [...mountains].sort(compare);
 }

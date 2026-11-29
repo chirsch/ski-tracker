@@ -44,6 +44,25 @@ function chart(html: string, title: string): string {
 const count = (s: string, needle: string) => s.split(needle).length - 1;
 
 describe("MountainDetail", () => {
+  it("shows a go-day score for each of the next seven days", () => {
+    const { html, text } = render();
+    const start = html.indexOf('id="go-day"');
+    expect(start).toBeGreaterThan(-1);
+    const section = html.slice(start, html.indexOf("</section>", start));
+    expect(count(section, '<li class="space-y-1.5')).toBe(7);
+    expect(text).toMatch(/Go-day score \d+ of 100/);
+    expect(text).toContain("lower confidence");
+  });
+
+  it("says when there is nothing to score", () => {
+    const { text } = render({
+      ...DETAIL_ROWS,
+      latest: null,
+      forecasts: [],
+    });
+    expect(text).toContain("Not enough data to score yet.");
+  });
+
   it("shows current conditions and weather", () => {
     const { text } = render();
     expect(text).toContain("Whiteface");
