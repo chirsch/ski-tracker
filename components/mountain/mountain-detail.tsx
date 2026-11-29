@@ -8,9 +8,20 @@ import {
   isStale,
   relativeTime,
 } from "@/lib/dashboard/format";
-import { currentWeather, forecastWeek } from "@/lib/mountain/assemble";
+import { trailBreakdown } from "@ski/core";
+import { TrailBreakdownTable } from "@/components/difficulty";
+import {
+  currentWeather,
+  forecastWeek,
+  uniqueTrails,
+  websiteUrl,
+} from "@/lib/mountain/assemble";
 import type { MountainDetailRows } from "@/lib/mountain/data";
-import { buildHistory, type RangeKey } from "@/lib/mountain/history";
+import {
+  buildHistory,
+  difficultyHistory,
+  type RangeKey,
+} from "@/lib/mountain/history";
 import type { CurrentWeather } from "@/lib/mountain/types";
 import { ForecastTable } from "./forecast-table";
 import { HistorySection } from "./history-section";
@@ -112,6 +123,9 @@ export function MountainDetail({
   const forecast = forecastWeek(rows.forecasts, today);
   const base = currentWeather(rows.weather, "base", now);
   const summit = currentWeather(rows.weather, "summit", now);
+  const trails = uniqueTrails(rows.trails);
+  const breakdown = trails.length ? trailBreakdown(trails) : null;
+  const website = websiteUrl(m.conditions_url);
 
   return (
     <article className="space-y-10">
@@ -122,6 +136,19 @@ export function MountainDetail({
         <h1 className="text-3xl font-semibold">{m.name}</h1>
         <p className={muted}>
           {m.region}, {m.state} ·{" "}
+          {website && (
+            <>
+              <a
+                href={website.href}
+                className="underline-offset-2 hover:underline"
+                rel="noreferrer"
+                target="_blank"
+              >
+                {website.label}
+              </a>
+              {" · "}
+            </>
+          )}
           <a
             href={m.conditions_url}
             className="underline-offset-2 hover:underline"
@@ -191,6 +218,8 @@ export function MountainDetail({
         </div>
       </section>
 
+      {breakdown && <TrailBreakdownTable b={breakdown} />}
+
       <ForecastTable
         days={forecast}
         today={today}
@@ -198,10 +227,15 @@ export function MountainDetail({
         summitElevFt={m.summit_elev_ft}
       />
 
-      <HistorySection slug={m.slug} history={history} compare={compare} />
+      <HistorySection
+        slug={m.slug}
+        history={history}
+        compare={compare}
+        byDifficulty={difficultyHistory(rows.difficultyDaily, history.days)}
+      />
 
       <LiftTable lifts={rows.lifts} />
-      <TrailTable trails={rows.trails} />
+      <TrailTable trails={trails} />
     </article>
   );
 }

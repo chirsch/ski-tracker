@@ -3,11 +3,25 @@ import {
   DEFAULT_RANGE,
   RANGE_KEYS,
   RANGE_LABELS,
+  type DifficultySeries,
   type History,
   type HistoryPoint,
   type RangeKey,
 } from "@/lib/mountain/history";
-import { HistoryChart, type ChartSeries } from "./history-chart";
+import type { DifficultyKey } from "@ski/core";
+import {
+  HistoryChart,
+  type ChartSeries,
+  type SeriesTone,
+} from "./history-chart";
+
+/** Green and blue as on trail maps; the two black ratings get dark gray and orange. */
+const DIFFICULTY_TONE: Record<DifficultyKey, SeriesTone> = {
+  easier: "3",
+  more_difficult: "1",
+  most_difficult: "4",
+  expert: "2",
+};
 
 const muted = "text-black/60 dark:text-white/60";
 const pill =
@@ -79,10 +93,13 @@ export function HistorySection({
   slug,
   history,
   compare,
+  byDifficulty = null,
 }: {
   slug: string;
   history: History;
   compare: boolean;
+  /** Trails open per difficulty on `history.days`; the chart is left out when null. */
+  byDifficulty?: DifficultySeries[] | null;
 }) {
   const { days, current, lastSeason, range } = history;
   const showPast = compare && lastSeason != null;
@@ -177,6 +194,23 @@ export function HistorySection({
           zeroBased
           series={withPast("trailsOpen", thisSeason)}
         />
+        {byDifficulty && (
+          <HistoryChart
+            title="Trails open by difficulty"
+            integer
+            caption="Most trails of each rating open at any report that day"
+            unit=""
+            kind="line"
+            days={days}
+            zeroBased
+            series={byDifficulty.map((d) => ({
+              id: d.key,
+              label: d.label,
+              tone: DIFFICULTY_TONE[d.key],
+              values: d.values,
+            }))}
+          />
+        )}
         <HistoryChart
           title="Lifts open"
           integer

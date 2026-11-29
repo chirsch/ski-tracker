@@ -1,3 +1,4 @@
+import { trailBreakdown } from "@ski/core";
 import { addDays, localDate } from "./format";
 import type {
   CheapestTicket,
@@ -6,6 +7,7 @@ import type {
   ForecastRow,
   LatestConditionsRow,
   TicketRow,
+  TrailStatusRow,
   WeatherRow,
 } from "./types";
 
@@ -20,6 +22,8 @@ export interface DashboardRows {
   forecasts: ForecastRow[];
   /** Adult 1-day prices, any order. */
   tickets: TicketRow[];
+  /** Trail rows of the mountains' latest snapshots; optional. */
+  trails?: TrailStatusRow[];
 }
 
 function groupBy<T>(
@@ -112,10 +116,13 @@ export function assembleDashboard(
   const weather = groupBy(rows.weather, (r) => r.mountain_id);
   const forecasts = groupBy(rows.forecasts, (r) => r.mountain_id);
   const tickets = groupBy(rows.tickets, (r) => r.mountain_id);
+  const trails = groupBy(rows.trails ?? [], (r) => r.snapshot_id);
 
   return rows.conditions.map((c) => {
     const today = localDate(now, c.timezone);
     const w = latestWeather(weather.get(c.mountain_id), now);
+    const trailRows =
+      c.snapshot_id != null ? trails.get(c.snapshot_id) : undefined;
     return {
       id: c.mountain_id,
       slug: c.slug,
@@ -131,6 +138,7 @@ export function assembleDashboard(
       liftsTotal: c.lifts_total,
       trailsOpen: c.trails_open,
       trailsTotal: c.trails_total,
+      trailBreakdown: trailRows?.length ? trailBreakdown(trailRows) : null,
       baseDepthMinIn: c.base_depth_min_in,
       baseDepthMaxIn: c.base_depth_max_in,
       newSnow24hIn: c.new_snow_24h_in,

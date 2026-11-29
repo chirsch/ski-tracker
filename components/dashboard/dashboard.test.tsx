@@ -33,6 +33,9 @@ describe("Dashboard", () => {
     expect(text).toContain("Tomorrow");
     expect(text).toContain("4.2 in snow");
     expect(text).toContain("Adult day ticket from $86 (Tue, Dec 1)");
+    expect(text).toContain("Trails open by difficulty");
+    expect(html).toContain('title="Expert Only: 0 of 1 open"');
+    expect(text).toMatch(/2 \/ 2 Easier/);
   });
 
   it("renders pre-season and never-scraped mountains without crashing", () => {

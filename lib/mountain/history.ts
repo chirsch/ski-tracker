@@ -5,7 +5,12 @@
 // lines at nulls, so a missing day never gets a line drawn through it.
 
 import { addDays } from "@/lib/dashboard/format";
-import type { DailyRow } from "./types";
+import {
+  DIFFICULTY_KEYS,
+  DIFFICULTY_LABELS,
+  type DifficultyKey,
+} from "@ski/core";
+import type { DailyRow, DifficultyDailyRow } from "./types";
 
 export const RANGE_KEYS = ["7d", "30d", "season"] as const;
 export type RangeKey = (typeof RANGE_KEYS)[number];
@@ -213,4 +218,32 @@ export function niceTicks(
     ticks.push(Number(t.toFixed(10)));
   }
   return ticks;
+}
+
+export interface DifficultySeries {
+  key: DifficultyKey;
+  label: string;
+  /** Most trails of this difficulty open at any report that day; null for days without a report. */
+  values: (number | null)[];
+}
+
+/**
+ * One series per difficulty on the range's days, easiest first. Null when no
+ * day in the range has a row (for example before the view is applied).
+ */
+export function difficultyHistory(
+  rows: readonly DifficultyDailyRow[],
+  days: readonly string[],
+): DifficultySeries[] | null {
+  const byKey = new Map<string, number | null>();
+  for (const r of rows) {
+    if (r.day && r.difficulty)
+      byKey.set(`${r.day}|${r.difficulty}`, r.max_open);
+  }
+  const series = DIFFICULTY_KEYS.map((key) => ({
+    key,
+    label: DIFFICULTY_LABELS[key],
+    values: days.map((d) => byKey.get(`${d}|${key}`) ?? null),
+  }));
+  return series.some((s) => s.values.some((v) => v != null)) ? series : null;
 }

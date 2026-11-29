@@ -155,6 +155,66 @@ export const FIXTURE_ROWS: DashboardRows = {
       weather_code: 0,
     },
   ],
+  // Whiteface's latest snapshot. "Mixing Bowl" is listed twice, as on the live
+  // page; the cross-country row stays out of the alpine breakdown.
+  trails: [
+    {
+      snapshot_id: 11,
+      name: "Boreen",
+      difficulty: "Easier",
+      status: "open",
+      area: "Main Valley Area",
+    },
+    {
+      snapshot_id: 11,
+      name: "Mixing Bowl",
+      difficulty: "Easier",
+      status: "open",
+      area: "Lower Mountain",
+    },
+    {
+      snapshot_id: 11,
+      name: "Mixing Bowl",
+      difficulty: "Easier",
+      status: "open",
+      area: "Terrain Parks",
+    },
+    {
+      snapshot_id: 11,
+      name: "Excelsior",
+      difficulty: "More Difficult",
+      status: "open",
+      area: "Little Whiteface",
+    },
+    {
+      snapshot_id: 11,
+      name: "Upper Valley",
+      difficulty: "More Difficult",
+      status: "closed",
+      area: "Little Whiteface",
+    },
+    {
+      snapshot_id: 11,
+      name: "Cloudspin",
+      difficulty: "Most Difficult",
+      status: "closed",
+      area: "Whiteface Summit",
+    },
+    {
+      snapshot_id: 11,
+      name: "The Slides",
+      difficulty: "Expert Only",
+      status: "closed",
+      area: "Glades and Slides",
+    },
+    {
+      snapshot_id: 11,
+      name: "Nordic Loop",
+      difficulty: "Easier",
+      status: "closed",
+      area: "Cross Country Trails",
+    },
+  ],
   tickets: [
     {
       mountain_id: 2,

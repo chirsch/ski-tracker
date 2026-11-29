@@ -4,6 +4,8 @@ import {
   forecastWeek,
   groupTrails,
   sortByStatus,
+  uniqueTrails,
+  websiteUrl,
 } from "./assemble";
 import { DETAIL_NOW, DETAIL_ROWS, DETAIL_TODAY } from "./fixtures";
 
@@ -56,8 +58,17 @@ describe("terrain", () => {
       "Cloudsplitter Gondola",
     ]);
   });
+  it("lists a trail shown under two areas once, keeping the first area", () => {
+    const trails = uniqueTrails(DETAIL_ROWS.trails);
+    expect(trails).toHaveLength(4);
+    expect(trails.find((t) => t.name === "Excelsior")).toMatchObject({
+      id: 3,
+      area: "Main Face",
+      features: ["Freestyle Area"],
+    });
+  });
   it("groups trails by area with open counts", () => {
-    const areas = groupTrails(DETAIL_ROWS.trails);
+    const areas = groupTrails(uniqueTrails(DETAIL_ROWS.trails));
     expect(areas.map((a) => [a.area, a.open, a.trails.length])).toEqual([
       ["Main Face", 2, 3],
       ["Bear Den", 0, 1],
@@ -71,5 +82,21 @@ describe("terrain", () => {
   it("treats a blank area as no area", () => {
     const areas = groupTrails([{ ...DETAIL_ROWS.trails[0]!, area: " " }]);
     expect(areas[0]!.area).toBeNull();
+  });
+});
+
+describe("websiteUrl", () => {
+  it("turns a conditions page into the resort's home page", () => {
+    expect(
+      websiteUrl("https://www.belleayre.com/mountain/conditions/"),
+    ).toEqual({ href: "https://www.belleayre.com/", label: "belleayre.com" });
+    expect(
+      websiteUrl("https://goremountain.com/the-mountain/conditions/"),
+    ).toEqual({ href: "https://goremountain.com/", label: "goremountain.com" });
+  });
+  it("ignores missing or odd URLs", () => {
+    expect(websiteUrl(null)).toBeNull();
+    expect(websiteUrl("not a url")).toBeNull();
+    expect(websiteUrl("javascript:alert(1)")).toBeNull();
   });
 });

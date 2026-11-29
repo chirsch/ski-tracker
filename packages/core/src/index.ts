@@ -25,3 +25,17 @@ export {
   type OpenMeteoError,
   type WeatherObservationRow,
 } from "./weather/openMeteo.ts";
+export {
+  DIFFICULTY_KEYS,
+  DIFFICULTY_LABELS,
+  dedupeTrails,
+  difficultyKey,
+  isNordicTrail,
+  moreOpenStatus,
+  trailBreakdown,
+  trailKey,
+  type DifficultyCount,
+  type DifficultyKey,
+  type TrailBreakdown,
+  type TrailLike,
+} from "./trails.ts";

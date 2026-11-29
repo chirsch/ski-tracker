@@ -35,6 +35,11 @@ export type DailyRow = Pick<
   | "summit_temp_f"
 >;
 
+export type DifficultyDailyRow = Pick<
+  Ski["Views"]["daily_trail_difficulty"]["Row"],
+  "day" | "difficulty" | "max_open" | "total"
+>;
+
 export type LiftRow = Pick<
   Ski["Tables"]["lift_status"]["Row"],
   "id" | "name" | "type" | "status" | "hours"

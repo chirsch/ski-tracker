@@ -2,6 +2,7 @@
 // Whiteface and Gore. Selectors are documented in PLAN.md → "Research findings".
 import { parseHtml, text, type HtmlElement } from "../dom.ts";
 import { parseLocalDateTime } from "../time.ts";
+import { dedupeTrails } from "../trails.ts";
 import type {
   AdapterOptions,
   ConditionsReport,
@@ -167,7 +168,18 @@ function parseTrails(root: HtmlElement): TrailReport[] {
       features,
     });
   }
-  return trails;
+  // Whiteface repeats its park runs under a "Terrain Parks" area; keep one row
+  // per trail so open/total counts aren't inflated.
+  return dedupeTrails(trails, (kept, dup) => {
+    const features = [...kept.features];
+    for (const f of dup.features) if (!features.includes(f)) features.push(f);
+    return {
+      ...kept,
+      groomed: kept.groomed || dup.groomed,
+      snowmaking: kept.snowmaking || dup.snowmaking,
+      features,
+    };
+  });
 }
 
 /** Status from the icon file name (icon-open.svg …), falling back to its title "<name> is open". */

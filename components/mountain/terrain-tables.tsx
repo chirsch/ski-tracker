@@ -1,3 +1,4 @@
+import { Difficulty } from "@/components/difficulty";
 import { groupTrails, sortByStatus } from "@/lib/mountain/assemble";
 import type { LiftRow, TrailRow } from "@/lib/mountain/types";
 
@@ -32,29 +33,6 @@ export function StatusBadge({ status }: { status: string | null }) {
     >
       <span aria-hidden>{s.glyph}</span>
       {s.label}
-    </span>
-  );
-}
-
-const DIFFICULTY: Record<string, { glyph: string; cls: string }> = {
-  easier: { glyph: "●", cls: "text-green-700 dark:text-green-400" },
-  "more difficult": { glyph: "■", cls: "text-blue-700 dark:text-blue-400" },
-  "most difficult": { glyph: "◆", cls: "text-foreground" },
-  expert: { glyph: "◆◆", cls: "text-foreground" },
-};
-
-/** North American trail symbol beside the resort's own difficulty word. */
-export function Difficulty({ value }: { value: string | null }) {
-  if (!value) return <span className={muted}>–</span>;
-  const d = DIFFICULTY[value.toLowerCase()];
-  return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-      {d && (
-        <span aria-hidden className={`text-xs ${d.cls}`}>
-          {d.glyph}
-        </span>
-      )}
-      {value}
     </span>
   );
 }

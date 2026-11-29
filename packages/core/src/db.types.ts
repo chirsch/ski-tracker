@@ -533,6 +533,17 @@ export type Database = {
           },
         ];
       };
+      daily_trail_difficulty: {
+        Row: {
+          day: string | null;
+          difficulty: string | null;
+          max_open: number | null;
+          mountain_id: number | null;
+          total: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       latest_conditions: {
         Row: {
           base_depth_max_in: number | null;

@@ -1,5 +1,6 @@
 // Shapes the detail page's weather, forecast and terrain rows. Pure functions.
 
+import { dedupeTrails } from "@ski/core";
 import { addDays } from "@/lib/dashboard/format";
 import type {
   CurrentWeather,
@@ -126,4 +127,36 @@ export function groupTrails(rows: readonly TrailRow[]): TrailArea[] {
     trails: sortByStatus(trails),
     open: trails.filter((t) => t.status === "open").length,
   }));
+}
+
+/**
+ * One row per trail. Snapshots stored before the parser de-duplicated still
+ * list some trails twice (Whiteface's park runs); the first listing is kept,
+ * with the more open status and every feature of both.
+ */
+export function uniqueTrails(rows: readonly TrailRow[]): TrailRow[] {
+  return dedupeTrails(rows, (kept, dup) => ({
+    ...kept,
+    groomed: kept.groomed || dup.groomed,
+    snowmaking: kept.snowmaking || dup.snowmaking,
+    features: [...new Set([...kept.features, ...dup.features])],
+  }));
+}
+
+/**
+ * The resort's home page, from its conditions page URL:
+ * "https://www.belleayre.com/mountain/conditions/" → href "https://www.belleayre.com/",
+ * label "belleayre.com". Null if the URL doesn't parse.
+ */
+export function websiteUrl(
+  conditionsUrl: string | null | undefined,
+): { href: string; label: string } | null {
+  if (!conditionsUrl) return null;
+  try {
+    const u = new URL(conditionsUrl);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    return { href: `${u.origin}/`, label: u.hostname.replace(/^www\./, "") };
+  } catch {
+    return null;
+  }
 }

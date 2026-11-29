@@ -142,7 +142,35 @@ export const DETAIL_ROWS: MountainDetailRows = {
       snowmaking: false,
       features: [],
     },
+    // Listed a second time under another area, as Whiteface does with park runs.
+    {
+      id: 5,
+      name: "Excelsior",
+      difficulty: "More Difficult",
+      status: "open",
+      area: "Terrain Parks",
+      groomed: false,
+      snowmaking: false,
+      features: ["Freestyle Area"],
+    },
   ],
+  // Trails open by difficulty on the days with reports (none on Nov 27-28).
+  difficultyDaily: [24, 25, 26, 29].flatMap((d, i) =>
+    (
+      [
+        ["easier", i + 1, 26],
+        ["more_difficult", i * 2, 44],
+        ["most_difficult", 0, 21],
+        ["expert", 0, 9],
+        ["nordic", 0, 3],
+      ] as const
+    ).map(([difficulty, max_open, total]) => ({
+      day: `2026-11-${d}`,
+      difficulty,
+      max_open,
+      total,
+    })),
+  ),
   weather: [
     {
       observed_at: "2026-11-29T15:00:00Z",
