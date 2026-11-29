@@ -8,9 +8,9 @@ The Next.js app deploys to Vercel from this repository.
 | Vercel project    | `ski-tracker`, linked to `chirsch/ski-tracker`                              |
 | Production branch | `main` (every merge to `main` deploys production)                           |
 | Previews          | Every pushed branch and PR gets a preview deployment                        |
-| Production URL    | https://ski-tracker-henna.vercel.app                                        |
+| Production URL    | https://ski-tracker-henna.vercel.app (also `ski-tracker-hirschris.vercel.app`) |
 | Preview URLs      | `https://ski-tracker-git-<branch>-hirschris.vercel.app` and per-commit URLs |
-| Framework / Node  | Next.js, Node 24.x                                                          |
+| Framework / Node  | Next.js. Node follows `engines` in `package.json` (`>=22` resolves to the newest Vercel offers) |
 
 Preview deployments are behind Vercel Authentication (only members of the Vercel team can open them). The production URL is public; the app itself gates data behind Supabase login (T6).
 
@@ -33,6 +33,7 @@ The shared Supabase project serves Mixtionary too, so **add to** the allow-list 
 
 ```
 https://ski-tracker-henna.vercel.app/**
+https://ski-tracker-hirschris.vercel.app/**
 https://ski-tracker-*-hirschris.vercel.app/**
 http://localhost:3000/**
 ```
