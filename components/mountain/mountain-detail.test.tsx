@@ -112,6 +112,8 @@ describe("MountainDetail", () => {
     const base = chart(html, "Base depth");
     expect(count(base, "<polyline")).toBe(0);
     expect(count(base, "data-lone-day")).toBe(1);
+    // The lone day still shows its range, as a capsule from 6 to 12 in.
+    expect(count(base, "data-range-day")).toBe(1);
     expect(base).toContain("6–12 in");
     // A measure with no values that day says so rather than drawing an empty axis.
     expect(chart(html, "Lifts open")).toContain("No data for this range yet");
