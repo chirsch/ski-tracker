@@ -8,7 +8,7 @@
 -- auth.users; storage policies and buckets; default privileges outside `ski`;
 -- extensions; publications.
 select kind, name, md5(def) as hash from (
-  select 'schema' as kind, n.nspname as name, coalesce(n.nspacl::text, '') as def
+  select 'schema'::text as kind, n.nspname::text as name, coalesce(n.nspacl::text, '') as def
     from pg_namespace n
    where n.nspname not like 'pg\_%' and n.nspname <> 'information_schema'
   union all
