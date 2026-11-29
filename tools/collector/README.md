@@ -1,6 +1,6 @@
 # Home collector
 
-The resort sites (all three run by ORDA) answer Supabase's datacenter IPs with a
+The ORDA resort sites (Belleayre, Whiteface, Gore) answer Supabase's datacenter IPs with a
 Cloudflare challenge, so the `ingest` Edge Function can't fetch them. A normal,
 visible browser on a home connection gets the page with no challenge (tested
 2026-11-29 on Chris's Windows PC; headless Chromium was refused).
@@ -8,7 +8,9 @@ visible browser on a home connection gets the page with no challenge (tested
 This folder runs that browser once an hour. For each active mountain it:
 
 1. asks `ingest` for the list of pages (`{"task": "targets"}`);
-2. opens the page in a visible window with the browser's own user agent;
+2. opens the page in a visible window with the browser's own user agent (Vail
+   mountains have two pages, terrain and snow report, loaded one after the
+   other and sent together);
 3. sends the HTML to `ingest` (`{"task": "push", "slug", "html", "http_status"}`),
    which parses, dedups, archives and logs it exactly like a fetched page.
 

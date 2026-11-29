@@ -36,7 +36,21 @@ ingest cron needs; Mixtionary's cron job was unchanged.
 Follows dry run (2026-11-29, `20261129060000_ski_follows.sql`): 454 objects
 before and after; changes outside ski: (none).
 
+Ski days dry run (2026-11-29, `20261129070000_ski_days.sql`): 454 objects
+before and after; changes outside ski: (none).
+
 Trail follows dry run (2026-11-29, `20261129090000_ski_trail_follows.sql`,
 before the alerts migration was live): 454 objects before and after; changes
 outside ski: (none). A smoke test in the same run re-inserted each mountain's
 newest trail list with one trail flipped and found exactly one change each.
+
+Webcams dry run (2026-11-29, `20261129074200_ski_mountain_webcams.sql`): 454
+objects before and after; changes outside ski: (none); 5 webcams seeded.
+
+Forecast accuracy dry run (2026-11-29, `20261129073900_ski_forecast_accuracy.sql`):
+454 objects before and after; changes outside ski: (none).
+
+Health checks, local dry run (2026-11-29, `20261129093500_ski_health_alerts.sql`,
+on top of all earlier migrations): changes outside ski: (none). The only shared
+addition is the `ski-health` cron job, which the fingerprint leaves out like
+every `ski-*` job.

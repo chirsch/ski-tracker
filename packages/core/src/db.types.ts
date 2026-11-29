@@ -246,11 +246,58 @@ export type Database = {
           },
         ];
       };
+      mountain_webcams: {
+        Row: {
+          created_at: string;
+          id: number;
+          image_url: string | null;
+          label: string;
+          mountain_id: number;
+          page_url: string;
+          sort: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: never;
+          image_url?: string | null;
+          label: string;
+          mountain_id: number;
+          page_url: string;
+          sort?: number;
+        };
+        Update: {
+          created_at?: string;
+          id?: never;
+          image_url?: string | null;
+          label?: string;
+          mountain_id?: number;
+          page_url?: string;
+          sort?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mountain_webcams_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "mountains";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mountain_webcams_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "latest_conditions";
+            referencedColumns: ["mountain_id"];
+          },
+        ];
+      };
       mountains: {
         Row: {
           active: boolean;
           adapter: string;
           base_elev_ft: number;
+          conditions_extra_urls: string[];
           conditions_url: string;
           created_at: string;
           id: number;
@@ -269,6 +316,7 @@ export type Database = {
           active?: boolean;
           adapter: string;
           base_elev_ft: number;
+          conditions_extra_urls?: string[];
           conditions_url: string;
           created_at?: string;
           id?: never;
@@ -286,6 +334,7 @@ export type Database = {
           active?: boolean;
           adapter?: string;
           base_elev_ft?: number;
+          conditions_extra_urls?: string[];
           conditions_url?: string;
           created_at?: string;
           id?: never;
@@ -356,6 +405,52 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "mountains";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      ski_days: {
+        Row: {
+          created_at: string;
+          day: string;
+          id: number;
+          mountain_id: number;
+          note: string | null;
+          rating: number | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          day: string;
+          id?: never;
+          mountain_id: number;
+          note?: string | null;
+          rating?: number | null;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          day?: string;
+          id?: never;
+          mountain_id?: number;
+          note?: string | null;
+          rating?: number | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ski_days_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "mountains";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ski_days_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "latest_conditions";
+            referencedColumns: ["mountain_id"];
           },
         ];
       };
@@ -772,6 +867,24 @@ export type Database = {
           max_open: number | null;
           mountain_id: number | null;
           total: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      forecast_accuracy: {
+        Row: {
+          day: string | null;
+          elevation: string | null;
+          fetched_at: string | null;
+          forecast_hi_f: number | null;
+          forecast_lo_f: number | null;
+          forecast_snowfall_in: number | null;
+          lead_days: number | null;
+          model_hi_f: number | null;
+          model_lo_f: number | null;
+          model_snowfall_in: number | null;
+          mountain_id: number | null;
+          reported_snow_in: number | null;
         };
         ComputedFields: never;
         Relationships: [];

@@ -20,7 +20,7 @@ function textOf(html: string) {
     .replace(/\s+/g, " ");
 }
 
-function render(sort: "trails" | "snow" | "name" = "trails") {
+function render(sort: "trails" | "score" | "snow" | "name" = "trails") {
   const html = renderToStaticMarkup(
     <Dashboard mountains={mountains} sort={sort} now={FIXTURE_NOW} />,
   );
@@ -50,6 +50,14 @@ const cards = (html: string) =>
   ["Belleayre", "Gore", "Whiteface"].filter((n) => html.includes(`>${n}</a>`));
 
 describe("Dashboard", () => {
+  it("shows a go-day badge on scored cards and a score sort", () => {
+    const { text } = render("score");
+    expect(text).toMatch(/Go-day score \d+ of 100/);
+    expect(text).toContain("Go-day score: closed");
+    expect(text).toContain("Go-day score");
+    expect(text.indexOf("Whiteface")).toBeLessThan(text.indexOf("Belleayre"));
+  });
+
   it("renders a full card", () => {
     const { html, text } = render();
     expect(html).toContain('href="/m/whiteface"');
@@ -86,8 +94,18 @@ describe("Dashboard", () => {
     const html = renderToStaticMarkup(
       <Dashboard mountains={mountains} sort="trails" now={old} />,
     );
-    expect(html).toContain("Stale");
-    expect(render().html).not.toContain("Stale");
+    expect(html).toContain("Old report");
+    expect(render().html).not.toContain("Old report");
+  });
+
+  it("shows when the data was last checked, and warns when it's stale", () => {
+    const { text } = render();
+    expect(text).toContain("Data checked 23 minutes ago"); // Belleayre
+    expect(text).toContain("Data checked 1 hour ago"); // Whiteface
+    // Gore: last checked 3 PM yesterday, 9.5 operating hours ago.
+    expect(text).toContain("Data checked 20 hours ago");
+    expect(text.match(/Data may be out of date/g)).toHaveLength(1);
+    expect(text).toContain("Checks failing");
   });
 
   it("orders cards by the chosen sort and marks the active link", () => {

@@ -43,6 +43,22 @@ The pages are server-rendered HTML. There is no JSON endpoint: `/wp-json/` has n
   - `.data-last` → hours, for example `09:00 AM - 04:00 PM`
 - **Trails:** `.trails-report .trails-row` has the same layout. `.data-type` is the difficulty (Easier, More Difficult, Most Difficult, Expert, Glades, Cross Country), and `.data-last` holds feature icons (Groomed, Snowmaking, Moguls, and so on).
 - **Pre-season:** Belleayre is not open yet. Its page shows lifts and hours but no snow numbers, so the parser must allow fields to be missing.
+
+### Vail Resorts (Epic) mountains (T25, 2026-11-29)
+
+Seven Northeast mountains run on Vail's site platform, and one `vail` adapter covers them. Each needs two pages: the lift and terrain status page (`FR.TerrainStatusFeed` JSON in an inline script) and the snow report page (`FR.snowReportData`). `ski.mountains.conditions_extra_urls` lists the second page. Details and the candidates on other platforms are in `docs/more-mountains.md`.
+
+| Mountain | Terrain page | Snow report page | lat, lon | Base / summit elev (ft) |
+|---|---|---|---|---|
+| Hunter (NY) | huntermtn.com/…/lift-and-terrain-status | …/snow-and-weather-report.aspx | 42.2003, -74.2303 | 1600 / 3200 |
+| Stowe (VT) | stowe.com/…/terrain-and-lift-status.aspx | …/snow-and-weather-report.aspx | 44.5319, -72.7875 | 1559 / 3719 |
+| Okemo (VT) | okemo.com/…/lift-and-terrain-status.aspx | …/snow-and-weather-report.aspx | 43.4014, -72.7167 | 1134 / 3344 |
+| Mount Snow (VT) | mountsnow.com/…/lift-and-terrain-status.aspx | …/weather-report.aspx | 42.9590, -72.9220 | 1900 / 3600 |
+| Attitash (NH) | attitash.com/…/lift-and-terrain-status.aspx | …/snow-and-weather-report.aspx | 44.0822, -71.2297 | 600 / 2350 |
+| Wildcat (NH) | skiwildcat.com/…/lift-and-terrain-status.aspx | …/snow-and-weather-report.aspx | 44.2631, -71.2383 | 1950 / 4062 |
+| Mount Sunapee (NH) | mountsunapee.com/…/lift-and-terrain-status.aspx | …/snow-and-weather-report.aspx | 43.3306, -72.0800 | 1230 / 2743 |
+
+All paths are under `/the-mountain/mountain-conditions/`. Coordinates and elevations are from each resort's Wikipedia infobox, checked 2026-11-29.
 - **Ticket prices** are sold through an embedded **Accesso** ticketing widget (`orda-<mountain>.secure-cdn.na2.accessoticketing.com`) with date-based pricing. They are not on the WordPress page.
 - **Network note:** Claude cloud containers **cannot reach these sites** (the proxy blocks them). Supabase Edge Functions and Chris's machine can. Parser development uses saved fixtures; see T3.
 

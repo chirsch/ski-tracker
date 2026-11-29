@@ -17,6 +17,8 @@ import type { DashboardMountain } from "@/lib/dashboard/types";
 import { FollowButton } from "@/components/follow-button";
 import { WeatherAlertBadge } from "@/components/weather-alerts";
 import type { WeatherAlert } from "@/lib/alerts/types";
+import { FreshnessBadge } from "@/components/freshness-badge";
+import { GoDayBadge, GoDayReasons } from "@/components/go-day";
 import { WeatherIcon } from "./weather-icon";
 
 const muted = "text-black/60 dark:text-white/60";
@@ -54,7 +56,7 @@ function ReportTime({ m, now }: { m: DashboardMountain; now: Date }) {
       </span>
       {isStale(at, now) && (
         <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
-          Stale
+          Old report
         </span>
       )}
     </p>
@@ -139,6 +141,11 @@ export function MountainCard({
               <WeatherAlertBadge alerts={alerts} />
             </p>
           )}
+          {m.goDay && (
+            <div className="mt-1.5">
+              <GoDayBadge s={m.goDay} />
+            </div>
+          )}
         </div>
         <div className="flex shrink-0 items-start gap-3">
           {(m.currentTempF != null || m.weatherCode != null) && (
@@ -169,6 +176,8 @@ export function MountainCard({
 
       <SinceYesterday m={m} />
 
+      {m.goDay && m.goDay.label !== "Closed" && <GoDayReasons s={m.goDay} />}
+
       {m.trailBreakdown && <TrailBreakdownStrip b={m.trailBreakdown} />}
 
       {m.surfacePrimary && (
@@ -182,6 +191,7 @@ export function MountainCard({
 
       <footer className="mt-auto flex flex-col gap-1 border-t border-black/10 pt-3 dark:border-white/10">
         <ReportTime m={m} now={now} />
+        <FreshnessBadge f={m.freshness} now={now} />
         <NextReport m={m} now={now} />
         {m.cheapestTicket && (
           <p className="text-sm">

@@ -11,9 +11,14 @@ export async function UserMenu() {
   return (
     <div className="flex items-center gap-3 text-sm">
       {role && (
-        <Link href="/alerts" className="hover:underline">
-          Alerts
-        </Link>
+        <>
+          <Link href="/season" className="hover:underline">
+            My season
+          </Link>
+          <Link href="/alerts" className="hover:underline">
+            Alerts
+          </Link>
+        </>
       )}
       {atLeast(role, "admin") && (
         <Link href="/admin" className="hover:underline">

@@ -6,6 +6,8 @@ import {
   getAdapter,
   getActiveAlerts,
   getCurrentAndForecast,
+  joinPages,
+  pageUrls,
   type ConditionsReport,
   type WeatherAlertRow,
   type ForecastRow,
@@ -31,6 +33,8 @@ export interface Mountain {
   summit_elev_ft: number;
   timezone: string;
   conditions_url: string;
+  /** More pages the adapter needs, fetched after conditions_url (Vail's snow report). */
+  conditions_extra_urls?: string[] | null;
   adapter: string;
 }
 
@@ -254,9 +258,9 @@ export async function ingestMountain(
     opts.weather === false ? Promise.resolve(null) : ingestAlerts(deps, m);
 
   try {
-    const page = opts.page ?? (await fetchPage(deps.fetch, m.conditions_url));
+    const page = opts.page ?? (await fetchConditions(deps.fetch, m));
     patch.http_status = page.status;
-    if (!page.ok) throw new Error(httpError(page, m.conditions_url));
+    if (!page.ok) throw new Error(httpError(page, page.url ?? m.conditions_url));
 
     let report: ConditionsReport;
     try {
@@ -317,7 +321,7 @@ export async function ingestMountain(
 
 async function archiveOnly(deps: Deps, m: Mountain): Promise<MountainResult> {
   const at = (deps.now ?? (() => new Date()))().toISOString();
-  const page = await fetchPage(deps.fetch, m.conditions_url);
+  const page = await fetchConditions(deps.fetch, m);
   const path = rawObjectPath(m.slug, at);
   await deps.store.archive(path, page.html);
   return {
@@ -325,7 +329,7 @@ async function archiveOnly(deps: Deps, m: Mountain): Promise<MountainResult> {
     status: page.ok ? "archived" : "error",
     httpStatus: page.status,
     rawPath: path,
-    ...(page.ok ? {} : { error: httpError(page, m.conditions_url) }),
+    ...(page.ok ? {} : { error: httpError(page, page.url ?? m.conditions_url) }),
   };
 }
 
@@ -345,14 +349,14 @@ export async function dryRun(
   doFetch: typeof fetch,
   m: Mountain,
 ): Promise<DryRunResult> {
-  const page = await fetchPage(doFetch, m.conditions_url);
+  const page = await fetchConditions(doFetch, m);
   if (!page.ok)
     return {
       slug: m.slug,
       httpStatus: page.status,
       contentHash: null,
       report: null,
-      error: httpError(page, m.conditions_url),
+      error: httpError(page, page.url ?? m.conditions_url),
     };
   try {
     const report = getAdapter(m.adapter)(page.html, { timezone: m.timezone });
@@ -470,6 +474,26 @@ export interface Page {
   html: string;
   /** For a failed response: who answered and why, e.g. "server: cloudflare; cf-mitigated: challenge; title: Just a moment...". */
   detail: string | null;
+  /** Which page failed, when the mountain has more than one. */
+  url?: string;
+}
+
+/**
+ * Fetches the mountain's conditions page and any extra pages, one after the
+ * other, and joins them for the adapter. Stops at the first page that fails.
+ */
+export async function fetchConditions(
+  doFetch: typeof fetch,
+  m: Pick<Mountain, "conditions_url" | "conditions_extra_urls">,
+): Promise<Page> {
+  const htmls: string[] = [];
+  let last: Page | null = null;
+  for (const url of pageUrls(m)) {
+    last = await fetchPage(doFetch, url);
+    if (!last.ok) return { ...last, url };
+    htmls.push(last.html);
+  }
+  return { ok: true, status: last?.status ?? 200, html: joinPages(htmls), detail: null };
 }
 
 /** Headers and page title that say who refused a request (CDN, WAF, origin). */

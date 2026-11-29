@@ -5,10 +5,13 @@ import { FollowButton } from "@/components/follow-button";
 import { MountainDetail } from "@/components/mountain/mountain-detail";
 import { WeatherAlertBanner } from "@/components/weather-alerts";
 import { loadActiveAlerts } from "@/lib/alerts/data";
+import { LogDayButton } from "@/components/ski-days/log-day-button";
 import { loadFollowedIds } from "@/lib/follows/data";
 import { parseChangesMode } from "@/lib/mountain/changes";
 import { loadMountainDetail } from "@/lib/mountain/data";
 import { parseCompare, parseRange } from "@/lib/mountain/history";
+import { loadMyDaysAt } from "@/lib/ski-days/data";
+import { seasonRange, seasonYear } from "@/lib/ski-days/season";
 import { loadTrailFollows } from "@/lib/trail-follows/data";
 
 export async function generateMetadata({
@@ -38,7 +41,12 @@ async function DetailData({ params, searchParams }: PageProps<"/m/[slug]">) {
       </p>
     );
   }
-  const trailFollows = await loadTrailFollows(result.rows.mountain.id);
+  const { mountain } = result.rows;
+  // Both need the mountain id, so they run after the detail load.
+  const [myDays, trailFollows] = await Promise.all([
+    loadMyDaysAt(mountain.id, seasonRange(seasonYear(result.today)).from),
+    loadTrailFollows(mountain.id),
+  ]);
   return (
     <MountainDetail
       rows={result.rows}
@@ -55,12 +63,23 @@ async function DetailData({ params, searchParams }: PageProps<"/m/[slug]">) {
         />
       }
       actions={
-        followedIds && (
-          <FollowButton
-            mountainId={result.rows.mountain.id}
-            name={result.rows.mountain.name}
-            following={followedIds.has(result.rows.mountain.id)}
-          />
+        (myDays || followedIds) && (
+          <div className="flex flex-wrap items-start gap-2">
+            {myDays && (
+              <LogDayButton
+                mountainId={mountain.id}
+                today={result.today}
+                seasonDays={myDays}
+              />
+            )}
+            {followedIds && (
+              <FollowButton
+                mountainId={mountain.id}
+                name={mountain.name}
+                following={followedIds.has(mountain.id)}
+              />
+            )}
+          </div>
         )
       }
     />

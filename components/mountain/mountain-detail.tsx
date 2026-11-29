@@ -11,6 +11,8 @@ import {
 } from "@/lib/dashboard/format";
 import { trailBreakdown } from "@ski/core";
 import { TrailBreakdownTable } from "@/components/difficulty";
+import { FreshnessBadge } from "@/components/freshness-badge";
+import { freshness } from "@/lib/dashboard/freshness";
 import {
   currentWeather,
   forecastWeek,
@@ -26,11 +28,15 @@ import {
   type RangeKey,
 } from "@/lib/mountain/history";
 import type { CurrentWeather } from "@/lib/mountain/types";
+import { GoDayWeek } from "@/components/go-day";
+import { goDayCurrent, goDayDays } from "@/lib/go-day";
+import { ForecastAccuracySection } from "./forecast-accuracy";
 import { ChangesSection } from "./changes-section";
 import { ForecastTable } from "./forecast-table";
 import { HistorySection } from "./history-section";
 import { followedTrails } from "@/lib/trail-follows/view";
 import { LiftTable, TrailTable } from "./terrain-tables";
+import { WebcamsSection } from "./webcams-section";
 
 const muted = "text-black/60 dark:text-white/60";
 
@@ -97,7 +103,7 @@ function ReportTime({ rows, now }: { rows: MountainDetailRows; now: Date }) {
       </span>
       {isStale(at, now) && (
         <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
-          Stale
+          Old report
         </span>
       )}
       {next && Date.parse(next) > now.getTime() && (
@@ -135,6 +141,7 @@ export function MountainDetail({
   const { mountain: m, latest: l } = rows;
   const history = buildHistory(rows.daily, range, today);
   const forecast = forecastWeek(rows.forecasts, today);
+  const goDays = goDayDays(goDayCurrent(l), forecast, today);
   const base = currentWeather(rows.weather, "base", now);
   const summit = currentWeather(rows.weather, "summit", now);
   const trails = uniqueTrails(rows.trails);
@@ -182,6 +189,10 @@ export function MountainDetail({
           </a>
         </p>
         <ReportTime rows={rows} now={now} />
+        <FreshnessBadge
+          f={freshness(rows.health ?? undefined, m.timezone, now)}
+          now={now}
+        />
       </header>
 
       {notice}
@@ -253,12 +264,22 @@ export function MountainDetail({
         />
       )}
 
+      <WebcamsSection webcams={rows.webcams} name={m.name} />
+
       {breakdown && <TrailBreakdownTable b={breakdown} />}
+
+      <GoDayWeek days={goDays} today={today} />
 
       <ForecastTable
         days={forecast}
         today={today}
         baseElevFt={m.base_elev_ft}
+        summitElevFt={m.summit_elev_ft}
+      />
+
+      <ForecastAccuracySection
+        rows={rows.accuracy ?? []}
+        today={today}
         summitElevFt={m.summit_elev_ft}
       />
 

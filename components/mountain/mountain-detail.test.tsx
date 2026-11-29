@@ -51,6 +51,51 @@ function chart(html: string, title: string): string {
 const count = (s: string, needle: string) => s.split(needle).length - 1;
 
 describe("MountainDetail", () => {
+  it("shows the freshness badge and open data problems", () => {
+    expect(render().text).not.toContain("Data checked");
+    const fresh = render({
+      ...DETAIL_ROWS,
+      health: {
+        mountain_id: DETAIL_ROWS.mountain.id,
+        last_success_at: "2026-11-29T15:00:00Z",
+        open_incidents: [],
+      },
+    });
+    expect(fresh.text).toContain("Data checked 30 minutes ago");
+    expect(fresh.text).not.toContain("out of date");
+    const broken = render({
+      ...DETAIL_ROWS,
+      health: {
+        mountain_id: DETAIL_ROWS.mountain.id,
+        last_success_at: "2026-11-28T15:00:00Z",
+        open_incidents: [
+          { kind: "blank_fields", opened_at: "2026-11-28T16:00:00Z" },
+        ],
+      },
+    });
+    expect(broken.text).toContain("Data may be out of date");
+    expect(broken.text).toContain("Report missing lifts or trails");
+  });
+
+  it("shows a go-day score for each of the next seven days", () => {
+    const { html, text } = render();
+    const start = html.indexOf('id="go-day"');
+    expect(start).toBeGreaterThan(-1);
+    const section = html.slice(start, html.indexOf("</section>", start));
+    expect(count(section, '<li class="space-y-1.5')).toBe(7);
+    expect(text).toMatch(/Go-day score \d+ of 100/);
+    expect(text).toContain("lower confidence");
+  });
+
+  it("says when there is nothing to score", () => {
+    const { text } = render({
+      ...DETAIL_ROWS,
+      latest: null,
+      forecasts: [],
+    });
+    expect(text).toContain("Not enough data to score yet.");
+  });
+
   it("shows current conditions and weather", () => {
     const { text } = render();
     expect(text).toContain("Whiteface");
@@ -65,6 +110,31 @@ describe("MountainDetail", () => {
     expect(text).toContain("Summit · 4,386 ft");
     expect(text).toContain("14°F");
     expect(text).toContain("gusts 35");
+  });
+
+  it("links to the resort's webcams, with a still only when one is set", () => {
+    const { html, text } = render();
+    expect(text).toContain("Webcams");
+    expect(text).toContain("Summit Watch ↗");
+    expect(text).toContain("Legacy Lodge");
+    expect(count(html, 'href="https://whiteface.com/mountain/webcams/"')).toBe(
+      2,
+    );
+    expect(html).not.toContain("<img");
+
+    const withStill = render({
+      ...DETAIL_ROWS,
+      webcams: [
+        {
+          id: 9,
+          label: "Base",
+          page_url: "https://example.com/cams",
+          image_url: "https://example.com/base.jpg",
+        },
+      ],
+    });
+    expect(withStill.html).toContain('src="https://example.com/base.jpg"');
+    expect(withStill.html).toContain('alt="Whiteface Base webcam"');
   });
 
   it("shows a 7-day forecast at base and summit", () => {
@@ -136,6 +206,7 @@ describe("MountainDetail", () => {
       forecasts: [],
       daily: [],
       difficultyDaily: [],
+      webcams: [],
     };
     const { text, html } = render(rows, "30d");
     expect(html).not.toContain("Trails open by difficulty");
@@ -143,6 +214,7 @@ describe("MountainDetail", () => {
     expect(text).toContain("No forecast yet.");
     expect(text).toContain("No lift report yet.");
     expect(text).toContain("No trail report yet.");
+    expect(text).toContain("No webcams listed for this mountain yet.");
     expect(text).toContain("no reports yet");
     expect(count(text, "No data for this range yet")).toBe(5);
     expect(text).not.toContain("Compare last season");

@@ -20,12 +20,15 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Browser, type Page } from "playwright";
 import {
+  combineGrabs,
   isChallenge,
   logLine,
   parseEnv,
   pushBody,
   readConfig,
+  targetUrls,
   type Config,
+  type Grab,
 } from "./lib.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -69,10 +72,7 @@ async function call(
   return json;
 }
 
-async function grab(
-  browser: Browser,
-  url: string,
-): Promise<{ html?: string; status: number | null; error?: string }> {
+async function grab(browser: Browser, url: string): Promise<Grab> {
   const page = await browser.newPage();
   try {
     const res = await page.goto(url, {
@@ -125,7 +125,7 @@ async function main() {
   const only = process.argv.slice(2);
 
   const { targets } = (await call(cfg, { task: "targets" })) as {
-    targets: { slug: string; url: string }[];
+    targets: { slug: string; url: string; urls?: string[] }[];
   };
   const todo = only.length
     ? targets.filter((t) => only.includes(t.slug))
@@ -138,9 +138,20 @@ async function main() {
     args: ["--window-size=900,700"],
   });
   try {
+    const pause = () =>
+      new Promise((r) => setTimeout(r, cfg.gapSeconds * 1000));
     for (const [i, t] of todo.entries()) {
-      if (i > 0) await new Promise((r) => setTimeout(r, cfg.gapSeconds * 1000));
-      const got = await grab(browser, t.url);
+      if (i > 0) await pause();
+      // Most mountains have one page; Vail sites have two (terrain, snow
+      // report), loaded one after the other with the same gap.
+      const grabs: { url: string; got: Grab }[] = [];
+      for (const [j, url] of targetUrls(t).entries()) {
+        if (j > 0) await pause();
+        const got = await grab(browser, url);
+        grabs.push({ url, got });
+        if (got.error) break;
+      }
+      const got = combineGrabs(grabs);
       try {
         const out = (await call(cfg, pushBody(t.slug, got))) as {
           result?: { status?: string; changes?: string[]; error?: string };
