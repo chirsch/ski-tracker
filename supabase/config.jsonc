@@ -465,12 +465,17 @@
     // },
   },
 
-  // The ingest function is called by pg_cron with an `x-ingest-secret` header
-  // instead of a user JWT, and checks that header itself.
+  // The ingest and notify functions are called by pg_cron with an
+  // `x-ingest-secret` header instead of a user JWT, and check that header
+  // themselves. notify also takes Telegram's webhook, which carries no JWT.
   "functions": {
     "ingest": {
       "verify_jwt": false,
       "import_map": "./functions/ingest/deno.json"
+    },
+    "notify": {
+      "verify_jwt": false,
+      "import_map": "./functions/notify/deno.json"
     }
   },
 

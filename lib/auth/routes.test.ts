@@ -31,6 +31,8 @@ describe("isPublicPath", () => {
     expect(isPublicPath("/")).toBe(false);
     expect(isPublicPath("/no-access")).toBe(false);
     expect(isPublicPath("/loginx")).toBe(false);
+    expect(isPublicPath("/unsubscribe")).toBe(true);
+    expect(isPublicPath("/alerts")).toBe(false);
   });
 });
 
@@ -117,6 +119,18 @@ describe("decideGate", () => {
       action: "redirect",
       to: "/login?next=%2Freset-password",
     });
+  });
+
+  it("opens the unsubscribe page to everyone without a DB call", async () => {
+    for (const [signedIn, access] of [
+      [false, false],
+      [true, false],
+      [true, true],
+    ] as const) {
+      const { d, hasAccess } = await run("/unsubscribe", signedIn, access);
+      expect(d).toEqual({ action: "continue" });
+      expect(hasAccess).not.toHaveBeenCalled();
+    }
   });
 
   it("only lets admins into /admin", async () => {
