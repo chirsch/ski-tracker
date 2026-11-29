@@ -36,10 +36,61 @@ describe("assembleDashboard", () => {
         loF: 18,
         snowfallIn: 1,
         weatherCode: 73,
+        windMaxMph: null,
       },
-      { date: "2026-11-30", hiF: 25, loF: 15, snowfallIn: 0, weatherCode: 2 },
-      { date: "2026-12-01", hiF: 22, loF: 9, snowfallIn: 4.2, weatherCode: 75 },
+      {
+        date: "2026-11-30",
+        hiF: 25,
+        loF: 15,
+        snowfallIn: 0,
+        weatherCode: 2,
+        windMaxMph: null,
+      },
+      {
+        date: "2026-12-01",
+        hiF: 22,
+        loF: 9,
+        snowfallIn: 4.2,
+        weatherCode: 75,
+        windMaxMph: null,
+      },
     ]);
+  });
+
+  it("takes the summit's wind for the forecast and keeps base temperatures", () => {
+    const rows = {
+      ...FIXTURE_ROWS,
+      forecasts: [
+        ...FIXTURE_ROWS.forecasts.map((f) => ({ ...f, wind_max_mph: 8 })),
+        {
+          mountain_id: 2,
+          elevation: "summit",
+          fetched_at: "2026-11-29T15:08:00Z",
+          forecast_date: "2026-11-29",
+          hi_f: 10,
+          lo_f: 0,
+          snowfall_in: 3,
+          weather_code: 75,
+          wind_max_mph: 52,
+        },
+      ],
+    };
+    const w = bySlugIn(assembleDashboard(rows, FIXTURE_NOW), "whiteface");
+    expect(w.forecast[0]).toMatchObject({ hiF: 29.4, windMaxMph: 52 });
+    expect(w.forecast[1]!.windMaxMph).toBe(8);
+    expect(w.goDay!.reasons[0]!.text).toBe("Lifts may be on wind hold");
+  });
+
+  it("scores today: closed pre-season, scored when open, none without data", () => {
+    expect(bySlug("belleayre").goDay).toMatchObject({
+      score: 0,
+      label: "Closed",
+    });
+    const w = bySlug("whiteface").goDay!;
+    expect(w.confidence).toBe("high");
+    expect(w.score).toBeGreaterThan(0);
+    expect(w.reasons.map((r) => r.text)).toContain("Only 2% of trails open");
+    expect(bySlug("gore").goDay).toBeNull();
   });
 
   it("picks the cheapest upcoming adult day ticket, earliest date first", () => {
@@ -97,6 +148,13 @@ describe("sortMountains", () => {
       "gore",
     ]);
   });
+  it("sorts by go-day score with unscored mountains last", () => {
+    expect(sortMountains(cards, "score").map((c) => c.slug)).toEqual([
+      "whiteface",
+      "belleayre",
+      "gore",
+    ]);
+  });
   it("sorts by name", () => {
     expect(sortMountains(cards, "name").map((c) => c.slug)).toEqual([
       "belleayre",
@@ -111,6 +169,7 @@ describe("sortMountains", () => {
   });
   it("parses the sort param", () => {
     expect(parseSortKey("snow")).toBe("snow");
+    expect(parseSortKey("score")).toBe("score");
     expect(parseSortKey(["name", "snow"])).toBe("name");
     expect(parseSortKey("bogus")).toBe("trails");
     expect(parseSortKey(undefined)).toBe("trails");

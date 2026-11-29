@@ -39,6 +39,25 @@ export {
   type TrailBreakdown,
   type TrailLike,
 } from "./trails.ts";
+export {
+  GO_DAY_BANDS,
+  GO_DAY_TUNING,
+  GO_DAY_WEIGHTS,
+  goDayLabel,
+  goDayScore,
+  goDayWeek,
+  surfaceQuality,
+  type GoDayCurrent,
+  type GoDayDay,
+  type GoDayFactor,
+  type GoDayFactorKey,
+  type GoDayForecastDay,
+  type GoDayInput,
+  type GoDayLabel,
+  type GoDayPenalty,
+  type GoDayReason,
+  type GoDayScore,
+} from "./goDay.ts";
 export { startOfLocalDay } from "./time.ts";
 export {
   diffSnapshots,
