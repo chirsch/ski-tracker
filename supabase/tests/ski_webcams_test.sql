@@ -1,24 +1,26 @@
--- Run after ski_follows_test.sql and ski_alerts_test.sql (which deleted Gore and user 6). User 1 is
--- ski owner, user 5 has a login but no ski membership. Raises on the first
--- failure.
+-- Runs last. Earlier tests delete some mountains, so counts are taken
+-- relative to whatever seeded rows remain. Needs Whiteface. User 1 is ski
+-- owner, user 5 has a login but no ski membership. Raises on the first failure.
 \set ON_ERROR_STOP on
 
 -- A plain ski member for the read-only checks.
-insert into auth.users (id, email, email_confirmed_at) values ('00000000-0000-0000-0000-000000000009','cam@example.com', now());
-insert into public.app_members (app_id, user_id, role) values ('ski','00000000-0000-0000-0000-000000000009','member');
+insert into auth.users (id, email, email_confirmed_at) values ('00000000-0000-0000-0000-000000000011','cam@example.com', now());
+insert into public.app_members (app_id, user_id, role) values ('ski','00000000-0000-0000-0000-000000000011','member');
 
 do $$ begin
   assert (select count(*) from ski.mountain_webcams w join ski.mountains m on m.id = w.mountain_id where m.slug = 'whiteface') = 3, 'whiteface seeded';
-  assert (select count(*) from ski.mountain_webcams w join ski.mountains m on m.id = w.mountain_id where m.slug = 'belleayre') = 1, 'belleayre seeded';
+  assert (select count(*) from ski.mountain_webcams) = (select count(*) from ski.mountains where slug = 'whiteface') * 3
+    + (select count(*) from ski.mountains where slug in ('belleayre', 'gore')), 'one seed per other ORDA mountain';
   assert not exists (select 1 from ski.mountain_webcams where image_url is not null), 'seeds are links only';
 end $$;
+select set_config('test.cams', count(*)::text, false) from ski.mountain_webcams;
 
 set role authenticated;
 
 -- A member reads but can't change anything.
-set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000009';
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000011';
 do $$ begin
-  assert (select count(*) from ski.mountain_webcams) = 4, 'member reads webcams';
+  assert (select count(*) from ski.mountain_webcams) = current_setting('test.cams')::int, 'member reads webcams';
   begin
     insert into ski.mountain_webcams (mountain_id, label, page_url)
     select id, 'Nope', 'https://example.com/' from ski.mountains where slug = 'whiteface';
@@ -29,7 +31,7 @@ do $$ begin
 end $$;
 reset role;
 do $$ begin
-  assert (select count(*) from ski.mountain_webcams) = 4, 'member delete did nothing';
+  assert (select count(*) from ski.mountain_webcams) = current_setting('test.cams')::int, 'member delete did nothing';
   assert not exists (select 1 from ski.mountain_webcams where label = 'Changed'), 'member update did nothing';
 end $$;
 set role authenticated;
@@ -58,7 +60,7 @@ do $$ begin
     assert false, 'blank label refused';
   exception when check_violation then null; end;
   delete from ski.mountain_webcams where label = 'Test cam 2';
-  assert (select count(*) from ski.mountain_webcams) = 4, 'admin deletes';
+  assert (select count(*) from ski.mountain_webcams) = current_setting('test.cams')::int, 'admin deletes';
 end $$;
 
 -- No ski membership: nothing visible.
@@ -78,8 +80,8 @@ end $$;
 reset role;
 
 -- Webcams go away with their mountain.
-delete from ski.mountains where slug = 'belleayre';
+delete from ski.mountains where slug = 'whiteface';
 do $$ begin
-  assert (select count(*) from ski.mountain_webcams) = 3, 'cascade on mountain delete';
+  assert (select count(*) from ski.mountain_webcams) = current_setting('test.cams')::int - 3, 'cascade on mountain delete';
 end $$;
 select 'SKI WEBCAMS TESTS PASSED';

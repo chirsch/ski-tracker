@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   daily,
   DETAIL_NOW,
@@ -10,13 +10,19 @@ import type { MountainDetailRows } from "@/lib/mountain/data";
 import type { RangeKey } from "@/lib/mountain/history";
 import { MountainDetail } from "./mountain-detail";
 
+vi.mock("@/app/trail-follows/actions", () => ({
+  setTrailFollow: async () => ({ status: "idle" }),
+}));
+
 function render(
   rows: MountainDetailRows = DETAIL_ROWS,
   range: RangeKey = "7d",
   compare = false,
+  trailFollows?: { trail_key: string; trail_name: string }[] | null,
 ) {
   const html = renderToStaticMarkup(
     <MountainDetail
+      trailFollows={trailFollows}
       rows={rows}
       now={DETAIL_NOW}
       today={DETAIL_TODAY}
@@ -204,5 +210,33 @@ describe("MountainDetail", () => {
     expect(trails).toContain("Last season");
     // Toggling off keeps the range.
     expect(on.html).toContain('href="/m/whiteface?range=7d"');
+  });
+
+  describe("trail follows", () => {
+    it("shows plain names when follows can't be read", () => {
+      const { html } = render(DETAIL_ROWS, "7d", false, null);
+      expect(html).not.toContain(`name="trail_name"`);
+      expect(html).not.toContain("Trails you follow");
+    });
+
+    it("makes each trail a follow toggle and invites a first follow", () => {
+      const { html, text } = render(DETAIL_ROWS, "7d", false, []);
+      expect(html).toContain('value="Skyward"');
+      expect(count(html, 'aria-pressed="true"')).toBe(0);
+      expect(text).toContain("Click a trail to follow it.");
+      expect(html).toContain('href="/alerts"');
+    });
+
+    it("lists followed trails with their status, including ones not reported", () => {
+      const { html, text } = render(DETAIL_ROWS, "7d", false, [
+        { trail_key: "skyward", trail_name: "Skyward" },
+        { trail_key: "gone run", trail_name: "Gone Run" },
+      ]);
+      expect(text).toContain("Trails you follow");
+      expect(text).toContain("Not in today's report");
+      // Skyward is pressed in the summary and in the table; Gone Run in the summary.
+      expect(count(html, 'aria-pressed="true"')).toBe(3);
+      expect(text).not.toContain("Click a trail to follow it.");
+    });
   });
 });

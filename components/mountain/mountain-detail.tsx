@@ -26,6 +26,7 @@ import {
 import type { CurrentWeather } from "@/lib/mountain/types";
 import { ForecastTable } from "./forecast-table";
 import { HistorySection } from "./history-section";
+import { followedTrails } from "@/lib/trail-follows/view";
 import { LiftTable, TrailTable } from "./terrain-tables";
 import { WebcamsSection } from "./webcams-section";
 
@@ -114,6 +115,7 @@ export function MountainDetail({
   range,
   compare,
   actions,
+  trailFollows,
 }: {
   rows: MountainDetailRows;
   now: Date;
@@ -122,6 +124,8 @@ export function MountainDetail({
   compare: boolean;
   /** Controls shown beside the name, such as the follow button. */
   actions?: ReactNode;
+  /** The viewer's followed trails here; omit to hide trail follow controls. */
+  trailFollows?: readonly { trail_key: string; trail_name: string }[] | null;
 }) {
   const { mountain: m, latest: l } = rows;
   const history = buildHistory(rows.daily, range, today);
@@ -245,7 +249,17 @@ export function MountainDetail({
       />
 
       <LiftTable lifts={rows.lifts} />
-      <TrailTable trails={trails} />
+      <TrailTable
+        trails={trails}
+        follow={
+          trailFollows
+            ? {
+                mountainId: m.id,
+                followed: followedTrails(trailFollows, trails),
+              }
+            : undefined
+        }
+      />
     </article>
   );
 }

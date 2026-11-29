@@ -1,6 +1,16 @@
+import Link from "next/link";
+import { trailKey } from "@ski/core";
 import { Difficulty } from "@/components/difficulty";
 import { groupTrails, sortByStatus } from "@/lib/mountain/assemble";
 import type { LiftRow, TrailRow } from "@/lib/mountain/types";
+import type { FollowedTrail } from "@/lib/trail-follows/view";
+import { TrailFollowButton } from "./trail-follow-button";
+
+/** Lets the viewer follow trails; absent when follows can't be read. */
+export interface TrailFollowProps {
+  mountainId: number;
+  followed: readonly FollowedTrail[];
+}
 
 const muted = "text-black/60 dark:text-white/60";
 const th = "py-1.5 pr-4 font-medium";
@@ -106,7 +116,15 @@ function Check({ on, label }: { on: boolean; label: string }) {
   );
 }
 
-function TrailRows({ trails }: { trails: readonly TrailRow[] }) {
+function TrailRows({
+  trails,
+  follow,
+  keys,
+}: {
+  trails: readonly TrailRow[];
+  follow?: TrailFollowProps;
+  keys: ReadonlySet<string>;
+}) {
   return (
     <div className="relative overflow-x-auto">
       <table className="w-full text-left text-sm">
@@ -125,7 +143,17 @@ function TrailRows({ trails }: { trails: readonly TrailRow[] }) {
               key={t.id}
               className="border-b border-black/5 dark:border-white/5"
             >
-              <td className={`${td} font-medium`}>{t.name}</td>
+              <td className={`${td} font-medium`}>
+                {follow ? (
+                  <TrailFollowButton
+                    mountainId={follow.mountainId}
+                    name={t.name}
+                    following={keys.has(trailKey(t.name))}
+                  />
+                ) : (
+                  t.name
+                )}
+              </td>
               <td className={td}>
                 <Difficulty value={t.difficulty} />
               </td>
@@ -146,8 +174,58 @@ function TrailRows({ trails }: { trails: readonly TrailRow[] }) {
   );
 }
 
-export function TrailTable({ trails }: { trails: readonly TrailRow[] }) {
+function FollowedSummary({ follow }: { follow: TrailFollowProps }) {
+  if (follow.followed.length === 0) {
+    return (
+      <p className={`text-sm ${muted}`}>
+        Click a trail to follow it. You&apos;ll get an alert when it opens,
+        closes or goes on hold (set where alerts go on the{" "}
+        <Link href="/alerts" className="underline underline-offset-2">
+          Alerts
+        </Link>{" "}
+        page).
+      </p>
+    );
+  }
+  return (
+    <div className="rounded-lg border border-black/10 px-3 py-2 text-sm dark:border-white/10">
+      <h3 className="font-medium">Trails you follow</h3>
+      <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+        {follow.followed.map((f) => (
+          <li key={f.key} className="flex items-center gap-2">
+            <TrailFollowButton
+              mountainId={follow.mountainId}
+              name={f.name}
+              following
+            />
+            {f.status ? (
+              <StatusBadge status={f.status} />
+            ) : (
+              <span className={muted}>Not in today&apos;s report</span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className={`mt-1 ${muted}`}>
+        Alerts go to the channels on your{" "}
+        <Link href="/alerts" className="underline underline-offset-2">
+          Alerts
+        </Link>{" "}
+        page.
+      </p>
+    </div>
+  );
+}
+
+export function TrailTable({
+  trails,
+  follow,
+}: {
+  trails: readonly TrailRow[];
+  follow?: TrailFollowProps;
+}) {
   const areas = groupTrails(trails);
+  const keys = new Set(follow?.followed.map((f) => f.key));
   return (
     <section aria-labelledby="trails" className="space-y-2">
       <h2
@@ -156,10 +234,11 @@ export function TrailTable({ trails }: { trails: readonly TrailRow[] }) {
       >
         Trails {trails.length > 0 && <Count rows={trails} />}
       </h2>
+      {follow && <FollowedSummary follow={follow} />}
       {trails.length === 0 ? (
         <p className={`text-sm ${muted}`}>No trail report yet.</p>
       ) : areas.length === 1 ? (
-        <TrailRows trails={areas[0]!.trails} />
+        <TrailRows trails={areas[0]!.trails} follow={follow} keys={keys} />
       ) : (
         <div className="space-y-2">
           {areas.map((a) => (
@@ -175,7 +254,7 @@ export function TrailTable({ trails }: { trails: readonly TrailRow[] }) {
                 </span>
               </summary>
               <div className="mt-2">
-                <TrailRows trails={a.trails} />
+                <TrailRows trails={a.trails} follow={follow} keys={keys} />
               </div>
             </details>
           ))}
