@@ -3,9 +3,11 @@
 // To support a new platform, add a parser here.
 import type { ConditionsAdapter } from "../types.ts";
 import { parseOrdaConditions } from "./orda.ts";
+import { parseVailConditions } from "./vail.ts";
 
 export const adapters = {
   orda: parseOrdaConditions,
+  vail: parseVailConditions,
 } satisfies Record<string, ConditionsAdapter>;
 
 export type AdapterName = keyof typeof adapters;
@@ -20,4 +22,4 @@ export function getAdapter(name: string): ConditionsAdapter {
   return adapters[name];
 }
 
-export { parseOrdaConditions };
+export { parseOrdaConditions, parseVailConditions };
