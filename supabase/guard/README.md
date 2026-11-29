@@ -35,3 +35,6 @@ ingest cron needs; Mixtionary's cron job was unchanged.
 
 Follows dry run (2026-11-29, `20261129060000_ski_follows.sql`): 454 objects
 before and after; changes outside ski: (none).
+
+Ski days dry run (2026-11-29, `20261129070000_ski_days.sql`): 454 objects
+before and after; changes outside ski: (none).
