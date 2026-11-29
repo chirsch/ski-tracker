@@ -1,0 +1,144 @@
+import { addDays, localDate } from "./format";
+import type {
+  CheapestTicket,
+  DashboardMountain,
+  ForecastDay,
+  ForecastRow,
+  LatestConditionsRow,
+  TicketRow,
+  WeatherRow,
+} from "./types";
+
+export const FORECAST_DAYS = 3;
+export const TICKET_PRODUCT = "adult_1day";
+
+export interface DashboardRows {
+  conditions: LatestConditionsRow[];
+  /** Base-elevation observations, any order. */
+  weather: WeatherRow[];
+  /** Base-elevation forecasts, possibly from several fetches. */
+  forecasts: ForecastRow[];
+  /** Adult 1-day prices, any order. */
+  tickets: TicketRow[];
+}
+
+function groupBy<T>(
+  rows: readonly T[],
+  key: (r: T) => number,
+): Map<number, T[]> {
+  const out = new Map<number, T[]>();
+  for (const r of rows) {
+    const k = key(r);
+    const list = out.get(k);
+    if (list) list.push(r);
+    else out.set(k, [r]);
+  }
+  return out;
+}
+
+/** Newest observation that isn't in the future. */
+function latestWeather(
+  rows: readonly WeatherRow[] | undefined,
+  now: Date,
+): WeatherRow | null {
+  let best: WeatherRow | null = null;
+  for (const r of rows ?? []) {
+    const t = Date.parse(r.observed_at);
+    if (t > now.getTime()) continue;
+    if (!best || t > Date.parse(best.observed_at)) best = r;
+  }
+  return best;
+}
+
+/** The next `FORECAST_DAYS` days, starting today, from the newest fetch only. */
+function forecastDays(
+  rows: readonly ForecastRow[] | undefined,
+  today: string,
+): ForecastDay[] {
+  if (!rows?.length) return [];
+  const newest = rows.reduce(
+    (max, r) =>
+      Date.parse(r.fetched_at) > Date.parse(max) ? r.fetched_at : max,
+    rows[0]!.fetched_at,
+  );
+  const last = addDays(today, FORECAST_DAYS - 1);
+  return rows
+    .filter(
+      (r) =>
+        Date.parse(r.fetched_at) === Date.parse(newest) &&
+        r.forecast_date >= today &&
+        r.forecast_date <= last,
+    )
+    .sort((a, b) => a.forecast_date.localeCompare(b.forecast_date))
+    .map((r) => ({
+      date: r.forecast_date,
+      hiF: r.hi_f,
+      loF: r.lo_f,
+      snowfallIn: r.snowfall_in,
+      weatherCode: r.weather_code,
+    }));
+}
+
+/** Cheapest upcoming adult 1-day price; the earliest date wins a tie. */
+function cheapestTicket(
+  rows: readonly TicketRow[] | undefined,
+  today: string,
+): CheapestTicket | null {
+  let best: CheapestTicket | null = null;
+  for (const r of rows ?? []) {
+    if (
+      r.price_usd == null ||
+      r.product !== TICKET_PRODUCT ||
+      r.ski_date < today
+    ) {
+      continue;
+    }
+    if (
+      !best ||
+      r.price_usd < best.priceUsd ||
+      (r.price_usd === best.priceUsd && r.ski_date < best.skiDate)
+    ) {
+      best = { priceUsd: r.price_usd, skiDate: r.ski_date };
+    }
+  }
+  return best;
+}
+
+/** Joins the raw rows into one card model per mountain. */
+export function assembleDashboard(
+  rows: DashboardRows,
+  now: Date,
+): DashboardMountain[] {
+  const weather = groupBy(rows.weather, (r) => r.mountain_id);
+  const forecasts = groupBy(rows.forecasts, (r) => r.mountain_id);
+  const tickets = groupBy(rows.tickets, (r) => r.mountain_id);
+
+  return rows.conditions.map((c) => {
+    const today = localDate(now, c.timezone);
+    const w = latestWeather(weather.get(c.mountain_id), now);
+    return {
+      id: c.mountain_id,
+      slug: c.slug,
+      name: c.name,
+      region: c.region,
+      state: c.state,
+      timezone: c.timezone,
+      hasReport: c.snapshot_id != null,
+      reportUpdatedAt: c.report_updated_at,
+      checkedAt: c.observed_at,
+      nextReportExpectedAt: c.next_report_expected_at,
+      liftsOpen: c.lifts_open,
+      liftsTotal: c.lifts_total,
+      trailsOpen: c.trails_open,
+      trailsTotal: c.trails_total,
+      baseDepthMinIn: c.base_depth_min_in,
+      baseDepthMaxIn: c.base_depth_max_in,
+      newSnow24hIn: c.new_snow_24h_in,
+      surfacePrimary: c.surface_primary,
+      currentTempF: w?.temp_f ?? c.base_temp_f,
+      weatherCode: w?.weather_code ?? null,
+      forecast: forecastDays(forecasts.get(c.mountain_id), today),
+      cheapestTicket: cheapestTicket(tickets.get(c.mountain_id), today),
+    };
+  });
+}

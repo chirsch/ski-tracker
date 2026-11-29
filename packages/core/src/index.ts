@@ -20,3 +20,8 @@ export {
   type OpenMeteoError,
   type WeatherObservationRow,
 } from "./weather/openMeteo.ts";
+export {
+  describeWeatherCode,
+  type WeatherDescription,
+  type WeatherIcon,
+} from "./weather/wmo.ts";
