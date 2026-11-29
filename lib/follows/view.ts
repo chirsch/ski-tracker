@@ -1,0 +1,44 @@
+import { DEFAULT_SORT, type SortKey } from "@/lib/dashboard/sort";
+
+/** What the dashboard lists: the mountains you follow, or every tracked one. */
+export const VIEWS = ["following", "all"] as const;
+export type View = (typeof VIEWS)[number];
+
+export const VIEW_LABELS: Record<View, string> = {
+  following: "Following",
+  all: "All mountains",
+};
+
+/** Reads `?show=`; anything unknown means "use the default". */
+export function parseView(value: string | string[] | undefined): View | null {
+  const v = Array.isArray(value) ? value[0] : value;
+  return (VIEWS as readonly string[]).includes(v ?? "") ? (v as View) : null;
+}
+
+/** Followers land on their mountains; someone following none sees them all. */
+export function defaultView(followingCount: number): View {
+  return followingCount > 0 ? "following" : "all";
+}
+
+/** Dashboard link that keeps the URL short: default values are left out. */
+export function dashboardHref(
+  sort: SortKey,
+  view: View,
+  fallbackView: View,
+): string {
+  const params = new URLSearchParams();
+  if (view !== fallbackView) params.set("show", view);
+  if (sort !== DEFAULT_SORT) params.set("sort", sort);
+  const q = params.toString();
+  return q ? `/?${q}` : "/";
+}
+
+/** Parses the follow form's mountain id; null unless it is a positive integer. */
+export function parseMountainId(
+  value: FormDataEntryValue | null,
+): number | null {
+  if (typeof value !== "string" || !/^[1-9][0-9]{0,15}$/.test(value))
+    return null;
+  const n = Number(value);
+  return Number.isSafeInteger(n) ? n : null;
+}

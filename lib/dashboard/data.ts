@@ -1,4 +1,5 @@
 import "server-only";
+import { loadFollowedIds } from "@/lib/follows/data";
 import { createClient } from "@/lib/supabase/server";
 import { assembleDashboard, FORECAST_DAYS, TICKET_PRODUCT } from "./assemble";
 import { addDays, localDate } from "./format";
@@ -21,7 +22,13 @@ const TICKET_WINDOW_MS = 3 * 24 * HOUR;
 export const TICKET_LOOKAHEAD_DAYS = 14;
 
 export type DashboardResult =
-  | { ok: true; mountains: DashboardMountain[]; now: Date }
+  | {
+      ok: true;
+      mountains: DashboardMountain[];
+      now: Date;
+      /** The user's followed mountain ids; null if follows couldn't be read. */
+      followedIds: Set<number> | null;
+    }
   | { ok: false; message: string };
 
 /**
@@ -34,16 +41,16 @@ export async function loadDashboard(): Promise<DashboardResult> {
   const ski = supabase.schema("ski");
   const now = new Date();
 
-  const conditions = await ski
-    .from("latest_conditions")
-    .select("*")
-    .order("name");
+  const [conditions, followedIds] = await Promise.all([
+    ski.from("latest_conditions").select("*").order("name"),
+    loadFollowedIds(),
+  ]);
   if (conditions.error) {
     console.error("latest_conditions failed:", conditions.error.message);
     return { ok: false, message: "Couldn't load mountain conditions." };
   }
   const rows = conditions.data as LatestConditionsRow[];
-  if (rows.length === 0) return { ok: true, mountains: [], now };
+  if (rows.length === 0) return { ok: true, mountains: [], now, followedIds };
 
   const ids = rows.map((r) => r.mountain_id);
   // Day bounds in UTC, widened by a day either side; assembleDashboard trims
@@ -110,6 +117,7 @@ export async function loadDashboard(): Promise<DashboardResult> {
   return {
     ok: true,
     now,
+    followedIds,
     mountains: assembleDashboard(
       {
         conditions: rows,

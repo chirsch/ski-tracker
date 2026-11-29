@@ -1,13 +1,15 @@
 import Link from "next/link";
-import {
-  DEFAULT_SORT,
-  SORT_KEYS,
-  SORT_LABELS,
-  type SortKey,
-} from "@/lib/dashboard/sort";
+import { SORT_KEYS, SORT_LABELS, type SortKey } from "@/lib/dashboard/sort";
 
 /** Sort choices as plain links, so they work without client JavaScript. */
-export function SortLinks({ current }: { current: SortKey }) {
+export function SortLinks({
+  current,
+  hrefFor,
+}: {
+  current: SortKey;
+  /** Builds the link for a sort, keeping the rest of the dashboard's state. */
+  hrefFor: (sort: SortKey) => string;
+}) {
   return (
     <nav
       aria-label="Sort mountains"
@@ -19,7 +21,7 @@ export function SortLinks({ current }: { current: SortKey }) {
         return (
           <Link
             key={key}
-            href={key === DEFAULT_SORT ? "/" : `/?sort=${key}`}
+            href={hrefFor(key)}
             aria-current={active ? "page" : undefined}
             scroll={false}
             className={

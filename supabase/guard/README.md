@@ -32,3 +32,6 @@ neither existed on live.
 T5 dry run (2026-11-29, `20261129030000_ski_ingest.sql`): 452 objects. The
 only changes were `extension pg_net added` and `schema net added`, which the
 ingest cron needs; Mixtionary's cron job was unchanged.
+
+Follows dry run (2026-11-29, `20261129060000_ski_follows.sql`): 454 objects
+before and after; changes outside ski: (none).

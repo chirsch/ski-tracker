@@ -12,6 +12,7 @@ import {
   shortDate,
 } from "@/lib/dashboard/format";
 import type { DashboardMountain } from "@/lib/dashboard/types";
+import { FollowButton } from "@/components/follow-button";
 import { WeatherIcon } from "./weather-icon";
 
 const muted = "text-black/60 dark:text-white/60";
@@ -85,8 +86,20 @@ function Forecast({ m, now }: { m: DashboardMountain; now: Date }) {
   );
 }
 
-/** One mountain on the dashboard. Every field may be missing, for example before the season starts. */
-export function MountainCard({ m, now }: { m: DashboardMountain; now: Date }) {
+/**
+ * One mountain on the dashboard. Every field may be missing, for example
+ * before the season starts. `following` is null when follows are unavailable,
+ * which hides the follow button.
+ */
+export function MountainCard({
+  m,
+  now,
+  following = null,
+}: {
+  m: DashboardMountain;
+  now: Date;
+  following?: boolean | null;
+}) {
   return (
     <article className="flex w-full flex-col gap-4 rounded-xl border border-black/10 p-4 dark:border-white/15">
       <header className="flex items-start justify-between gap-3">
@@ -100,12 +113,21 @@ export function MountainCard({ m, now }: { m: DashboardMountain; now: Date }) {
             {m.region}, {m.state}
           </p>
         </div>
-        {(m.currentTempF != null || m.weatherCode != null) && (
-          <div className="flex shrink-0 items-center gap-1.5 text-xl tabular-nums">
-            <WeatherIcon code={m.weatherCode} />
-            <span>{formatTemp(m.currentTempF)}</span>
-          </div>
-        )}
+        <div className="flex shrink-0 items-start gap-3">
+          {(m.currentTempF != null || m.weatherCode != null) && (
+            <div className="flex items-center gap-1.5 text-xl tabular-nums">
+              <WeatherIcon code={m.weatherCode} />
+              <span>{formatTemp(m.currentTempF)}</span>
+            </div>
+          )}
+          {following !== null && (
+            <FollowButton
+              mountainId={m.id}
+              name={m.name}
+              following={following}
+            />
+          )}
+        </div>
       </header>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
