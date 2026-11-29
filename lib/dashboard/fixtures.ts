@@ -76,6 +76,12 @@ export const FIXTURE_ROWS: DashboardRows = {
     }),
     conditions({ mountain_id: 3, slug: "gore", name: "Gore" }),
   ],
+  // Last snapshots before midnight: Belleayre's latest is still yesterday's
+  // (unchanged today); Whiteface opened a lift and a trail this morning.
+  baselines: [
+    { id: 10, mountain_id: 1, lifts_open: 0, trails_open: 0 },
+    { id: 7, mountain_id: 2, lifts_open: 0, trails_open: 1 },
+  ],
   weather: [
     {
       mountain_id: 2,
