@@ -1,19 +1,21 @@
-# T1: Supabase project and shared access schema
-**Wave 1 · Depends on: nothing · Needs Chris to approve creating the project**
+# T1: Shared access schema in the `mixtionary` project
+**Wave 1 · Depends on: nothing · Needs Chris to approve applying it to the live project**
 
-## Scope
-- Create a Supabase project named `shared-apps` (or a name Chris picks), on the Free plan in region `us-east-1`. **Don't create it until Chris has approved.**
-- Write a migration for the shared access model described in PLAN.md → "Shared access model":
-  - `public.apps`, `public.app_members`, `public.app_invites`
-  - `public.has_app_access(p_app, p_min_role)`, security definer, `set search_path = ''`
-  - An invite-claim trigger on `auth.users` and a `public.claim_invites()` RPC
-  - RLS policies on all three tables
-  - Seed `apps` with `('ski','Ski Tracker')`
-- Auth settings: email magic link on. Site URL and redirect URLs are set for localhost and the Vercel domains (update them after T11).
-- Make Chris (by his auth user, once he has signed in) the `owner` of `ski`. This can be done through an invite row created ahead of time.
-- Document in `docs/supabase.md` how a **future app** joins this project: add an `apps` row, create its own schema, and use `has_app_access('<app>')` in its policies.
+The free plan was at its 2-project limit, so Chris chose to turn his existing **`mixtionary`** project (ref `advdcrhlosnajchgeoce`) into the shared project. Mixtionary keeps the `public` schema, and every other app gets its own schema.
 
-## Acceptance
-- [ ] The migration applies cleanly on a fresh project
-- [ ] SQL tests (pgTAP or plain SQL scripts in `supabase/tests/`) prove that a user with no membership can read nothing, a member can read, and only an admin can manage members
-- [ ] Supabase security advisors show no errors
+## Done in PR (this task)
+- `supabase/migrations/20261129000000_shared_app_access.sql`:
+  - `apps`, `app_members`, `app_invites`, `has_app_access()`, `claim_invites()` and RLS
+  - Seeds `mixtionary` and `ski`, and backfills the existing users as Mixtionary members
+  - Makes `handle_new_user()` app-aware: only untagged or Mixtionary signups get a public profile
+  - Makes `delete_account()` app-aware: a shared login is kept, and only Mixtionary's data is removed
+- `supabase/tests/`: a stub of the Supabase auth schema plus SQL tests. Run them with `supabase/tests/run_local.sh` against any local Postgres.
+- `docs/mixtionary-impact.md`: a handoff for a Mixtionary agent to check its app code
+
+## Remaining
+- [ ] Mixtionary review comes back clean, or its changes are made
+- [ ] Chris approves applying to the live project. Do a dry run in `begin … rollback` first, then apply with `apply_migration`.
+- [ ] Make Chris `owner` of `ski`. Insert the row directly using his user id. **Don't commit his email to this public repo.**
+- [ ] Auth: add the Ski Tracker redirect URLs (localhost and Vercel), and make the email templates neutral if Chris agrees
+- [ ] Data API: expose the `ski` schema (done in T2)
+- [ ] Supabase security advisors show no new errors

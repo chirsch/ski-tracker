@@ -1,0 +1,26 @@
+-- Minimal stand-in for Supabase's auth schema and roles, plus the Mixtionary
+-- tables that delete_account() touches. Used only by the local test runner.
+create schema if not exists extensions;
+create schema if not exists auth;
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname='anon') then create role anon nologin; end if;
+  if not exists (select 1 from pg_roles where rolname='authenticated') then create role authenticated nologin; end if;
+end $$;
+grant usage on schema public, auth, extensions to anon, authenticated;
+create table auth.users (id uuid primary key default gen_random_uuid(), email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb default '{}');
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+grant select on auth.users to authenticated; -- only for test visibility checks
+
+create table public.profiles (id uuid primary key references auth.users(id) on delete cascade, display_name text);
+create table public.drinks (id serial primary key, created_by uuid references auth.users(id) on update cascade on delete set default, visibility text);
+create table public.search_logs (id serial primary key, user_id uuid);
+create table public.pantry_items (id serial primary key, user_id uuid references auth.users(id) on delete cascade);
+create table public.tool_lists (id serial primary key, created_by uuid references auth.users(id) on delete set null);
+create table public.drink_makes (id serial primary key, user_id uuid references public.profiles(id) on delete cascade);
+grant select, insert, update, delete on all tables in schema public to authenticated;
+
+create function public.handle_new_user() returns trigger language plpgsql security definer set search_path to 'public' as $$
+begin insert into public.profiles (id) values (new.id) on conflict (id) do nothing; return new; end $$;
+create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
+create function public.delete_account() returns void language plpgsql security definer set search_path to 'public' as $$ begin delete from auth.users where id = auth.uid(); end $$;
+revoke all on function public.delete_account() from public; grant execute on function public.delete_account() to authenticated;

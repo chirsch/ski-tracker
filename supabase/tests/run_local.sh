@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Runs the shared-access SQL tests against a throwaway local Postgres database.
+# Usage: PGHOST=... PGPORT=... PGUSER=postgres supabase/tests/run_local.sh
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+P="psql -v ON_ERROR_STOP=1 -q"
+$P -c 'drop database if exists shared_access_test' -c 'create database shared_access_test'
+$P -d shared_access_test -f supabase/tests/stub_supabase.sql
+$P -d shared_access_test -c "insert into auth.users (id,email,email_confirmed_at) values ('00000000-0000-0000-0000-000000000001','owner@example.com',now())"
+$P -d shared_access_test -f supabase/migrations/20261129000000_shared_app_access.sql
+$P -d shared_access_test -tA -f supabase/tests/shared_app_access_test.sql
