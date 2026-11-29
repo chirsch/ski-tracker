@@ -19,6 +19,7 @@ import type {
   LiftRow,
   MountainRow,
   TrailRow,
+  WebcamRow,
 } from "./types";
 
 const HOUR = 60 * 60 * 1000;
@@ -35,6 +36,8 @@ export interface MountainDetailRows {
   daily: DailyRow[];
   /** Trails open per difficulty per day; empty if the view isn't there yet. */
   difficultyDaily: DifficultyDailyRow[];
+  /** In display order; empty if there are none or the table isn't there yet. */
+  webcams: WebcamRow[];
   /** The "What changed" baseline; absent if it wasn't loaded. */
   changes?: ChangesRows;
 }
@@ -147,7 +150,7 @@ export async function loadMountainDetail(
   const mountain = m.data as MountainRow;
   const today = localDate(now, mountain.timezone);
 
-  const [latest, weather, forecasts, daily, difficultyDaily] =
+  const [latest, weather, forecasts, daily, difficultyDaily, webcams] =
     await Promise.all([
       ski
         .from("latest_conditions")
@@ -194,6 +197,12 @@ export async function loadMountainDetail(
           : addDays(today, -29),
         today,
       ),
+      ski
+        .from("mountain_webcams")
+        .select("id, label, page_url, image_url")
+        .eq("mountain_id", mountain.id)
+        .order("sort")
+        .order("id"),
     ]);
 
   const latestRow = latest.error
@@ -271,6 +280,7 @@ export async function loadMountainDetail(
       forecasts: rowsOf<DetailForecastRow>("forecasts", forecasts),
       daily: rowsOf<DailyRow>("daily_conditions", daily),
       difficultyDaily,
+      webcams: rowsOf<WebcamRow>("mountain_webcams", webcams),
       changes,
     },
   };

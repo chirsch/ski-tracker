@@ -33,6 +33,7 @@ import { ForecastTable } from "./forecast-table";
 import { HistorySection } from "./history-section";
 import { followedTrails } from "@/lib/trail-follows/view";
 import { LiftTable, TrailTable } from "./terrain-tables";
+import { WebcamsSection } from "./webcams-section";
 
 const muted = "text-black/60 dark:text-white/60";
 
@@ -250,6 +251,8 @@ export function MountainDetail({
           keep={keep}
         />
       )}
+
+      <WebcamsSection webcams={rows.webcams} name={m.name} />
 
       {breakdown && <TrailBreakdownTable b={breakdown} />}
 
