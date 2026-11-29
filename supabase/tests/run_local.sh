@@ -23,3 +23,4 @@ $P -d shared_access_test -tA -f supabase/tests/ski_schema_test.sql
 $P -d shared_access_test -tA -f supabase/tests/ski_ingest_test.sql
 $P -d shared_access_test -tA -f supabase/tests/ski_admin_test.sql
 $P -d shared_access_test -tA -f supabase/tests/ski_follows_test.sql
+$P -d shared_access_test -tA -f supabase/tests/ski_alerts_test.sql

@@ -1,0 +1,265 @@
+import { describe, expect, it } from "vitest";
+import { buildBatches, dateSpan, headline, type ClaimedDelivery } from "./messages.ts";
+import {
+  handleTelegramUpdate,
+  resendSender,
+  sameSecret,
+  sendDue,
+  sendTest,
+  telegramSender,
+  webhookSecret,
+  type Senders,
+  type Store,
+} from "./notify.ts";
+
+const SITE = "https://ski.example.com";
+
+function row(over: Partial<ClaimedDelivery> = {}): ClaimedDelivery {
+  return {
+    id: 1,
+    user_id: "u1",
+    channel_kind: "email",
+    target: "chris@example.com",
+    unsubscribe_token: "11111111-2222-3333-4444-555555555555",
+    reason: "new",
+    total_in: 9,
+    event_kind: "storm",
+    start_date: "2026-12-02",
+    end_date: "2026-12-03",
+    details: [
+      { date: "2026-12-02", in: 4 },
+      { date: "2026-12-03", in: 5 },
+    ],
+    mountain_slug: "whiteface",
+    mountain_name: "Whiteface",
+    ...over,
+  };
+}
+
+function fakeStore(rows: ClaimedDelivery[] = []) {
+  const log: string[] = [];
+  const store: Store = {
+    claim: async () => rows,
+    finish: async (ids, ok, error) => void log.push(`finish ${ids.join(",")} ${ok}${error ? ` ${error}` : ""}`),
+    skip: async (ids, reason) => void log.push(`skip ${ids.join(",")} ${reason}`),
+    linkTelegram: async (token) => (token === "good" ? "linked" : token === "old" ? "expired" : "unknown"),
+    disableTelegram: async (chatId) => (chatId === "42" ? 1 : 0),
+    unsubscribe: async () => "email",
+    channelsFor: async () => [
+      { kind: "email", target: null, unsubscribe_token: "t1" },
+      { kind: "telegram", target: "42", unsubscribe_token: "t2" },
+    ],
+  };
+  return { store, log };
+}
+
+describe("messages", () => {
+  it("formats date spans without time-zone drift", () => {
+    expect(dateSpan("2026-12-02", "2026-12-02")).toBe("Wed Dec 2");
+    expect(dateSpan("2026-12-31", "2027-01-01")).toBe("Thu Dec 31 to Fri Jan 1");
+  });
+
+  it("writes storm, upgrade and powder headlines", () => {
+    expect(headline(row())).toBe("Whiteface: 9 in forecast Wed Dec 2 to Thu Dec 3");
+    expect(headline(row({ reason: "upgrade", total_in: 13.25 }))).toBe(
+      "Whiteface: storm now 13.3 in forecast Wed Dec 2 to Thu Dec 3",
+    );
+    expect(
+      headline(row({ event_kind: "powder", total_in: 6, details: { lifts_open: 5, lifts_total: 11 } })),
+    ).toBe("Whiteface: 6 in of new snow in the past 24 hours");
+  });
+
+  it("groups one recipient's alerts into one email with links", () => {
+    const batches = buildBatches(
+      [
+        row({ id: 1 }),
+        row({ id: 2, mountain_slug: "gore", mountain_name: "Gore", total_in: 7 }),
+        row({ id: 3, event_kind: "powder", details: { lifts_open: 5, lifts_total: 11 }, total_in: 6 }),
+      ],
+      `${SITE}/`,
+    );
+    expect(batches).toHaveLength(1);
+    const [b] = batches;
+    expect([...b.ids].sort()).toEqual([1, 2, 3]);
+    if (b.message?.kind !== "email") throw new Error("expected email");
+    expect(b.message.to).toBe("chris@example.com");
+    expect(b.message.subject).toBe("Snow alerts: Gore, Whiteface");
+    // Storms first (by mountain), then powder.
+    expect(b.message.text.indexOf("Gore: 7 in")).toBeLessThan(b.message.text.indexOf("Whiteface: 9 in"));
+    expect(b.message.text.indexOf("Whiteface: 9 in")).toBeLessThan(b.message.text.indexOf("new snow"));
+    expect(b.message.text).toContain("Wed 4 in, Thu 5 in at the summit");
+    expect(b.message.text).toContain("5 of 11 lifts open");
+    expect(b.message.text).toContain(`${SITE}/m/whiteface`);
+    expect(b.message.unsubscribeUrl).toBe(`${SITE}/unsubscribe?token=11111111-2222-3333-4444-555555555555`);
+    expect(b.message.html).toContain(`href="${SITE}/m/gore"`);
+  });
+
+  it("keeps channels and users apart, and shows only the newest total of a storm", () => {
+    const batches = buildBatches(
+      [
+        row({ id: 1 }),
+        row({ id: 2, reason: "upgrade", total_in: 13 }),
+        row({ id: 3, channel_kind: "telegram", target: "42" }),
+        row({ id: 4, user_id: "u2", target: "friend@example.com" }),
+      ],
+      SITE,
+    );
+    expect(batches.map((b) => b.ids)).toEqual([[1, 2], [3], [4]]);
+    const email = batches[0].message;
+    if (email?.kind !== "email") throw new Error("expected email");
+    expect(email.subject).toBe("Snow alert: Whiteface, 13 in Wed Dec 2 to Thu Dec 3");
+    expect(email.text).not.toContain("9 in forecast");
+    const tg = batches[1].message;
+    if (tg?.kind !== "telegram") throw new Error("expected telegram");
+    expect(tg.chatId).toBe("42");
+    expect(tg.text).toContain("/stop");
+  });
+
+  it("escapes HTML in names", () => {
+    const [b] = buildBatches([row({ mountain_name: "<b>X&Y</b>" })], SITE);
+    if (b.message?.kind !== "email") throw new Error("expected email");
+    expect(b.message.html).toContain("&lt;b&gt;X&amp;Y&lt;/b&gt;");
+    expect(b.message.html).not.toContain("<b>X");
+  });
+
+  it("sends other alert types from the text in details", () => {
+    const [b] = buildBatches(
+      [
+        row({
+          event_kind: "trail",
+          details: { headline: "Gore: Rumor is now open", lines: ["Groomed."], path: "/m/gore#trails" },
+        }),
+      ],
+      SITE,
+    );
+    if (b.message?.kind !== "email") throw new Error("expected email");
+    expect(b.message.subject).toBe("Gore: Rumor is now open");
+    expect(b.message.text).toContain("Groomed.");
+    expect(b.message.text).toContain(`${SITE}/m/gore#trails`);
+  });
+
+  it("gives a group with no address no message", () => {
+    expect(buildBatches([row({ target: null })], SITE)[0].message).toBeNull();
+  });
+});
+
+describe("sendDue", () => {
+  it("sends each batch and records the outcome", async () => {
+    const { store, log } = fakeStore([
+      row({ id: 1 }),
+      row({ id: 2, channel_kind: "telegram", target: "42" }),
+      row({ id: 3, user_id: "u2", target: "bad@example.com" }),
+      row({ id: 4, user_id: "u3", target: null }),
+    ]);
+    const sent: string[] = [];
+    const senders: Senders = {
+      email: async (m) => {
+        if (m.to.startsWith("bad")) throw new Error("Resend 422: invalid");
+        sent.push(`email ${m.to}`);
+      },
+      telegram: async (m) => void sent.push(`telegram ${m.chatId}`),
+    };
+    const out = await sendDue(store, senders, SITE);
+    expect(out).toEqual({ claimed: 4, sent: 2, failed: 1, skipped: 1 });
+    expect(sent).toEqual(["email chris@example.com", "telegram 42"]);
+    expect(log).toEqual([
+      "finish 1 true",
+      "finish 2 true",
+      "finish 3 false Resend 422: invalid",
+      "skip 4 no address for this channel",
+    ]);
+  });
+
+  it("skips a channel that isn't set up instead of retrying it", async () => {
+    const { store, log } = fakeStore([row({ id: 1, channel_kind: "telegram", target: "42" })]);
+    const out = await sendDue(store, { email: null, telegram: null }, SITE);
+    expect(out.skipped).toBe(1);
+    expect(log[0]).toMatch(/^skip 1 Telegram is not set up/);
+  });
+});
+
+describe("telegram bot", () => {
+  it("links a chat from /start <code>", async () => {
+    const { store } = fakeStore();
+    const r = await handleTelegramUpdate({ message: { chat: { id: 42 }, text: "/start good" } }, store, SITE);
+    expect(r).toEqual({ chatId: "42", text: expect.stringContaining("You're set") });
+    const old = await handleTelegramUpdate({ message: { chat: { id: 42 }, text: "/start old" } }, store, SITE);
+    expect(old?.text).toContain("expired");
+    const none = await handleTelegramUpdate({ message: { chat: { id: 42 }, text: "/start" } }, store, SITE);
+    expect(none?.text).toContain(`${SITE}/alerts`);
+  });
+
+  it("turns alerts off with /stop", async () => {
+    const { store } = fakeStore();
+    expect((await handleTelegramUpdate({ message: { chat: { id: 42 }, text: "/stop" } }, store, SITE))?.text).toContain(
+      "off",
+    );
+    expect((await handleTelegramUpdate({ message: { chat: { id: 7 }, text: "/STOP@SkiBot" } }, store, SITE))?.text).toContain(
+      "no alerts",
+    );
+  });
+
+  it("ignores updates without a chat or text", async () => {
+    const { store } = fakeStore();
+    expect(await handleTelegramUpdate({}, store, SITE)).toBeNull();
+    expect(await handleTelegramUpdate({ message: { chat: { id: 1 } } }, store, SITE)).toBeNull();
+  });
+
+  it("derives a stable webhook secret Telegram accepts", async () => {
+    const a = await webhookSecret("123:abc");
+    expect(a).toMatch(/^[0-9a-f]{48}$/);
+    expect(await webhookSecret("123:abc")).toBe(a);
+    expect(await webhookSecret("123:abd")).not.toBe(a);
+    expect(sameSecret(a, a)).toBe(true);
+    expect(sameSecret(a, a.slice(1))).toBe(false);
+  });
+});
+
+describe("sendTest", () => {
+  it("sends to each enabled channel, using the sign-in email", async () => {
+    const { store } = fakeStore();
+    const seen: string[] = [];
+    const results = await sendTest(
+      store,
+      {
+        email: async (m) => void seen.push(`${m.to} ${m.subject}`),
+        telegram: null,
+      },
+      SITE,
+      { id: "u1", email: "chris@example.com" },
+    );
+    expect(seen).toEqual(["chris@example.com Ski Tracker test alert"]);
+    expect(results).toEqual([
+      { channel: "email", ok: true },
+      { channel: "telegram", ok: false, error: expect.stringContaining("not set up") },
+    ]);
+  });
+});
+
+describe("senders", () => {
+  it("posts to Resend with an unsubscribe header", async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const fetchFn = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+    const [b] = buildBatches([row()], SITE);
+    if (b.message?.kind !== "email") throw new Error("expected email");
+    await resendSender(fetchFn, "re_key", "Ski Tracker <alerts@example.com>")(b.message);
+    expect(calls[0].url).toBe("https://api.resend.com/emails");
+    expect((calls[0].init.headers as Record<string, string>).authorization).toBe("Bearer re_key");
+    const body = JSON.parse(String(calls[0].init.body));
+    expect(body.to).toEqual(["chris@example.com"]);
+    expect(body.headers["List-Unsubscribe"]).toBe(`<${b.message.unsubscribeUrl}>`);
+  });
+
+  it("throws on a Resend or Telegram error", async () => {
+    const bad = (async () => new Response('{"ok":false,"description":"chat not found"}', { status: 400 })) as unknown as typeof fetch;
+    await expect(telegramSender(bad, "t")({ kind: "telegram", chatId: "1", text: "x" })).rejects.toThrow(
+      "chat not found",
+    );
+    const [b] = buildBatches([row()], SITE);
+    if (b.message?.kind !== "email") throw new Error("expected email");
+    await expect(resendSender(bad, "k", "f")(b.message)).rejects.toThrow("Resend 400");
+  });
+});
