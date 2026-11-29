@@ -6,7 +6,7 @@
 -- Covered: schemas; tables/views/columns, RLS flags, policies, grants,
 -- triggers, functions (+ execute grants), sequences in `public`; triggers on
 -- auth.users; storage policies and buckets; default privileges outside `ski`;
--- extensions; publications.
+-- extensions; publications; pg_cron jobs not named `ski-*`.
 select kind, name, md5(def) as hash from (
   select 'schema'::text as kind, n.nspname::text as name, coalesce(n.nspacl::text, '') as def
     from pg_namespace n
@@ -55,6 +55,17 @@ select kind, name, md5(def) as hash from (
   union all
   select 'extension', e.extname, e.extversion || '|' || e.extnamespace::regnamespace::text
     from pg_extension e
+  union all
+  -- pg_cron jobs that aren't Ski Tracker's (`ski-*`), e.g. Mixtionary's nightly
+  -- refresh. query_to_xml keeps this valid where pg_cron isn't installed.
+  select 'cron_job', x.name, x.def
+    from (select (xpath('/row/n/text()', r))[1]::text as name, (xpath('/row/d/text()', r))[1]::text as def
+            from unnest(xpath('/table/row',
+                   case when to_regclass('cron.job') is not null then
+                     query_to_xml($q$select coalesce(jobname, jobid::text) as n,
+                                            schedule || '|' || command || '|' || active::text || '|' || username as d
+                                       from cron.job where coalesce(jobname, '') not like 'ski-%'$q$, false, false, '')
+                   else '<table/>'::xml end)) r) x
   union all
   select 'publication', p.pubname,
          coalesce((select string_agg(pt.schemaname || '.' || pt.tablename, ',' order by 1, 2)

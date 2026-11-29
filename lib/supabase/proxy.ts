@@ -35,8 +35,11 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims?.sub);
 
-  async function checkAccess(): Promise<boolean> {
-    const { data: allowed, error } = await supabase.rpc("has_app_access", { p_app: APP_ID });
+  async function checkAccess(minRole = "member"): Promise<boolean> {
+    const { data: allowed, error } = await supabase.rpc("has_app_access", {
+      p_app: APP_ID,
+      p_min_role: minRole,
+    });
     if (error) {
       console.error("has_app_access failed:", error.message);
       return false;
@@ -58,6 +61,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
       }
       return checkAccess();
     },
+    isAdmin: () => checkAccess("admin"),
   });
 
   if (decision.action === "continue") return response;

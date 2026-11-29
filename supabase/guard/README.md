@@ -14,8 +14,8 @@ migration to live:
 
    The script fingerprints everything outside `ski` (public tables, columns,
    constraints, indexes, policies, grants, functions, triggers, the triggers on
-   `auth.users`, storage policies and buckets, default privileges, extensions
-   and publications), applies the migration, and fingerprints it again. It
+   `auth.users`, storage policies and buckets, default privileges, extensions,
+   publications and every pg_cron job not named `ski-*`), applies the migration, and fingerprints it again. It
    raises an error listing the differences, so nothing can commit.
 3. If the only changes listed are `schema ski added` and Ski Tracker's own buckets,
    apply the migration for real in the SQL editor. Anything else means the
@@ -28,3 +28,7 @@ versions, and they don't match either repo.
 First live run (2026-11-29, T2 migrations): 449 objects fingerprinted. The
 only changes were `bucket ski-raw added` and `schema ski added`, and afterwards
 neither existed on live.
+
+T5 dry run (2026-11-29, `20261129030000_ski_ingest.sql`): 452 objects. The
+only changes were `extension pg_net added` and `schema net added`, which the
+ingest cron needs; Mixtionary's cron job was unchanged.

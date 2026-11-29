@@ -27,3 +27,18 @@ begin insert into public.profiles (id) values (new.id) on conflict (id) do nothi
 create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
 create function public.delete_account() returns void language plpgsql security definer set search_path to 'public' as $$ begin delete from auth.users where id = auth.uid(); end $$;
 revoke all on function public.delete_account() from public; grant execute on function public.delete_account() to authenticated;
+
+-- pg_cron and Vault, which are already on in the live project.
+create schema if not exists cron;
+create table cron.job (jobid bigserial primary key, jobname text unique, schedule text not null, command text not null, active boolean default true, username text not null default current_user);
+create function cron.schedule(job_name text, schedule text, command text) returns bigint language sql as $$
+  insert into cron.job (jobname, schedule, command) values (job_name, schedule, command)
+  on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command
+  returning jobid
+$$;
+create schema if not exists vault;
+create table vault.decrypted_secrets (name text primary key, decrypted_secret text);
+create view vault.secrets as select name from vault.decrypted_secrets;
+create function vault.create_secret(new_secret text, new_name text) returns text language sql as $$
+  insert into vault.decrypted_secrets values (new_name, new_secret) returning new_name
+$$;

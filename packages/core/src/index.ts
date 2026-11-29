@@ -18,3 +18,10 @@ export {
   type WeatherDescription,
   type WeatherIcon,
 } from "./weather/wmo.ts";
+export {
+  getCurrentAndForecast,
+  type CurrentAndForecast,
+  type ForecastRow,
+  type OpenMeteoError,
+  type WeatherObservationRow,
+} from "./weather/openMeteo.ts";
