@@ -51,6 +51,32 @@ function chart(html: string, title: string): string {
 const count = (s: string, needle: string) => s.split(needle).length - 1;
 
 describe("MountainDetail", () => {
+  it("shows the freshness badge and open data problems", () => {
+    expect(render().text).not.toContain("Data checked");
+    const fresh = render({
+      ...DETAIL_ROWS,
+      health: {
+        mountain_id: DETAIL_ROWS.mountain.id,
+        last_success_at: "2026-11-29T15:00:00Z",
+        open_incidents: [],
+      },
+    });
+    expect(fresh.text).toContain("Data checked 30 minutes ago");
+    expect(fresh.text).not.toContain("out of date");
+    const broken = render({
+      ...DETAIL_ROWS,
+      health: {
+        mountain_id: DETAIL_ROWS.mountain.id,
+        last_success_at: "2026-11-28T15:00:00Z",
+        open_incidents: [
+          { kind: "blank_fields", opened_at: "2026-11-28T16:00:00Z" },
+        ],
+      },
+    });
+    expect(broken.text).toContain("Data may be out of date");
+    expect(broken.text).toContain("Report missing lifts or trails");
+  });
+
   it("shows a go-day score for each of the next seven days", () => {
     const { html, text } = render();
     const start = html.indexOf('id="go-day"');

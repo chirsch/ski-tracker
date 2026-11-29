@@ -1,6 +1,7 @@
 import { netOpenChange, trailBreakdown, type NetOpenChange } from "@ski/core";
 import { goDayCurrent, goDayDays } from "@/lib/go-day";
 import { addDays, localDate } from "./format";
+import { freshness, type MountainHealthRow } from "./freshness";
 import type {
   BaselineRow,
   CheapestTicket,
@@ -28,6 +29,8 @@ export interface DashboardRows {
   trails?: TrailStatusRow[];
   /** Each mountain's last snapshot from before today; optional. */
   baselines?: BaselineRow[];
+  /** ski.mountain_health rows; optional (the badge is left out without them). */
+  health?: MountainHealthRow[];
 }
 
 function groupBy<T>(
@@ -168,6 +171,7 @@ export function assembleDashboard(
   const baselines = new Map(
     (rows.baselines ?? []).map((b) => [b.mountain_id, b]),
   );
+  const health = new Map((rows.health ?? []).map((h) => [h.mountain_id, h]));
 
   return rows.conditions.map((c) => {
     const today = localDate(now, c.timezone);
@@ -202,6 +206,7 @@ export function assembleDashboard(
       cheapestTicket: cheapestTicket(tickets.get(c.mountain_id), today),
       goDay: todayScore(c, forecast, today),
       sinceYesterday: sinceYesterday(c, baselines.get(c.mountain_id)),
+      freshness: freshness(health.get(c.mountain_id), c.timezone, now),
     };
   });
 }

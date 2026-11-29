@@ -5,9 +5,11 @@ import { mutedClass } from "@/components/admin/ui";
 import {
   AlertRulesForm,
   EmailToggle,
+  HealthToggle,
   TelegramControls,
   TestButton,
 } from "@/components/alerts/alert-forms";
+import { atLeast, getSkiRole } from "@/lib/admin/access";
 import { settingsFromRow, type SettingsRow } from "@/lib/alerts/settings";
 import { getCurrentUser } from "@/lib/auth/user";
 import { createClient } from "@/lib/supabase/server";
@@ -22,8 +24,10 @@ type DeliveryRow = {
   reason: string;
   total_in: number;
   alert_events: {
-    kind: "storm" | "powder";
+    kind: string;
     start_date: string;
+    /** Other alert kinds (scraper health) carry their own text. */
+    details: { headline?: unknown } | unknown[] | null;
     mountains: { name: string; slug: string } | null;
   } | null;
 };
@@ -48,11 +52,11 @@ async function Alerts() {
   const user = await getCurrentUser();
   if (!user) return null;
   const ski = (await createClient()).schema("ski");
-  const [settings, channels, follows, deliveries] = await Promise.all([
+  const [settings, channels, follows, deliveries, role] = await Promise.all([
     ski
       .from("alert_settings")
       .select(
-        "storm_enabled, storm_min_in, powder_enabled, powder_min_in, quiet_hours",
+        "storm_enabled, storm_min_in, powder_enabled, powder_min_in, quiet_hours, health_enabled",
       )
       .maybeSingle(),
     ski.from("alert_channels").select("kind, enabled"),
@@ -60,10 +64,11 @@ async function Alerts() {
     ski
       .from("alert_deliveries")
       .select(
-        "id, created_at, status, reason, total_in, alert_events(kind, start_date, mountains(name, slug))",
+        "id, created_at, status, reason, total_in, alert_events(kind, start_date, details, mountains(name, slug))",
       )
       .order("created_at", { ascending: false })
       .limit(10),
+    getSkiRole(),
   ]);
   for (const [what, r] of [
     ["settings", settings],
@@ -87,6 +92,10 @@ async function Alerts() {
   const telegramOn = rows.some((c) => c.kind === "telegram" && c.enabled);
   const followCount = follows.count ?? 0;
   const recent = (deliveries.data ?? []) as unknown as DeliveryRow[];
+  const isAdmin = atLeast(role, "admin");
+  const healthOn =
+    (settings.data as { health_enabled?: boolean } | null)?.health_enabled ??
+    true;
 
   return (
     <div className="max-w-2xl space-y-10">
@@ -134,6 +143,17 @@ async function Alerts() {
         />
       </section>
 
+      {isAdmin && (
+        <section className="space-y-4" aria-labelledby="health-heading">
+          <h2 id="health-heading" className="text-xl font-semibold">
+            Admin: data problems
+          </h2>
+          <div className="rounded-md border border-black/10 p-4 dark:border-white/10">
+            <HealthToggle on={healthOn} />
+          </div>
+        </section>
+      )}
+
       <section className="space-y-3" aria-labelledby="recent-heading">
         <h2 id="recent-heading" className="text-xl font-semibold">
           Recent alerts
@@ -142,21 +162,37 @@ async function Alerts() {
           <p className={mutedClass}>None yet.</p>
         ) : (
           <ul className="space-y-1 text-sm">
-            {recent.map((d) => (
-              <li key={d.id}>
-                <span className={mutedClass}>
-                  {when.format(new Date(d.created_at))}
-                </span>{" "}
-                {d.alert_events?.mountains?.name ?? "A mountain"}:{" "}
-                {d.alert_events?.kind === "powder"
-                  ? "fresh snow"
-                  : d.reason === "upgrade"
-                    ? "storm grew to"
-                    : "storm"}{" "}
-                {Number(d.total_in)} in{" "}
-                <span className={mutedClass}>({d.status})</span>
-              </li>
-            ))}
+            {recent.map((d) => {
+              const details = d.alert_events?.details;
+              const custom =
+                details &&
+                !Array.isArray(details) &&
+                typeof details.headline === "string"
+                  ? details.headline
+                  : null;
+              return custom ? (
+                <li key={d.id}>
+                  <span className={mutedClass}>
+                    {when.format(new Date(d.created_at))}
+                  </span>{" "}
+                  {custom} <span className={mutedClass}>({d.status})</span>
+                </li>
+              ) : (
+                <li key={d.id}>
+                  <span className={mutedClass}>
+                    {when.format(new Date(d.created_at))}
+                  </span>{" "}
+                  {d.alert_events?.mountains?.name ?? "A mountain"}:{" "}
+                  {d.alert_events?.kind === "powder"
+                    ? "fresh snow"
+                    : d.reason === "upgrade"
+                      ? "storm grew to"
+                      : "storm"}{" "}
+                  {Number(d.total_in)} in{" "}
+                  <span className={mutedClass}>({d.status})</span>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

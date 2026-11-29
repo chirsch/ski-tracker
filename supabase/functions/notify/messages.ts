@@ -26,7 +26,8 @@ export type EmailMessage = {
   subject: string;
   text: string;
   html: string;
-  unsubscribeUrl: string;
+  /** Null for admin health alerts, which the unsubscribe link doesn't cover. */
+  unsubscribeUrl: string | null;
 };
 export type TelegramMessage = { kind: "telegram"; chatId: string; text: string };
 export type OutgoingMessage = EmailMessage | TelegramMessage;
@@ -75,7 +76,17 @@ function stormDays(details: unknown): StormDay[] {
  * touching the sender: their ski.alert_events row puts the text in `details`
  * as {"headline": "...", "lines": ["..."], "path": "/m/gore"}.
  */
-type CustomDetails = { headline: string; lines?: unknown; path?: unknown };
+type CustomDetails = {
+  headline: string;
+  lines?: unknown;
+  path?: unknown;
+  /** Email subject when every row in the message shares it. */
+  subject?: unknown;
+  /** Telegram line prefix instead of the snowflake. */
+  icon?: unknown;
+  /** "admin": a scraper-health alert, which the email unsubscribe link doesn't stop. */
+  audience?: unknown;
+};
 
 function custom(d: ClaimedDelivery): CustomDetails | null {
   const x = d.details as Record<string, unknown> | null;
@@ -128,7 +139,18 @@ function escapeHtml(s: string): string {
     .replaceAll('"', "&quot;");
 }
 
+/** True when every row is an admin-only health alert (20261129093500_ski_health_alerts.sql). */
+function adminOnly(rows: ClaimedDelivery[]): boolean {
+  return rows.length > 0 && rows.every((r) => custom(r)?.audience === "admin");
+}
+
 function subjectFor(rows: ClaimedDelivery[]): string {
+  const subjects = new Set(rows.map((r) => custom(r)?.subject));
+  if (rows.length > 1 && subjects.size === 1) {
+    const [only] = subjects;
+    if (typeof only === "string" && only) return only;
+  }
+  if (rows.length > 1 && adminOnly(rows)) return "Ski Tracker data health";
   if (rows.length === 1) {
     const d = rows[0];
     if (custom(d)) return headline(d);
@@ -149,9 +171,14 @@ export function emailMessage(rows: ClaimedDelivery[], siteUrl: string): EmailMes
   const textBlocks = rows.map((d) =>
     [headline(d), ...detailLines(d), linkFor(siteUrl, d)].join("\n"),
   );
+  // Admins get health alerts whatever their snow-alert email setting, so the
+  // unsubscribe link wouldn't stop them; point to the Alerts page instead.
+  const admin = adminOnly(rows);
   const text = [
     ...textBlocks,
-    `Change your alerts: ${settingsUrl}\nStop these emails: ${unsubscribeUrl}`,
+    admin
+      ? `Health alerts go to Ski Tracker admins. Turn them off: ${settingsUrl}`
+      : `Change your alerts: ${settingsUrl}\nStop these emails: ${unsubscribeUrl}`,
   ].join("\n\n");
 
   const htmlBlocks = rows.map(
@@ -163,18 +190,29 @@ export function emailMessage(rows: ClaimedDelivery[], siteUrl: string): EmailMes
   const html =
     `<div style="font-family:system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5">` +
     htmlBlocks.join("") +
-    `<p style="color:#666;font-size:13px"><a href="${escapeHtml(settingsUrl)}">Change your alerts</a> · ` +
-    `<a href="${escapeHtml(unsubscribeUrl)}">Stop these emails</a></p></div>`;
+    (admin
+      ? `<p style="color:#666;font-size:13px">Health alerts go to Ski Tracker admins. ` +
+        `<a href="${escapeHtml(settingsUrl)}">Turn them off</a></p></div>`
+      : `<p style="color:#666;font-size:13px"><a href="${escapeHtml(settingsUrl)}">Change your alerts</a> · ` +
+        `<a href="${escapeHtml(unsubscribeUrl)}">Stop these emails</a></p></div>`);
 
-  return { kind: "email", to, subject: subjectFor(rows), text, html, unsubscribeUrl };
+  return {
+    kind: "email",
+    to,
+    subject: subjectFor(rows),
+    text,
+    html,
+    unsubscribeUrl: admin ? null : unsubscribeUrl,
+  };
 }
 
 export function telegramMessage(rows: ClaimedDelivery[], siteUrl: string): TelegramMessage | null {
   const chatId = rows[0]?.target;
   if (!chatId) return null;
-  const blocks = rows.map((d) =>
-    [`❄️ ${headline(d)}`, ...detailLines(d), linkFor(siteUrl, d)].join("\n"),
-  );
+  const blocks = rows.map((d) => {
+    const icon = custom(d)?.icon;
+    return [`${typeof icon === "string" && icon ? icon : "❄️"} ${headline(d)}`, ...detailLines(d), linkFor(siteUrl, d)].join("\n");
+  });
   const text = [...blocks, `Change alerts: ${siteUrl}/alerts · Send /stop to turn these off.`].join(
     "\n\n",
   );

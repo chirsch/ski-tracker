@@ -94,8 +94,18 @@ describe("Dashboard", () => {
     const html = renderToStaticMarkup(
       <Dashboard mountains={mountains} sort="trails" now={old} />,
     );
-    expect(html).toContain("Stale");
-    expect(render().html).not.toContain("Stale");
+    expect(html).toContain("Old report");
+    expect(render().html).not.toContain("Old report");
+  });
+
+  it("shows when the data was last checked, and warns when it's stale", () => {
+    const { text } = render();
+    expect(text).toContain("Data checked 23 minutes ago"); // Belleayre
+    expect(text).toContain("Data checked 1 hour ago"); // Whiteface
+    // Gore: last checked 3 PM yesterday, 9.5 operating hours ago.
+    expect(text).toContain("Data checked 20 hours ago");
+    expect(text.match(/Data may be out of date/g)).toHaveLength(1);
+    expect(text).toContain("Checks failing");
   });
 
   it("orders cards by the chosen sort and marks the active link", () => {

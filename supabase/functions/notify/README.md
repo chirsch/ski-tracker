@@ -40,6 +40,24 @@ of each enabled channel, `reason` `'new'`, `total_in` 0, `send_after` from
 `ski.alert_send_after(now(), <user's quiet_hours>)`). The sender batches all of
 a user's due rows into one message per channel.
 
+## Scraper health alerts (admins)
+
+Migration `20261129093500_ski_health_alerts.sql` adds `ski.check_health()`,
+run every 15 minutes by cron job `ski-health`. It opens one
+`ski.health_incidents` row per problem and mountain (no successful run for 6
+operating hours, 7 AM to 9 PM local; the last 3 runs failed; or lifts_open /
+trails_open went missing from the report), and queues one `health_problem`
+message to every ski admin, then one `health_recovered` message when it clears.
+Nothing more is sent while an incident stays open, and if it clears before the
+problem message went out (quiet hours), neither is sent.
+
+Health email goes to the admin's sign-in address even when their snow-alert
+email is off (the channel row is made switched off, so snow alerts stay off);
+Telegram too if connected. Admins turn them off on the Alerts page
+(`alert_settings.health_enabled`). Those emails have no unsubscribe link,
+since it wouldn't stop them. Like everything else here, nothing is sent until
+`RESEND_API_KEY` and `ALERTS_FROM` are set.
+
 ## Calling it
 
 ```

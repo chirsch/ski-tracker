@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, localDate } from "@/lib/dashboard/format";
 import { ACCURACY_LEADS, ACCURACY_WINDOW_DAYS } from "./accuracy";
+import type { MountainHealthRow } from "@/lib/dashboard/freshness";
 import { DETAIL_FORECAST_DAYS } from "./assemble";
 import {
   baselineCutoff,
@@ -44,6 +45,8 @@ export interface MountainDetailRows {
   accuracy?: AccuracyRow[];
   /** The "What changed" baseline; absent if it wasn't loaded. */
   changes?: ChangesRows;
+  /** ski.mountain_health for the freshness badge; null if it couldn't be read. */
+  health?: MountainHealthRow | null;
 }
 
 export type MountainDetailResult =
@@ -162,6 +165,7 @@ export async function loadMountainDetail(
     difficultyDaily,
     webcams,
     accuracy,
+    health,
   ] = await Promise.all([
     ski
       .from("latest_conditions")
@@ -225,6 +229,11 @@ export async function loadMountainDetail(
       .gte("day", addDays(today, -ACCURACY_WINDOW_DAYS))
       .lt("day", today)
       .order("day"),
+    ski
+      .from("mountain_health")
+      .select("mountain_id, last_success_at, open_incidents")
+      .eq("mountain_id", mountain.id)
+      .maybeSingle(),
   ]);
 
   const latestRow = latest.error
@@ -305,6 +314,9 @@ export async function loadMountainDetail(
       webcams: rowsOf<WebcamRow>("mountain_webcams", webcams),
       accuracy: rowsOf<AccuracyRow>("forecast_accuracy", accuracy),
       changes,
+      health: health.error
+        ? (console.error("mountain_health failed:", health.error.message), null)
+        : (health.data as MountainHealthRow | null),
     },
   };
 }

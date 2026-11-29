@@ -28,3 +28,4 @@ $P -d shared_access_test -tA -f supabase/tests/ski_alerts_test.sql
 $P -d shared_access_test -tA -f supabase/tests/ski_days_test.sql
 $P -d shared_access_test -tA -f supabase/tests/ski_trail_follows_test.sql
 $P -d shared_access_test -tA -f supabase/tests/ski_webcams_test.sql
+$P -d shared_access_test -tA -f supabase/tests/ski_health_test.sql

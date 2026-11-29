@@ -4,6 +4,7 @@ import type {
   SkiDatabase,
   TrailBreakdown,
 } from "@ski/core";
+import type { Freshness } from "./freshness";
 
 type Ski = SkiDatabase["ski"];
 
@@ -96,4 +97,6 @@ export interface DashboardMountain {
    * there is no report from before today to compare with.
    */
   sinceYesterday: NetOpenChange | null;
+  /** When the data was last checked, and any open scraper problems. */
+  freshness: Freshness;
 }

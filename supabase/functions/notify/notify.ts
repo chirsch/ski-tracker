@@ -177,7 +177,7 @@ export function resendSender(fetchFn: Fetch, apiKey: string, from: string) {
         subject: m.subject,
         text: m.text,
         html: m.html,
-        headers: { "List-Unsubscribe": `<${m.unsubscribeUrl}>` },
+        ...(m.unsubscribeUrl ? { headers: { "List-Unsubscribe": `<${m.unsubscribeUrl}>` } } : {}),
       }),
     });
     if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 300)}`);
