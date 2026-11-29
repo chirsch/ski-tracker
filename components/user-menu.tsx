@@ -9,7 +9,7 @@ export async function UserMenu() {
   if (!user) return null;
   const role = await getSkiRole();
   return (
-    <div className="flex items-center gap-3 text-sm">
+    <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm">
       {role && (
         <>
           <Link href="/compare" className="hover:underline">
@@ -28,7 +28,9 @@ export async function UserMenu() {
           Admin
         </Link>
       )}
-      <span className="text-black/60 dark:text-white/60">{user.email}</span>
+      <span className="hidden text-black/60 sm:inline dark:text-white/60">
+        {user.email}
+      </span>
       <SignOutButton />
     </div>
   );
