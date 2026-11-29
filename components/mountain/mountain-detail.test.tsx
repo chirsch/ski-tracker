@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
   daily,
+  DETAIL_CHANGES,
   DETAIL_NOW,
   DETAIL_ROWS,
   DETAIL_TODAY,
@@ -177,5 +178,61 @@ describe("MountainDetail", () => {
     expect(trails).toContain("Last season");
     // Toggling off keeps the range.
     expect(on.html).toContain('href="/m/whiteface?range=7d"');
+  });
+
+  describe("What changed", () => {
+    const withChanges = { ...DETAIL_ROWS, changes: DETAIL_CHANGES };
+
+    it("lists what opened, closed and changed since yesterday", () => {
+      const { html, text } = render(withChanges);
+      expect(text).toContain("What changed");
+      expect(text).toContain(
+        "Compared with the report updated yesterday (Sat, Nov 28)",
+      );
+      expect(text).toContain("+1 lift, +1 trail open since yesterday");
+      expect(text).toContain(
+        "Lifts Opened (1): Face Lift On hold (1): Bear Den",
+      );
+      expect(text).toContain("Opened (1): Excelsior (was Excelsior Trail)");
+      expect(text).toContain("Closed (1): Lower Valley");
+      expect(text).toContain("Newly groomed (2): Paron's Run, Excelsior");
+      expect(text).toContain("Newly on snowmaking (1): Excelsior");
+      expect(text).toContain("No longer listed (1): Old Road");
+      expect(text).not.toContain("Closed (1): Old Road");
+      expect(html).toContain('aria-current="page"');
+    });
+
+    it("switches to the last report and keeps the history choices", () => {
+      const { html } = render(withChanges, "7d", true);
+      expect(html).toContain(
+        'href="/m/whiteface?range=7d&amp;compare=1&amp;changes=last"',
+      );
+      const last = render({
+        ...DETAIL_ROWS,
+        changes: { ...DETAIL_CHANGES, mode: "last" },
+      });
+      expect(last.text).toContain("open since last report");
+      expect(last.html).toContain('href="/m/whiteface"');
+    });
+
+    it("says so when nothing changed or there is nothing to compare", () => {
+      const same = render({
+        ...DETAIL_ROWS,
+        changes: {
+          ...DETAIL_CHANGES,
+          baseline: { ...DETAIL_CHANGES.baseline!, id: 11 },
+        },
+      });
+      expect(same.text).toContain("No lift or trail changes since yesterday.");
+
+      const none = render({
+        ...DETAIL_ROWS,
+        changes: { ...DETAIL_CHANGES, baseline: null },
+      });
+      expect(none.text).toContain("No earlier report to compare with yet.");
+
+      // Without a loaded baseline the section isn't shown.
+      expect(render().text).not.toContain("What changed");
+    });
   });
 });
