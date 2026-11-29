@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, localDate } from "@/lib/dashboard/format";
+import type { MountainHealthRow } from "@/lib/dashboard/freshness";
 import { DETAIL_FORECAST_DAYS } from "./assemble";
 import { earliestNeeded, seasonStart } from "./history";
 import type {
@@ -28,6 +29,8 @@ export interface MountainDetailRows {
   daily: DailyRow[];
   /** Trails open per difficulty per day; empty if the view isn't there yet. */
   difficultyDaily: DifficultyDailyRow[];
+  /** ski.mountain_health for the freshness badge; null if it couldn't be read. */
+  health?: MountainHealthRow | null;
 }
 
 export type MountainDetailResult =
@@ -111,7 +114,7 @@ export async function loadMountainDetail(
   const mountain = m.data as MountainRow;
   const today = localDate(now, mountain.timezone);
 
-  const [latest, weather, forecasts, daily, difficultyDaily] =
+  const [latest, weather, forecasts, daily, difficultyDaily, health] =
     await Promise.all([
       ski
         .from("latest_conditions")
@@ -158,6 +161,11 @@ export async function loadMountainDetail(
           : addDays(today, -29),
         today,
       ),
+      ski
+        .from("mountain_health")
+        .select("mountain_id, last_success_at, open_incidents")
+        .eq("mountain_id", mountain.id)
+        .maybeSingle(),
     ]);
 
   const latestRow = latest.error
@@ -199,6 +207,9 @@ export async function loadMountainDetail(
       forecasts: rowsOf<DetailForecastRow>("forecasts", forecasts),
       daily: rowsOf<DailyRow>("daily_conditions", daily),
       difficultyDaily,
+      health: health.error
+        ? (console.error("mountain_health failed:", health.error.message), null)
+        : (health.data as MountainHealthRow | null),
     },
   };
 }

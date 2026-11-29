@@ -49,6 +49,39 @@ export async function saveAlertSettings(
   return { status: "done", message: "Saved." };
 }
 
+/**
+ * Turns scraper health alerts on or off (`on=1|0`) for an admin. Only the
+ * health_enabled column is written, so the snow rules keep their values (or
+ * their defaults, for a new row).
+ */
+export async function setHealthAlerts(
+  _prev: AlertsState,
+  formData: FormData,
+): Promise<AlertsState> {
+  const on = formData.get("on") === "1";
+  const user = await getCurrentUser();
+  if (!user) return SIGN_IN;
+  const { error } = await (
+    await createClient()
+  )
+    .schema("ski")
+    .from("alert_settings")
+    .upsert(
+      {
+        user_id: user.id,
+        health_enabled: on,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id" },
+    );
+  if (error) {
+    console.error("health alerts save failed:", error.code, error.message);
+    return { status: "error", message: "Couldn't save. Try again." };
+  }
+  revalidatePath("/alerts");
+  return { status: "idle" };
+}
+
 /** Turns email alerts on or off (`on=1|0`). They go to the sign-in address. */
 export async function setEmailAlerts(
   _prev: AlertsState,

@@ -7,6 +7,7 @@ import {
   saveAlertSettings,
   sendTestAlert,
   setEmailAlerts,
+  setHealthAlerts,
   type AlertsState,
 } from "@/app/alerts/actions";
 import {
@@ -133,6 +134,30 @@ export function EmailToggle({
           <p className="font-medium">Email</p>
           <p className={`text-sm ${mutedClass}`}>
             {on ? `On, to ${email ?? "your sign-in address"}` : "Off"}
+          </p>
+        </div>
+        <button type="submit" disabled={pending} className={buttonClass}>
+          {pending ? "Saving…" : on ? "Turn off" : "Turn on"}
+        </button>
+      </div>
+      <Status state={state} />
+    </form>
+  );
+}
+
+/** Admins only: the scraper health alerts switch. */
+export function HealthToggle({ on }: { on: boolean }) {
+  const [state, action, pending] = useActionState(setHealthAlerts, idle);
+  return (
+    <form action={action} className="space-y-1">
+      <input type="hidden" name="on" value={on ? "0" : "1"} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="font-medium">Data problems</p>
+          <p className={`text-sm ${mutedClass}`}>
+            {on
+              ? "On. A message when conditions stop updating, checks keep failing, or the report loses its lift or trail counts, and another when it's fixed. Email goes to your sign-in address even with snow-alert email off; Telegram too if it's connected."
+              : "Off"}
           </p>
         </div>
         <button type="submit" disabled={pending} className={buttonClass}>

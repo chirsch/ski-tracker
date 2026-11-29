@@ -1,5 +1,6 @@
 import { trailBreakdown } from "@ski/core";
 import { addDays, localDate } from "./format";
+import { freshness, type MountainHealthRow } from "./freshness";
 import type {
   CheapestTicket,
   DashboardMountain,
@@ -24,6 +25,8 @@ export interface DashboardRows {
   tickets: TicketRow[];
   /** Trail rows of the mountains' latest snapshots; optional. */
   trails?: TrailStatusRow[];
+  /** ski.mountain_health rows; optional (the badge is left out without them). */
+  health?: MountainHealthRow[];
 }
 
 function groupBy<T>(
@@ -117,6 +120,7 @@ export function assembleDashboard(
   const forecasts = groupBy(rows.forecasts, (r) => r.mountain_id);
   const tickets = groupBy(rows.tickets, (r) => r.mountain_id);
   const trails = groupBy(rows.trails ?? [], (r) => r.snapshot_id);
+  const health = new Map((rows.health ?? []).map((h) => [h.mountain_id, h]));
 
   return rows.conditions.map((c) => {
     const today = localDate(now, c.timezone);
@@ -147,6 +151,7 @@ export function assembleDashboard(
       weatherCode: w?.weather_code ?? null,
       forecast: forecastDays(forecasts.get(c.mountain_id), today),
       cheapestTicket: cheapestTicket(tickets.get(c.mountain_id), today),
+      freshness: freshness(health.get(c.mountain_id), c.timezone, now),
     };
   });
 }

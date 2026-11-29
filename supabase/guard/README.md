@@ -35,3 +35,8 @@ ingest cron needs; Mixtionary's cron job was unchanged.
 
 Follows dry run (2026-11-29, `20261129060000_ski_follows.sql`): 454 objects
 before and after; changes outside ski: (none).
+
+Health checks, local dry run (2026-11-29, `20261129093500_ski_health_alerts.sql`,
+on top of all earlier migrations): changes outside ski: (none). The only shared
+addition is the `ski-health` cron job, which the fingerprint leaves out like
+every `ski-*` job.

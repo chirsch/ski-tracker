@@ -11,6 +11,8 @@ import {
 } from "@/lib/dashboard/format";
 import { trailBreakdown } from "@ski/core";
 import { TrailBreakdownTable } from "@/components/difficulty";
+import { FreshnessBadge } from "@/components/freshness-badge";
+import { freshness } from "@/lib/dashboard/freshness";
 import {
   currentWeather,
   forecastWeek,
@@ -93,7 +95,7 @@ function ReportTime({ rows, now }: { rows: MountainDetailRows; now: Date }) {
       </span>
       {isStale(at, now) && (
         <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
-          Stale
+          Old report
         </span>
       )}
       {next && Date.parse(next) > now.getTime() && (
@@ -166,6 +168,10 @@ export function MountainDetail({
           </a>
         </p>
         <ReportTime rows={rows} now={now} />
+        <FreshnessBadge
+          f={freshness(rows.health ?? undefined, m.timezone, now)}
+          now={now}
+        />
       </header>
 
       <section aria-labelledby="now" className="space-y-4">

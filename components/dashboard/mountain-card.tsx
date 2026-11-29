@@ -14,6 +14,7 @@ import {
 } from "@/lib/dashboard/format";
 import type { DashboardMountain } from "@/lib/dashboard/types";
 import { FollowButton } from "@/components/follow-button";
+import { FreshnessBadge } from "@/components/freshness-badge";
 import { WeatherIcon } from "./weather-icon";
 
 const muted = "text-black/60 dark:text-white/60";
@@ -51,7 +52,7 @@ function ReportTime({ m, now }: { m: DashboardMountain; now: Date }) {
       </span>
       {isStale(at, now) && (
         <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
-          Stale
+          Old report
         </span>
       )}
     </p>
@@ -154,6 +155,7 @@ export function MountainCard({
 
       <footer className="mt-auto flex flex-col gap-1 border-t border-black/10 pt-3 dark:border-white/10">
         <ReportTime m={m} now={now} />
+        <FreshnessBadge f={m.freshness} now={now} />
         <NextReport m={m} now={now} />
         {m.cheapestTicket && (
           <p className="text-sm">

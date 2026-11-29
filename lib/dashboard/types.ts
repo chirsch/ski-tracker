@@ -1,4 +1,5 @@
 import type { SkiDatabase, TrailBreakdown } from "@ski/core";
+import type { Freshness } from "./freshness";
 
 type Ski = SkiDatabase["ski"];
 
@@ -71,4 +72,6 @@ export interface DashboardMountain {
   weatherCode: number | null;
   forecast: ForecastDay[];
   cheapestTicket: CheapestTicket | null;
+  /** When the data was last checked, and any open scraper problems. */
+  freshness: Freshness;
 }

@@ -263,3 +263,81 @@ describe("senders", () => {
     await expect(resendSender(bad, "k", "f")(b.message)).rejects.toThrow("Resend 400");
   });
 });
+
+describe("scraper health alerts", () => {
+  function health(over: Partial<ClaimedDelivery> = {}, details: Record<string, unknown> = {}): ClaimedDelivery {
+    return row({
+      event_kind: "health_problem",
+      total_in: 0,
+      start_date: "2026-12-05",
+      end_date: "2026-12-05",
+      mountain_slug: "belleayre",
+      mountain_name: "Belleayre",
+      details: {
+        headline: "Belleayre: no conditions update since Sat Dec 5, 8:00 AM",
+        lines: ["No successful check for 7 hours during the day. Is the collector running?"],
+        path: "/m/belleayre",
+        subject: "Ski Tracker data problem",
+        audience: "admin",
+        icon: "⚠️",
+        ...details,
+      },
+      ...over,
+    });
+  }
+
+  it("uses the shared subject and points admins to the Alerts page, not unsubscribe", () => {
+    const [b] = buildBatches(
+      [
+        health(),
+        health(
+          { id: 2, mountain_slug: "whiteface", mountain_name: "Whiteface" },
+          { headline: "Whiteface: the last 3 conditions checks failed", path: "/m/whiteface" },
+        ),
+      ],
+      SITE,
+    );
+    if (b.message?.kind !== "email") throw new Error("expected email");
+    expect(b.message.subject).toBe("Ski Tracker data problem");
+    expect(b.message.text).toContain("Belleayre: no conditions update since Sat Dec 5, 8:00 AM");
+    expect(b.message.text).toContain(`${SITE}/m/whiteface`);
+    expect(b.message.text).toContain(`Turn them off: ${SITE}/alerts`);
+    expect(b.message.text).not.toContain("unsubscribe");
+    expect(b.message.html).not.toContain("unsubscribe");
+    expect(b.message.unsubscribeUrl).toBeNull();
+  });
+
+  it("mixes a problem and a recovery under a generic subject", () => {
+    const [b] = buildBatches(
+      [health(), health({ id: 2, event_kind: "health_recovered" }, { subject: "Ski Tracker data back to normal" })],
+      SITE,
+    );
+    if (b.message?.kind !== "email") throw new Error("expected email");
+    expect(b.message.subject).toBe("Ski Tracker data health");
+  });
+
+  it("keeps the unsubscribe link when snow alerts ride along", () => {
+    const [b] = buildBatches([health(), row({ id: 2 })], SITE);
+    if (b.message?.kind !== "email") throw new Error("expected email");
+    expect(b.message.subject).toBe("Snow alerts: Whiteface, Belleayre");
+    expect(b.message.unsubscribeUrl).toContain("/unsubscribe?token=");
+  });
+
+  it("uses the alert's icon on Telegram", () => {
+    const [b] = buildBatches([health({ channel_kind: "telegram", target: "42" })], SITE);
+    if (b.message?.kind !== "telegram") throw new Error("expected telegram");
+    expect(b.message.text.startsWith("⚠️ Belleayre: no conditions update")).toBe(true);
+  });
+
+  it("sends no List-Unsubscribe header without an unsubscribe link", async () => {
+    const calls: RequestInit[] = [];
+    const fetchFn = (async (_url: string, init: RequestInit) => {
+      calls.push(init);
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+    const [b] = buildBatches([health()], SITE);
+    if (b.message?.kind !== "email") throw new Error("expected email");
+    await resendSender(fetchFn, "k", "f")(b.message);
+    expect(JSON.parse(String(calls[0].body)).headers).toBeUndefined();
+  });
+});

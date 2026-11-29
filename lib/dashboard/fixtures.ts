@@ -247,4 +247,26 @@ export const FIXTURE_ROWS: DashboardRows = {
       product: "adult_1day_window",
     },
   ],
+  // Belleayre and Whiteface checked this morning; Gore's checks have been
+  // failing since yesterday afternoon.
+  health: [
+    {
+      mountain_id: 1,
+      last_success_at: "2026-11-29T15:07:00Z",
+      open_incidents: [],
+    },
+    {
+      mountain_id: 2,
+      last_success_at: "2026-11-29T14:07:00Z",
+      open_incidents: [],
+    },
+    {
+      mountain_id: 3,
+      last_success_at: "2026-11-28T19:00:00Z",
+      open_incidents: [
+        { kind: "repeated_errors", opened_at: "2026-11-28T21:00:00Z" },
+        { kind: "no_recent_run", opened_at: "2026-11-29T14:00:00Z" },
+      ],
+    },
+  ],
 };

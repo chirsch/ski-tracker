@@ -3,6 +3,7 @@ import { loadFollowedIds } from "@/lib/follows/data";
 import { createClient } from "@/lib/supabase/server";
 import { assembleDashboard, FORECAST_DAYS, TICKET_PRODUCT } from "./assemble";
 import { addDays, localDate } from "./format";
+import type { MountainHealthRow } from "./freshness";
 import type {
   DashboardMountain,
   ForecastRow,
@@ -61,7 +62,7 @@ export async function loadDashboard(): Promise<DashboardResult> {
   // them to each mountain's own local "today".
   const utcToday = now.toISOString().slice(0, 10);
 
-  const [weather, forecasts, trails, ...tickets] = await Promise.all([
+  const [weather, forecasts, trails, health, ...tickets] = await Promise.all([
     ski
       .from("weather_observations")
       .select("mountain_id, observed_at, temp_f, weather_code")
@@ -96,6 +97,10 @@ export async function loadDashboard(): Promise<DashboardResult> {
           .order("id"),
       ),
     ),
+    ski
+      .from("mountain_health")
+      .select("mountain_id, last_success_at, open_incidents")
+      .in("mountain_id", ids),
     // One small query per mountain: the cheapest row only, instead of every
     // observation of every date.
     ...rows.map((r) => {
@@ -142,6 +147,7 @@ export async function loadDashboard(): Promise<DashboardResult> {
           rowsOf<TrailStatusRow>("trail_status", t),
         ),
         tickets: tickets.flatMap((t) => rowsOf<TicketRow>("ticket_prices", t)),
+        health: rowsOf<MountainHealthRow>("mountain_health", health),
       },
       now,
     ),
