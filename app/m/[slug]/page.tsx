@@ -3,9 +3,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FollowButton } from "@/components/follow-button";
 import { MountainDetail } from "@/components/mountain/mountain-detail";
+import { LogDayButton } from "@/components/ski-days/log-day-button";
 import { loadFollowedIds } from "@/lib/follows/data";
 import { loadMountainDetail } from "@/lib/mountain/data";
 import { parseCompare, parseRange } from "@/lib/mountain/history";
+import { loadMyDaysAt } from "@/lib/ski-days/data";
+import { seasonRange, seasonYear } from "@/lib/ski-days/season";
 
 export async function generateMetadata({
   params,
@@ -33,6 +36,12 @@ async function DetailData({ params, searchParams }: PageProps<"/m/[slug]">) {
       </p>
     );
   }
+  const { mountain } = result.rows;
+  // Needs the mountain id, so it runs after the detail load.
+  const myDays = await loadMyDaysAt(
+    mountain.id,
+    seasonRange(seasonYear(result.today)).from,
+  );
   return (
     <MountainDetail
       rows={result.rows}
@@ -41,12 +50,23 @@ async function DetailData({ params, searchParams }: PageProps<"/m/[slug]">) {
       range={parseRange(sp.range)}
       compare={parseCompare(sp.compare)}
       actions={
-        followedIds && (
-          <FollowButton
-            mountainId={result.rows.mountain.id}
-            name={result.rows.mountain.name}
-            following={followedIds.has(result.rows.mountain.id)}
-          />
+        (myDays || followedIds) && (
+          <div className="flex flex-wrap items-start gap-2">
+            {myDays && (
+              <LogDayButton
+                mountainId={mountain.id}
+                today={result.today}
+                seasonDays={myDays}
+              />
+            )}
+            {followedIds && (
+              <FollowButton
+                mountainId={mountain.id}
+                name={mountain.name}
+                following={followedIds.has(mountain.id)}
+              />
+            )}
+          </div>
         )
       }
     />
