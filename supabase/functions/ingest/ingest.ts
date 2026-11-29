@@ -164,7 +164,7 @@ export async function ingestMountain(
   try {
     const page = await fetchPage(deps.fetch, m.conditions_url);
     patch.http_status = page.status;
-    if (!page.ok) throw new Error(`HTTP ${page.status} from ${m.conditions_url}`);
+    if (!page.ok) throw new Error(httpError(page, m.conditions_url));
 
     let report: ConditionsReport;
     try {
@@ -226,7 +226,7 @@ async function archiveOnly(deps: Deps, m: Mountain): Promise<MountainResult> {
     status: page.ok ? "archived" : "error",
     httpStatus: page.status,
     rawPath: path,
-    ...(page.ok ? {} : { error: `HTTP ${page.status}` }),
+    ...(page.ok ? {} : { error: httpError(page, m.conditions_url) }),
   };
 }
 
@@ -253,7 +253,7 @@ export async function dryRun(
       httpStatus: page.status,
       contentHash: null,
       report: null,
-      error: `HTTP ${page.status} from ${m.conditions_url}`,
+      error: httpError(page, m.conditions_url),
     };
   try {
     const report = getAdapter(m.adapter)(page.html, { timezone: m.timezone });
@@ -346,11 +346,35 @@ export async function pruneRaw(
   return { removed: old.length };
 }
 
+export interface Page {
+  ok: boolean;
+  status: number;
+  html: string;
+  /** For a failed response: who answered and why, e.g. "server: cloudflare; cf-mitigated: challenge; title: Just a moment...". */
+  detail: string | null;
+}
+
+/** Headers and page title that say who refused a request (CDN, WAF, origin). */
+export function responseDetail(headers: Headers, body: string): string | null {
+  const parts: string[] = [];
+  for (const h of ["server", "cf-mitigated", "cf-ray", "x-sucuri-block", "x-akamai-transformed"]) {
+    const v = headers.get(h);
+    if (v) parts.push(`${h}: ${v}`);
+  }
+  const title = /<title[^>]*>([^<]{1,120})/i.exec(body)?.[1]?.replace(/\s+/g, " ").trim();
+  if (title) parts.push(`title: ${title}`);
+  return parts.length ? parts.join("; ") : null;
+}
+
+function httpError(page: Page, url: string): string {
+  return `HTTP ${page.status} from ${url}${page.detail ? ` (${page.detail})` : ""}`;
+}
+
 export async function fetchPage(
   doFetch: typeof fetch,
   url: string,
   timeoutMs = PAGE_TIMEOUT_MS,
-): Promise<{ ok: boolean; status: number; html: string }> {
+): Promise<Page> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -359,7 +383,13 @@ export async function fetchPage(
       redirect: "follow",
       signal: ctrl.signal,
     });
-    return { ok: res.ok, status: res.status, html: await res.text() };
+    const html = await res.text();
+    return {
+      ok: res.ok,
+      status: res.status,
+      html,
+      detail: res.ok ? null : responseDetail(res.headers, html),
+    };
   } catch (e) {
     if (ctrl.signal.aborted) throw new Error(`timed out after ${timeoutMs} ms`);
     throw e;
