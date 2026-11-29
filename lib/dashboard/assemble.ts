@@ -1,4 +1,5 @@
 import { trailBreakdown } from "@ski/core";
+import { goDayCurrent, goDayDays } from "@/lib/go-day";
 import { addDays, localDate } from "./format";
 import type {
   CheapestTicket,
@@ -18,7 +19,7 @@ export interface DashboardRows {
   conditions: LatestConditionsRow[];
   /** Base-elevation observations, any order. */
   weather: WeatherRow[];
-  /** Base-elevation forecasts, possibly from several fetches. */
+  /** Base (and optionally summit) forecasts, possibly from several fetches. */
   forecasts: ForecastRow[];
   /** Adult 1-day prices, any order. */
   tickets: TicketRow[];
@@ -54,25 +55,35 @@ function latestWeather(
   return best;
 }
 
-/** The next `FORECAST_DAYS` days, starting today, from the newest fetch only. */
+/** Rows of the newest fetch at one elevation (no elevation means base). */
+function newestFetch(
+  rows: readonly ForecastRow[],
+  elevation: "base" | "summit",
+): ForecastRow[] {
+  const at = rows.filter((r) => (r.elevation ?? "base") === elevation);
+  if (at.length === 0) return [];
+  const newest = Math.max(...at.map((r) => Date.parse(r.fetched_at)));
+  return at.filter((r) => Date.parse(r.fetched_at) === newest);
+}
+
+/**
+ * The next `FORECAST_DAYS` days, starting today, from the newest base fetch,
+ * with the summit's max wind from the newest summit fetch where there is one.
+ */
 function forecastDays(
   rows: readonly ForecastRow[] | undefined,
   today: string,
 ): ForecastDay[] {
   if (!rows?.length) return [];
-  const newest = rows.reduce(
-    (max, r) =>
-      Date.parse(r.fetched_at) > Date.parse(max) ? r.fetched_at : max,
-    rows[0]!.fetched_at,
+  const summitWind = new Map(
+    newestFetch(rows, "summit").map((r) => [
+      r.forecast_date,
+      r.wind_max_mph ?? null,
+    ]),
   );
   const last = addDays(today, FORECAST_DAYS - 1);
-  return rows
-    .filter(
-      (r) =>
-        Date.parse(r.fetched_at) === Date.parse(newest) &&
-        r.forecast_date >= today &&
-        r.forecast_date <= last,
-    )
+  return newestFetch(rows, "base")
+    .filter((r) => r.forecast_date >= today && r.forecast_date <= last)
     .sort((a, b) => a.forecast_date.localeCompare(b.forecast_date))
     .map((r) => ({
       date: r.forecast_date,
@@ -80,7 +91,31 @@ function forecastDays(
       loF: r.lo_f,
       snowfallIn: r.snowfall_in,
       weatherCode: r.weather_code,
+      windMaxMph: summitWind.get(r.forecast_date) ?? r.wind_max_mph ?? null,
     }));
+}
+
+/** Today's go-day score from the report and today's forecast. */
+function todayScore(
+  c: LatestConditionsRow,
+  forecast: readonly ForecastDay[],
+  today: string,
+) {
+  const f = forecast.find((d) => d.date === today);
+  const cells = f
+    ? [
+        {
+          date: f.date,
+          base: f,
+          // windMaxMph is already the summit's where known.
+          summit: null,
+        },
+      ]
+    : [];
+  return (
+    goDayDays(goDayCurrent(c), cells, today).find((d) => d.date === today)
+      ?.score ?? null
+  );
 }
 
 /** Cheapest upcoming adult 1-day price; the earliest date wins a tie. */
@@ -121,6 +156,7 @@ export function assembleDashboard(
   return rows.conditions.map((c) => {
     const today = localDate(now, c.timezone);
     const w = latestWeather(weather.get(c.mountain_id), now);
+    const forecast = forecastDays(forecasts.get(c.mountain_id), today);
     const trailRows =
       c.snapshot_id != null ? trails.get(c.snapshot_id) : undefined;
     return {
@@ -142,11 +178,13 @@ export function assembleDashboard(
       baseDepthMinIn: c.base_depth_min_in,
       baseDepthMaxIn: c.base_depth_max_in,
       newSnow24hIn: c.new_snow_24h_in,
+      newSnow7dIn: c.new_snow_7d_in,
       surfacePrimary: c.surface_primary,
       currentTempF: w?.temp_f ?? c.base_temp_f,
       weatherCode: w?.weather_code ?? null,
-      forecast: forecastDays(forecasts.get(c.mountain_id), today),
+      forecast,
       cheapestTicket: cheapestTicket(tickets.get(c.mountain_id), today),
+      goDay: todayScore(c, forecast, today),
     };
   });
 }
