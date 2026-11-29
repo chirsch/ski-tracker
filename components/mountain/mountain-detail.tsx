@@ -18,16 +18,20 @@ import {
   websiteUrl,
 } from "@/lib/mountain/assemble";
 import type { MountainDetailRows } from "@/lib/mountain/data";
+import { buildChanges } from "@/lib/mountain/changes";
 import {
   buildHistory,
+  DEFAULT_RANGE,
   difficultyHistory,
   type RangeKey,
 } from "@/lib/mountain/history";
 import type { CurrentWeather } from "@/lib/mountain/types";
 import { GoDayWeek } from "@/components/go-day";
 import { goDayCurrent, goDayDays } from "@/lib/go-day";
+import { ChangesSection } from "./changes-section";
 import { ForecastTable } from "./forecast-table";
 import { HistorySection } from "./history-section";
+import { followedTrails } from "@/lib/trail-follows/view";
 import { LiftTable, TrailTable } from "./terrain-tables";
 
 const muted = "text-black/60 dark:text-white/60";
@@ -115,6 +119,7 @@ export function MountainDetail({
   range,
   compare,
   actions,
+  trailFollows,
 }: {
   rows: MountainDetailRows;
   now: Date;
@@ -123,6 +128,8 @@ export function MountainDetail({
   compare: boolean;
   /** Controls shown beside the name, such as the follow button. */
   actions?: ReactNode;
+  /** The viewer's followed trails here; omit to hide trail follow controls. */
+  trailFollows?: readonly { trail_key: string; trail_name: string }[] | null;
 }) {
   const { mountain: m, latest: l } = rows;
   const history = buildHistory(rows.daily, range, today);
@@ -133,6 +140,12 @@ export function MountainDetail({
   const trails = uniqueTrails(rows.trails);
   const breakdown = trails.length ? trailBreakdown(trails) : null;
   const website = websiteUrl(m.conditions_url);
+  const changes = rows.changes
+    ? buildChanges(rows.changes, l, rows.lifts, rows.trails)
+    : null;
+  const keep = new URLSearchParams();
+  if (range !== DEFAULT_RANGE) keep.set("range", range);
+  if (compare) keep.set("compare", "1");
 
   return (
     <article className="space-y-10">
@@ -228,6 +241,16 @@ export function MountainDetail({
         </div>
       </section>
 
+      {changes && l?.snapshot_id != null && (
+        <ChangesSection
+          slug={m.slug}
+          view={changes}
+          now={now}
+          timeZone={m.timezone}
+          keep={keep}
+        />
+      )}
+
       {breakdown && <TrailBreakdownTable b={breakdown} />}
 
       <GoDayWeek days={goDays} today={today} />
@@ -247,7 +270,17 @@ export function MountainDetail({
       />
 
       <LiftTable lifts={rows.lifts} />
-      <TrailTable trails={trails} />
+      <TrailTable
+        trails={trails}
+        follow={
+          trailFollows
+            ? {
+                mountainId: m.id,
+                followed: followedTrails(trailFollows, trails),
+              }
+            : undefined
+        }
+      />
     </article>
   );
 }

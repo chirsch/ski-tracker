@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatNetOpenChange } from "@ski/core";
 import { TrailBreakdownStrip } from "@/components/difficulty";
 import {
   dayLabel,
@@ -88,6 +89,21 @@ function Forecast({ m, now }: { m: DashboardMountain; now: Date }) {
   );
 }
 
+/** "+2 lifts, +6 trails since yesterday"; hidden without an earlier report. */
+function SinceYesterday({ m }: { m: DashboardMountain }) {
+  if (!m.sinceYesterday) return null;
+  const summary = formatNetOpenChange(m.sinceYesterday);
+  return (
+    <p className={`text-sm ${summary ? "font-medium tabular-nums" : muted}`}>
+      <Link href={`/m/${m.slug}#changes`} className="hover:underline">
+        {summary
+          ? `${summary} since yesterday`
+          : "No change in open lifts or trails since yesterday"}
+      </Link>
+    </p>
+  );
+}
+
 /**
  * One mountain on the dashboard. Every field may be missing, for example
  * before the season starts. `following` is null when follows are unavailable,
@@ -146,6 +162,8 @@ export function MountainCard({
         />
         <Stat label="24h snow" value={formatInches(m.newSnow24hIn)} />
       </dl>
+
+      <SinceYesterday m={m} />
 
       {m.goDay && m.goDay.label !== "Closed" && <GoDayReasons s={m.goDay} />}
 

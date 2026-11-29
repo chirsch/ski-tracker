@@ -1,4 +1,9 @@
-import type { GoDayScore, SkiDatabase, TrailBreakdown } from "@ski/core";
+import type {
+  GoDayScore,
+  NetOpenChange,
+  SkiDatabase,
+  TrailBreakdown,
+} from "@ski/core";
 
 type Ski = SkiDatabase["ski"];
 
@@ -29,6 +34,12 @@ export type TicketRow = Pick<
 export type TrailStatusRow = Pick<
   Ski["Tables"]["trail_status"]["Row"],
   "snapshot_id" | "name" | "difficulty" | "status" | "area"
+>;
+
+/** A mountain's last snapshot from before local midnight today. */
+export type BaselineRow = Pick<
+  Ski["Tables"]["condition_snapshots"]["Row"],
+  "id" | "mountain_id" | "lifts_open" | "trails_open"
 >;
 
 export interface ForecastDay {
@@ -80,4 +91,9 @@ export interface DashboardMountain {
   cheapestTicket: CheapestTicket | null;
   /** Today's go-day score; null without any data to score. */
   goDay: GoDayScore | null;
+  /**
+   * Change in open lifts and trails since the end of yesterday; null when
+   * there is no report from before today to compare with.
+   */
+  sinceYesterday: NetOpenChange | null;
 }

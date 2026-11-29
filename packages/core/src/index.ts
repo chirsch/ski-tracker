@@ -58,3 +58,21 @@ export {
   type GoDayReason,
   type GoDayScore,
 } from "./goDay.ts";
+export { startOfLocalDay } from "./time.ts";
+export {
+  diffSnapshots,
+  diffTerrain,
+  formatNetOpenChange,
+  isEmptyDiff,
+  netOpenChange,
+  statusChangeKind,
+  type NetOpenChange,
+  type OpenCounts,
+  type Rename,
+  type SnapshotDiff,
+  type SnapshotTerrain,
+  type StatusChangeKind,
+  type TerrainChange,
+  type TerrainDiff,
+  type TerrainRowLike,
+} from "./changes.ts";

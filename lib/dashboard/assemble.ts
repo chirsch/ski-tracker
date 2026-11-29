@@ -1,7 +1,8 @@
-import { trailBreakdown } from "@ski/core";
+import { netOpenChange, trailBreakdown, type NetOpenChange } from "@ski/core";
 import { goDayCurrent, goDayDays } from "@/lib/go-day";
 import { addDays, localDate } from "./format";
 import type {
+  BaselineRow,
   CheapestTicket,
   DashboardMountain,
   ForecastDay,
@@ -25,6 +26,8 @@ export interface DashboardRows {
   tickets: TicketRow[];
   /** Trail rows of the mountains' latest snapshots; optional. */
   trails?: TrailStatusRow[];
+  /** Each mountain's last snapshot from before today; optional. */
+  baselines?: BaselineRow[];
 }
 
 function groupBy<T>(
@@ -143,6 +146,16 @@ function cheapestTicket(
   return best;
 }
 
+/** Open-count change since the end of yesterday, or null without a baseline. */
+function sinceYesterday(
+  c: LatestConditionsRow,
+  baseline: BaselineRow | undefined,
+): NetOpenChange | null {
+  if (c.snapshot_id == null || !baseline) return null;
+  if (baseline.id === c.snapshot_id) return { lifts: 0, trails: 0 };
+  return netOpenChange(baseline, c);
+}
+
 /** Joins the raw rows into one card model per mountain. */
 export function assembleDashboard(
   rows: DashboardRows,
@@ -152,6 +165,9 @@ export function assembleDashboard(
   const forecasts = groupBy(rows.forecasts, (r) => r.mountain_id);
   const tickets = groupBy(rows.tickets, (r) => r.mountain_id);
   const trails = groupBy(rows.trails ?? [], (r) => r.snapshot_id);
+  const baselines = new Map(
+    (rows.baselines ?? []).map((b) => [b.mountain_id, b]),
+  );
 
   return rows.conditions.map((c) => {
     const today = localDate(now, c.timezone);
@@ -185,6 +201,7 @@ export function assembleDashboard(
       forecast,
       cheapestTicket: cheapestTicket(tickets.get(c.mountain_id), today),
       goDay: todayScore(c, forecast, today),
+      sinceYesterday: sinceYesterday(c, baselines.get(c.mountain_id)),
     };
   });
 }

@@ -2,6 +2,13 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, localDate } from "@/lib/dashboard/format";
 import { DETAIL_FORECAST_DAYS } from "./assemble";
+import {
+  baselineCutoff,
+  DEFAULT_CHANGES_MODE,
+  type BaselineSnapshot,
+  type ChangesMode,
+  type ChangesRows,
+} from "./changes";
 import { earliestNeeded, seasonStart } from "./history";
 import type {
   DailyRow,
@@ -28,6 +35,8 @@ export interface MountainDetailRows {
   daily: DailyRow[];
   /** Trails open per difficulty per day; empty if the view isn't there yet. */
   difficultyDaily: DifficultyDailyRow[];
+  /** The "What changed" baseline; absent if it wasn't loaded. */
+  changes?: ChangesRows;
 }
 
 export type MountainDetailResult =
@@ -82,11 +91,38 @@ async function loadDifficultyDaily(
 }
 
 /**
+ * The newest snapshot observed before `before` (the latest snapshot itself
+ * counts in "yesterday" mode when nothing changed today). Null if there is
+ * none or the read fails.
+ */
+async function loadBaseline(
+  ski: ReturnType<Awaited<ReturnType<typeof createClient>>["schema"]>,
+  mountainId: number,
+  before: string,
+): Promise<BaselineSnapshot | null> {
+  const res = await ski
+    .from("condition_snapshots")
+    .select("id, observed_at, report_updated_at, lifts_open, trails_open")
+    .eq("mountain_id", mountainId)
+    .lt("observed_at", before)
+    .order("observed_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (res.error) {
+    console.error("condition_snapshots failed:", res.error.message);
+    return null;
+  }
+  return (res.data as BaselineSnapshot | null) ?? null;
+}
+
+/**
  * Loads one mountain's detail page as the signed-in user (RLS applies).
  * Only the mountain itself is required; every other read degrades to empty.
  */
 export async function loadMountainDetail(
   slug: string,
+  changesMode: ChangesMode = DEFAULT_CHANGES_MODE,
 ): Promise<MountainDetailResult> {
   const supabase = await createClient();
   const ski = supabase.schema("ski");
@@ -164,26 +200,62 @@ export async function loadMountainDetail(
     ? (console.error("latest_conditions failed:", latest.error.message), null)
     : (latest.data as LatestConditionsRow | null);
 
-  let lifts: LiftRow[] = [];
-  let trails: TrailRow[] = [];
-  const snapshotId = latestRow?.snapshot_id;
-  if (snapshotId != null) {
+  const terrainOf = async (id: number) => {
     const [l, t] = await Promise.all([
       ski
         .from("lift_status")
         .select("id, name, type, status, hours")
-        .eq("snapshot_id", snapshotId)
+        .eq("snapshot_id", id)
         .order("id"),
       ski
         .from("trail_status")
         .select(
           "id, name, difficulty, status, area, groomed, snowmaking, features",
         )
-        .eq("snapshot_id", snapshotId)
+        .eq("snapshot_id", id)
         .order("id"),
     ]);
-    lifts = rowsOf<LiftRow>("lift_status", l);
-    trails = rowsOf<TrailRow>("trail_status", t);
+    return {
+      lifts: rowsOf<LiftRow>("lift_status", l),
+      trails: rowsOf<TrailRow>("trail_status", t),
+    };
+  };
+
+  let lifts: LiftRow[] = [];
+  let trails: TrailRow[] = [];
+  let changes: ChangesRows = {
+    mode: changesMode,
+    baseline: null,
+    baselineLifts: [],
+    baselineTrails: [],
+  };
+  const snapshotId = latestRow?.snapshot_id;
+  if (snapshotId != null && latestRow?.observed_at) {
+    const [current, baseline] = await Promise.all([
+      terrainOf(snapshotId),
+      loadBaseline(
+        ski,
+        mountain.id,
+        baselineCutoff(
+          changesMode,
+          latestRow.observed_at,
+          today,
+          mountain.timezone,
+        ),
+      ),
+    ]);
+    lifts = current.lifts;
+    trails = current.trails;
+    if (baseline) {
+      const older =
+        baseline.id === snapshotId ? current : await terrainOf(baseline.id);
+      changes = {
+        mode: changesMode,
+        baseline,
+        baselineLifts: older.lifts,
+        baselineTrails: older.trails,
+      };
+    }
   }
 
   return {
@@ -199,6 +271,7 @@ export async function loadMountainDetail(
       forecasts: rowsOf<DetailForecastRow>("forecasts", forecasts),
       daily: rowsOf<DailyRow>("daily_conditions", daily),
       difficultyDaily,
+      changes,
     },
   };
 }
