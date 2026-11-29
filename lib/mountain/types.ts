@@ -116,3 +116,15 @@ export interface WebcamRow {
   /** A still image the resort allows embedding; null means link only. */
   image_url: string | null;
 }
+
+export type AccuracyRow = Pick<
+  Ski["Views"]["forecast_accuracy"]["Row"],
+  | "day"
+  | "elevation"
+  | "lead_days"
+  | "forecast_snowfall_in"
+  | "forecast_hi_f"
+  | "model_snowfall_in"
+  | "model_hi_f"
+  | "reported_snow_in"
+>;

@@ -46,3 +46,6 @@ newest trail list with one trail flipped and found exactly one change each.
 
 Webcams dry run (2026-11-29, `20261129074200_ski_mountain_webcams.sql`): 454
 objects before and after; changes outside ski: (none); 5 webcams seeded.
+
+Forecast accuracy dry run (2026-11-29, `20261129073900_ski_forecast_accuracy.sql`):
+454 objects before and after; changes outside ski: (none).

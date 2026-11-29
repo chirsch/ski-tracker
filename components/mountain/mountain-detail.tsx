@@ -28,6 +28,7 @@ import {
 import type { CurrentWeather } from "@/lib/mountain/types";
 import { GoDayWeek } from "@/components/go-day";
 import { goDayCurrent, goDayDays } from "@/lib/go-day";
+import { ForecastAccuracySection } from "./forecast-accuracy";
 import { ChangesSection } from "./changes-section";
 import { ForecastTable } from "./forecast-table";
 import { HistorySection } from "./history-section";
@@ -262,6 +263,12 @@ export function MountainDetail({
         days={forecast}
         today={today}
         baseElevFt={m.base_elev_ft}
+        summitElevFt={m.summit_elev_ft}
+      />
+
+      <ForecastAccuracySection
+        rows={rows.accuracy ?? []}
+        today={today}
         summitElevFt={m.summit_elev_ft}
       />
 

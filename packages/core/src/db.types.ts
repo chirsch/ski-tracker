@@ -782,6 +782,24 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      forecast_accuracy: {
+        Row: {
+          day: string | null;
+          elevation: string | null;
+          fetched_at: string | null;
+          forecast_hi_f: number | null;
+          forecast_lo_f: number | null;
+          forecast_snowfall_in: number | null;
+          lead_days: number | null;
+          model_hi_f: number | null;
+          model_lo_f: number | null;
+          model_snowfall_in: number | null;
+          mountain_id: number | null;
+          reported_snow_in: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       latest_conditions: {
         Row: {
           base_depth_max_in: number | null;
