@@ -1,0 +1,672 @@
+{
+  "SERVICE": {
+    "has_available_dates": "1",
+    "request_type": "GetMPCTCalendar",
+    "session_id": "REDACTED",
+    "status": "OK",
+    "DATES": {
+      "D": [
+        {
+          "available": "996",
+          "date": "2026-12-04",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "996",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060356",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "99.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "970",
+          "date": "2026-12-05",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "970",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060357",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "101.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "989",
+          "date": "2026-12-06",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "989",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060358",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "101.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "998",
+          "date": "2026-12-07",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "998",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060359",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "72.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "1000",
+          "date": "2026-12-08",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "1000",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060360",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "72.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "1000",
+          "date": "2026-12-09",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "1000",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060361",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "72.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "996",
+          "date": "2026-12-10",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "996",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060362",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "72.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "999",
+          "date": "2026-12-11",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "999",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060363",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "99.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "976",
+          "date": "2026-12-12",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "976",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060364",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "122.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "996",
+          "date": "2026-12-13",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "996",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060365",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "122.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "999",
+          "date": "2026-12-14",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "999",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060366",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "76.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "998",
+          "date": "2026-12-15",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "998",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060367",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "76.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "998",
+          "date": "2026-12-16",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "998",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060368",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "76.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "990",
+          "date": "2026-12-17",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "990",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060369",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "76.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "990",
+          "date": "2026-12-18",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "990",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060370",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "116.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "984",
+          "date": "2026-12-19",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "984",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060371",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "122.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "974",
+          "date": "2026-12-20",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "974",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060372",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "122.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "993",
+          "date": "2026-12-21",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "993",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060373",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "76.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "979",
+          "date": "2026-12-22",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "979",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060374",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "76.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "988",
+          "date": "2026-12-23",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "988",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060375",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "76.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "935",
+          "date": "2026-12-24",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "935",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060376",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "76.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "974",
+          "date": "2026-12-25",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "974",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060377",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "122.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "960",
+          "date": "2026-12-26",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "960",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060378",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "122.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "935",
+          "date": "2026-12-27",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "935",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060379",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "122.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "888",
+          "date": "2026-12-28",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "888",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060380",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "122.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "942",
+          "date": "2026-12-29",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "942",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060381",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "122.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "940",
+          "date": "2026-12-30",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "940",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060382",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "122.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "950",
+          "date": "2026-12-31",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "950",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060383",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "122.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "966",
+          "date": "2027-01-01",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "966",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060384",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "122.00"
+                }
+              }
+            }
+          }
+        },
+        {
+          "available": "970",
+          "date": "2027-01-02",
+          "PS": {
+            "P": {
+              "id": "8075",
+              "CT": {
+                "available": "970",
+                "id": "61",
+                "retail_amount": "129.00",
+                "share_group": "_default",
+                "DYNAMIC_PRICING": {
+                  "fee": "0.00",
+                  "id": "1060385",
+                  "qty": "1",
+                  "tax": "0.00",
+                  "total_amount": "122.00"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

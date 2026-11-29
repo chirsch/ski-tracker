@@ -1,0 +1,10 @@
+{
+  "SERVICE": {
+    "error_code": "750005",
+    "error_msg": "Error in GetMPCTCalendarExternal",
+    "has_available_dates": "0",
+    "request_type": "GetMPCTCalendar",
+    "session_id": "REDACTED",
+    "status": "FAILED"
+  }
+}
