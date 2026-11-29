@@ -1,4 +1,5 @@
 // Sample rows shaped like the live `ski` tables and views, for tests.
+import type { ChangesRows } from "./changes";
 import type { MountainDetailRows } from "./data";
 import type { DailyRow, LatestConditionsRow } from "./types";
 
@@ -323,5 +324,63 @@ export const DETAIL_ROWS: MountainDetailRows = {
       base_temp_f: 28,
       summit_temp_f: 19,
     }),
+  ],
+};
+
+const trailRow = (
+  id: number,
+  name: string,
+  status: string,
+  extra: Partial<MountainDetailRows["trails"][number]> = {},
+): MountainDetailRows["trails"][number] => ({
+  id,
+  name,
+  difficulty: "Easier",
+  status,
+  area: "Main Face",
+  groomed: false,
+  snowmaking: false,
+  features: [],
+  ...extra,
+});
+
+/**
+ * Whiteface's last report before midnight, against DETAIL_ROWS: Face Lift
+ * opened, Bear Den went on hold, Excelsior (listed as "Excelsior Trail"
+ * yesterday) opened, Lower Valley closed and Old Road dropped off the page.
+ */
+export const DETAIL_CHANGES: ChangesRows = {
+  mode: "yesterday",
+  baseline: {
+    id: 7,
+    observed_at: "2026-11-28T14:05:00Z",
+    report_updated_at: "2026-11-28T13:30:00Z",
+    lifts_open: 1,
+    trails_open: 1,
+  },
+  baselineLifts: [
+    {
+      id: 1,
+      name: "Cloudsplitter Gondola",
+      type: "Gondola",
+      status: "closed",
+      hours: null,
+    },
+    { id: 2, name: "Face Lift", type: "Quad", status: "closed", hours: null },
+    { id: 3, name: "Bear Den", type: "Triple", status: "open", hours: null },
+    {
+      id: 4,
+      name: "Kids Kampus",
+      type: "Surface Lift",
+      status: "open",
+      hours: null,
+    },
+  ],
+  baselineTrails: [
+    trailRow(1, "Paron's Run", "open", { snowmaking: true }),
+    trailRow(2, "Skyward", "closed"),
+    trailRow(3, "Excelsior Trail", "closed"),
+    trailRow(4, "Lower Valley", "open", { area: "Bear Den" }),
+    trailRow(5, "Old Road", "closed"),
   ],
 };
