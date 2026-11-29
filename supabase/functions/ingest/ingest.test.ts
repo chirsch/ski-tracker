@@ -6,6 +6,7 @@ import {
   describeChanges,
   dryRun,
   ingestAll,
+  ingestPushed,
   pruneRaw,
   rawObjectPath,
   responseDetail,
@@ -237,6 +238,67 @@ describe("ingestAll", () => {
     expect(m.raw.get("gore/2026-11-29T14-07-00Z.html")!.html).toBe(HTML[MOUNTAINS[2]!.conditions_url]);
     expect(m.runs).toHaveLength(0);
     expect(m.weather).toHaveLength(0);
+  });
+});
+
+describe("weather-only mode", () => {
+  it("fetches no conditions pages and logs no runs", async () => {
+    const m = memoryStore();
+    const { fetch, calls } = fakeFetch();
+    const res = await ingestAll(
+      { store: m.store, fetch, now: clock("2026-11-29T14:07:00.000Z") },
+      { conditions: false },
+    );
+    expect(res.map((r) => [r.slug, r.status, r.weather])).toEqual([
+      ["belleayre", "weather-only", "ok"],
+      ["whiteface", "weather-only", "ok"],
+      ["gore", "weather-only", "ok"],
+    ]);
+    expect(calls.every((c) => c.url.startsWith("https://api.open-meteo.com/"))).toBe(true);
+    expect(m.runs).toHaveLength(0);
+    expect(m.weather).toHaveLength(6);
+  });
+});
+
+describe("ingestPushed", () => {
+  const gore = MOUNTAINS[2]!;
+  const html = HTML[gore.conditions_url]!;
+
+  it("parses a collector page like a fetched one, without fetching anything", async () => {
+    const m = memoryStore();
+    const { fetch, calls } = fakeFetch();
+    const deps = { store: m.store, fetch, now: clock("2026-11-29T14:05:00.000Z") };
+    const first = await ingestPushed(deps, gore, { slug: "gore", html, httpStatus: 200 });
+
+    expect(first).toMatchObject({ slug: "gore", status: "ok", httpStatus: 200, rawPath: "gore/2026-11-29T14-05-00Z.html" });
+    expect(first.weather).toBeUndefined();
+    expect(m.runs[0]).toMatchObject({ status: "ok", changes: ["first snapshot"], error: null });
+    expect(m.snapshots).toHaveLength(1);
+    expect(m.weather).toHaveLength(0);
+    expect(calls).toHaveLength(0);
+
+    const again = await ingestPushed(
+      { ...deps, now: clock("2026-11-29T15:05:00.000Z") },
+      gore,
+      { slug: "gore", html, httpStatus: 200 },
+    );
+    expect(again.status).toBe("unchanged");
+    expect(m.snapshots).toHaveLength(1);
+  });
+
+  it("logs a failed load as an error run", async () => {
+    const m = memoryStore();
+    const res = await ingestPushed(
+      { store: m.store, fetch: fakeFetch().fetch, now: clock("2026-11-29T14:05:00.000Z") },
+      gore,
+      { slug: "gore", httpStatus: 403, error: "challenge: Just a moment..." },
+    );
+    expect(res.status).toBe("error");
+    expect(m.runs[0]).toMatchObject({ status: "error", http_status: 403 });
+    expect(m.runs[0]!.error).toBe(
+      `HTTP 403 from ${gore.conditions_url} (collector: challenge: Just a moment...)`,
+    );
+    expect(m.snapshots).toHaveLength(0);
   });
 });
 

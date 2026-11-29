@@ -6,6 +6,10 @@
 //   POST /functions/v1/ingest?archive_only=1        only save the raw HTML
 //   POST /functions/v1/ingest?slug=gore             one mountain (repeatable)
 //   POST /functions/v1/ingest  {"task": "prune"}    delete raw HTML > 60 days old
+//   POST /functions/v1/ingest  {"conditions": false} weather only (the hourly cron)
+//   POST /functions/v1/ingest  {"task": "targets"}  mountains for the collector
+//   POST /functions/v1/ingest  {"task": "push", "slug": "gore", "html": "..."}
+//                                                   a page the home collector fetched
 //
 // The one exception to the secret is a dry run for the admin page (T9):
 //   POST /functions/v1/ingest?mountain=gore&dry=1   with a ski admin's JWT
@@ -13,7 +17,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "@supabase/supabase-js";
 import type { SkiDatabase } from "@ski/core";
-import { dryRun, ingestAll, pruneRaw } from "./ingest.ts";
+import { dryRun, ingestAll, ingestPushed, pruneRaw } from "./ingest.ts";
 import { supabaseStore } from "./store.ts";
 
 const CORS = {
@@ -95,10 +99,30 @@ Deno.serve(async (req) => {
       console.log(JSON.stringify({ task: "prune", ...out }));
       return json({ task: "prune", ...out, ms: Date.now() - started });
     }
+    if (body?.task === "targets") {
+      const mountains = await store.activeMountains();
+      return json({
+        targets: mountains.map((m) => ({ slug: m.slug, url: m.conditions_url })),
+      });
+    }
+    if (body?.task === "push") {
+      const slug = typeof body.slug === "string" ? body.slug : "";
+      const m = slug ? await store.mountainBySlug(slug) : null;
+      if (!m) return json({ error: `no mountain ${slug || "(missing slug)"}` }, 404);
+      const result = await ingestPushed(deps, m, {
+        slug,
+        html: typeof body.html === "string" ? body.html : undefined,
+        httpStatus: typeof body.http_status === "number" ? body.http_status : null,
+        error: typeof body.error === "string" ? body.error.slice(0, 500) : undefined,
+      });
+      console.log(JSON.stringify({ task: "push", ...result }));
+      return json({ task: "push", result, ms: Date.now() - started });
+    }
     const archiveOnly = ["1", "true"].includes(url.searchParams.get("archive_only") ?? "");
     const results = await ingestAll(deps, {
       archiveOnly,
       slugs: url.searchParams.getAll("slug"),
+      conditions: body?.conditions !== false,
     });
     // One log line per mountain, visible in the function's logs.
     for (const r of results) console.log(JSON.stringify(r));
