@@ -138,6 +138,17 @@ export function supabaseStore(db: Client): Store {
         );
     },
 
+    async syncAlerts(mountainId, fetchedAt, alerts) {
+      const n = check(
+        await db.rpc("sync_weather_alerts", {
+          p_mountain_id: mountainId,
+          p_fetched_at: fetchedAt,
+          p_alerts: JSON.parse(JSON.stringify(alerts)),
+        }),
+      );
+      return Number(n ?? 0);
+    },
+
     async archive(path, html) {
       check(
         await db.storage.from(RAW_BUCKET).upload(path, new Blob([html], { type: "text/html" }), {

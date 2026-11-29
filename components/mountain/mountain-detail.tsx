@@ -123,6 +123,7 @@ export function MountainDetail({
   range,
   compare,
   actions,
+  notice,
   trailFollows,
 }: {
   rows: MountainDetailRows;
@@ -132,6 +133,8 @@ export function MountainDetail({
   compare: boolean;
   /** Controls shown beside the name, such as the follow button. */
   actions?: ReactNode;
+  /** Shown under the header, such as NWS weather alerts. */
+  notice?: ReactNode;
   /** The viewer's followed trails here; omit to hide trail follow controls. */
   trailFollows?: readonly { trail_key: string; trail_name: string }[] | null;
 }) {
@@ -191,6 +194,8 @@ export function MountainDetail({
           now={now}
         />
       </header>
+
+      {notice}
 
       <section aria-labelledby="now" className="space-y-4">
         <h2 id="now" className="sr-only">

@@ -15,6 +15,8 @@ import {
 } from "@/lib/dashboard/format";
 import type { DashboardMountain } from "@/lib/dashboard/types";
 import { FollowButton } from "@/components/follow-button";
+import { WeatherAlertBadge } from "@/components/weather-alerts";
+import type { WeatherAlert } from "@/lib/alerts/types";
 import { FreshnessBadge } from "@/components/freshness-badge";
 import { GoDayBadge, GoDayReasons } from "@/components/go-day";
 import { WeatherIcon } from "./weather-icon";
@@ -114,10 +116,13 @@ export function MountainCard({
   m,
   now,
   following = null,
+  alerts = [],
 }: {
   m: DashboardMountain;
   now: Date;
   following?: boolean | null;
+  /** Active NWS winter alerts, worst first. */
+  alerts?: readonly WeatherAlert[];
 }) {
   return (
     <article className="flex w-full flex-col gap-4 rounded-xl border border-black/10 p-4 dark:border-white/15">
@@ -131,6 +136,11 @@ export function MountainCard({
           <p className={`text-sm ${muted}`}>
             {m.region}, {m.state}
           </p>
+          {alerts.length > 0 && (
+            <p className="mt-1">
+              <WeatherAlertBadge alerts={alerts} />
+            </p>
+          )}
           {m.goDay && (
             <div className="mt-1.5">
               <GoDayBadge s={m.goDay} />

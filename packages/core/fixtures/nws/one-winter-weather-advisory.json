@@ -1,0 +1,61 @@
+{
+  "@context": [
+    "https://geojson.org/geojson-ld/geojson-context.jsonld",
+    {
+      "@version": "1.1",
+      "wx": "https://api.weather.gov/ontology#",
+      "@vocab": "https://api.weather.gov/ontology#"
+    }
+  ],
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.e0683d06e31b5c740a2c28f045fdb1cf270e5807.003.1",
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.e0683d06e31b5c740a2c28f045fdb1cf270e5807.003.1",
+        "@type": "wx:Alert",
+        "id": "urn:oid:2.49.0.1.840.0.e0683d06e31b5c740a2c28f045fdb1cf270e5807.003.1",
+        "areaDesc": "Gore and Elk Mountains/Central Mountain Valleys",
+        "affectedZones": [
+          "https://api.weather.gov/zones/forecast/COZ010"
+        ],
+        "sent": "2026-11-28T20:57:00-07:00",
+        "effective": "2026-11-28T20:57:00-07:00",
+        "onset": "2026-11-28T20:57:00-07:00",
+        "expires": "2026-11-29T05:00:00-07:00",
+        "ends": "2026-11-29T05:00:00-07:00",
+        "status": "Actual",
+        "messageType": "Update",
+        "category": "Met",
+        "severity": "Moderate",
+        "certainty": "Likely",
+        "urgency": "Expected",
+        "event": "Winter Weather Advisory",
+        "sender": "w-nws.webmaster@noaa.gov",
+        "senderName": "NWS Grand Junction CO",
+        "headline": "Winter Weather Advisory issued November 28 at 8:57PM MST until November 29 at 5:00AM MST by NWS Grand Junction CO",
+        "description": "* WHAT...Snow. Additional snow accumulations up to one inch. Winds\ngusting as high as 35 mph.\n\n* WHERE...Gore and Elk Mountains/Central Mountain Valleys.\n\n* WHEN...Until 5 AM MST Sunday.\n\n* IMPACTS...Plan on slippery road conditions.",
+        "instruction": "Slow down and use caution while traveling. The latest road conditions\nfor the state you are calling from can be obtained by calling 5 1 1.",
+        "response": "Execute",
+        "note": null,
+        "parameters": {
+          "NWSheadline": [
+            "WINTER WEATHER ADVISORY REMAINS IN EFFECT UNTIL 5 AM MST SUNDAY"
+          ],
+          "VTEC": [
+            "/O.CON.KGJT.WW.Y.0021.000000T0000Z-261129T1200Z/"
+          ],
+          "eventEndingTime": [
+            "2026-11-29T05:00:00-07:00"
+          ]
+        },
+        "scope": "Public",
+        "web": "http://www.weather.gov"
+      }
+    }
+  ],
+  "title": "Current watches, warnings, and advisories for Gore and Elk Mountains/Central Mountain Valleys (COZ010) CO",
+  "updated": "2026-11-29T07:51:50+00:00"
+}

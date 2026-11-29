@@ -668,6 +668,64 @@ export type Database = {
           },
         ];
       };
+      weather_alerts: {
+        Row: {
+          cleared_at: string | null;
+          ends: string | null;
+          event: string;
+          fetched_at: string;
+          first_seen_at: string;
+          headline: string | null;
+          id: number;
+          mountain_id: number;
+          nws_id: string;
+          onset: string | null;
+          severity: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cleared_at?: string | null;
+          ends?: string | null;
+          event: string;
+          fetched_at: string;
+          first_seen_at?: string;
+          headline?: string | null;
+          id?: never;
+          mountain_id: number;
+          nws_id: string;
+          onset?: string | null;
+          severity?: string;
+        };
+        Update: {
+          cleared_at?: string | null;
+          ends?: string | null;
+          event?: string;
+          fetched_at?: string;
+          first_seen_at?: string;
+          headline?: string | null;
+          id?: never;
+          mountain_id?: number;
+          nws_id?: string;
+          onset?: string | null;
+          severity?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "weather_alerts_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "mountains";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "weather_alerts_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "latest_conditions";
+            referencedColumns: ["mountain_id"];
+          },
+        ];
+      };
       weather_observations: {
         Row: {
           elevation: string;
@@ -771,6 +829,37 @@ export type Database = {
           },
         ];
       };
+      active_weather_alerts: {
+        Row: {
+          ends: string | null;
+          event: string | null;
+          fetched_at: string | null;
+          first_seen_at: string | null;
+          headline: string | null;
+          id: number | null;
+          mountain_id: number | null;
+          nws_id: string | null;
+          onset: string | null;
+          severity: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "weather_alerts_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "mountains";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "weather_alerts_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "latest_conditions";
+            referencedColumns: ["mountain_id"];
+          },
+        ];
+      };
       daily_trail_difficulty: {
         Row: {
           day: string | null;
@@ -845,6 +934,10 @@ export type Database = {
       };
       ingest_secret_matches: { Args: { p_secret: string }; Returns: boolean };
       invoke_ingest: { Args: { p_body?: Json }; Returns: number };
+      sync_weather_alerts: {
+        Args: { p_alerts: Json; p_fetched_at: string; p_mountain_id: number };
+        Returns: number;
+      };
     };
     Enums: {
       [_ in never]: never;

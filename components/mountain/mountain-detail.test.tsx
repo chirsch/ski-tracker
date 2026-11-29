@@ -342,3 +342,21 @@ describe("MountainDetail", () => {
     });
   });
 });
+
+describe("MountainDetail notice", () => {
+  it("renders the notice after the header", () => {
+    const html = renderToStaticMarkup(
+      <MountainDetail
+        rows={DETAIL_ROWS}
+        now={DETAIL_NOW}
+        today={DETAIL_TODAY}
+        range="7d"
+        compare={false}
+        notice={<p id="alert-notice">Winter Storm Warning</p>}
+      />,
+    );
+    expect(html.indexOf('id="alert-notice"')).toBeGreaterThan(
+      html.indexOf("</header>"),
+    );
+  });
+});

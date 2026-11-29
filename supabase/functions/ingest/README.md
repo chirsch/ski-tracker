@@ -14,6 +14,13 @@ For each mountain, in parallel:
    snapshot, lifts and trails in one transaction (`ski.ingest_conditions`).
    The run's `changes` column says what moved, e.g. `{"lifts open 2 → 4"}`.
 4. Fetch Open-Meteo for base and summit; insert the observation and forecasts.
+   Alongside it, fetch the NWS alerts at the mountain's point
+   (`api.weather.gov/alerts/active?point=…`, UA
+   `SkiTracker/0.1 (https://ski.hirschris.com)`), keep the winter ones and
+   sync them with `ski.sync_weather_alerts`: new alerts are added, ones that
+   dropped out of the feed get `cleared_at`. A failed NWS call is logged as
+   `alerts: …` and leaves the stored alerts alone. The site reads
+   `ski.active_weather_alerts`.
 5. Finish the `scrape_runs` row. A failing page or Open-Meteo call is logged on
    that mountain's run and never stops the others.
 
