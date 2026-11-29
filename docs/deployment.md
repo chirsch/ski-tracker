@@ -8,9 +8,11 @@ The Next.js app deploys to Vercel from this repository.
 | Vercel project    | `ski-tracker`, linked to `chirsch/ski-tracker`                              |
 | Production branch | `main` (every merge to `main` deploys production)                           |
 | Previews          | Every pushed branch and PR gets a preview deployment                        |
-| Production URL    | https://ski-tracker-henna.vercel.app (also `ski-tracker-hirschris.vercel.app`) |
+| Production URL    | https://ski.hirschris.com (also `ski-tracker-henna.vercel.app` and `ski-tracker-hirschris.vercel.app`) |
 | Preview URLs      | `https://ski-tracker-git-<branch>-hirschris.vercel.app` and per-commit URLs |
 | Framework / Node  | Next.js. Node follows `engines` in `package.json` (`>=22` resolves to the newest Vercel offers) |
+
+`ski.hirschris.com` is a CNAME at the DNS host (GoDaddy) pointing to the target Vercel shows for the domain.
 
 Preview deployments are behind Vercel Authentication (only members of the Vercel team can open them). The production URL is public; the app itself gates data behind Supabase login (T6).
 
@@ -32,8 +34,7 @@ To pull them for local dev: `vercel env pull .env.local` (or copy `.env.example`
 The shared Supabase project serves Mixtionary too, so **add to** the allow-list (Authentication > URL Configuration > Redirect URLs); never replace it, and leave the Site URL as Mixtionary's.
 
 ```
-https://ski-tracker-henna.vercel.app/**
-https://ski-tracker-hirschris.vercel.app/**
+https://ski.hirschris.com/**
 https://ski-tracker-*-hirschris.vercel.app/**
 http://localhost:3000/**
 ```
