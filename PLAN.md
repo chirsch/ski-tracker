@@ -89,19 +89,19 @@ Tasks in the same wave can run **in parallel**. Each task's brief, with its acce
 
 | ID | Task | Wave | Depends on | Needs Chris? |
 |---|---|---|---|---|
-| T0 | Repo scaffold: Next.js, Tailwind, lint/test, CI, Supabase CLI folder | 1 | none | no |
-| T1 | Create the Supabase project and the shared access schema | 1 | none | **yes: approve project creation** |
-| T3 | ORDA conditions parser and fixtures | 1 | none | maybe: fixture capture |
-| T4 | Open-Meteo client | 1 | none | no |
-| T10 | Ticket price spike (Accesso) | 1 | none | no |
-| T2 | `ski` schema, RLS, seed the 3 mountains | 2 | T1 | no |
-| T6 | Auth and app access gate in Next.js | 2 | T0, T1 | no |
-| T11 | Vercel project, env vars, preview deploys | 2 | T0, T1 | **yes: link the Vercel project** |
-| T5 | `ingest` Edge Function and hourly pg_cron | 3 | T2, T3, T4 | no |
-| T7 | Dashboard page | 3 | T2, T6 | no |
-| T9 | Admin: manage mountains, invite friends | 3 | T2, T6 | no |
-| T8 | Mountain detail page with history charts | 4 | T7 | no |
-| T12 | Cadence review after about 2 weeks of data, then tune the schedule | 5 | T5 | yes: review |
+| T0 (#1) | Repo scaffold: Next.js, Tailwind, lint/test, CI, Supabase CLI folder | 1 | none | no |
+| T1 (#2) | Create the Supabase project and the shared access schema | 1 | none | **yes: approve project creation** |
+| T3 (#4) | ORDA conditions parser and fixtures | 1 | none | maybe: fixture capture |
+| T4 (#5) | Open-Meteo client | 1 | none | no |
+| T10 (#11) | Ticket price spike (Accesso) | 1 | none | no |
+| T2 (#3) | `ski` schema, RLS, seed the 3 mountains | 2 | T1 | no |
+| T6 (#7) | Auth and app access gate in Next.js | 2 | T0, T1 | no |
+| T11 (#12) | Vercel project, env vars, preview deploys | 2 | T0, T1 | **yes: link the Vercel project** |
+| T5 (#6) | `ingest` Edge Function and hourly pg_cron | 3 | T2, T3, T4 | no |
+| T7 (#8) | Dashboard page | 3 | T2, T6 | no |
+| T9 (#10) | Admin: manage mountains, invite friends | 3 | T2, T6 | no |
+| T8 (#9) | Mountain detail page with history charts | 4 | T7 | no |
+| T12 (#13) | Cadence review after about 2 weeks of data, then tune the schedule | 5 | T5 | yes: review |
 
 Migrations for T2 can be written in parallel with T1, but they can only be **applied** after T1.
 
