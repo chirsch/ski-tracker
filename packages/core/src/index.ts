@@ -60,6 +60,13 @@ export {
   type GoDayReason,
   type GoDayScore,
 } from "./goDay.ts";
+export {
+  rankPlanner,
+  type PlannerMountain,
+  type PlannerRank,
+  type PlannerResult,
+  type PlannerScore,
+} from "./planner.ts";
 export { startOfLocalDay } from "./time.ts";
 export {
   diffSnapshots,
