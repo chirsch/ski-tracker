@@ -1,9 +1,14 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DETAIL_ROWS, DETAIL_NOW, DETAIL_TODAY } from "@/lib/mountain/fixtures";
 import type { AccuracyRow } from "@/lib/mountain/types";
 import { ForecastAccuracySection } from "./forecast-accuracy";
 import { MountainDetail } from "./mountain-detail";
+
+// MountainDetail renders the trail follow buttons, whose server action is server-only.
+vi.mock("@/app/trail-follows/actions", () => ({
+  setTrailFollow: async () => ({ status: "idle" }),
+}));
 
 function text(rows: AccuracyRow[], today = "2026-12-20") {
   return renderToStaticMarkup(
