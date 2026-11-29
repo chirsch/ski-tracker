@@ -27,6 +27,7 @@ import type { CurrentWeather } from "@/lib/mountain/types";
 import { ForecastTable } from "./forecast-table";
 import { HistorySection } from "./history-section";
 import { LiftTable, TrailTable } from "./terrain-tables";
+import { WebcamsSection } from "./webcams-section";
 
 const muted = "text-black/60 dark:text-white/60";
 
@@ -224,6 +225,8 @@ export function MountainDetail({
           />
         </div>
       </section>
+
+      <WebcamsSection webcams={rows.webcams} name={m.name} />
 
       {breakdown && <TrailBreakdownTable b={breakdown} />}
 

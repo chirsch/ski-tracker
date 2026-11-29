@@ -60,6 +60,31 @@ describe("MountainDetail", () => {
     expect(text).toContain("gusts 35");
   });
 
+  it("links to the resort's webcams, with a still only when one is set", () => {
+    const { html, text } = render();
+    expect(text).toContain("Webcams");
+    expect(text).toContain("Summit Watch ↗");
+    expect(text).toContain("Legacy Lodge");
+    expect(count(html, 'href="https://whiteface.com/mountain/webcams/"')).toBe(
+      2,
+    );
+    expect(html).not.toContain("<img");
+
+    const withStill = render({
+      ...DETAIL_ROWS,
+      webcams: [
+        {
+          id: 9,
+          label: "Base",
+          page_url: "https://example.com/cams",
+          image_url: "https://example.com/base.jpg",
+        },
+      ],
+    });
+    expect(withStill.html).toContain('src="https://example.com/base.jpg"');
+    expect(withStill.html).toContain('alt="Whiteface Base webcam"');
+  });
+
   it("shows a 7-day forecast at base and summit", () => {
     const { html, text } = render();
     const table = html.slice(
@@ -129,6 +154,7 @@ describe("MountainDetail", () => {
       forecasts: [],
       daily: [],
       difficultyDaily: [],
+      webcams: [],
     };
     const { text, html } = render(rows, "30d");
     expect(html).not.toContain("Trails open by difficulty");
@@ -136,6 +162,7 @@ describe("MountainDetail", () => {
     expect(text).toContain("No forecast yet.");
     expect(text).toContain("No lift report yet.");
     expect(text).toContain("No trail report yet.");
+    expect(text).toContain("No webcams listed for this mountain yet.");
     expect(text).toContain("no reports yet");
     expect(count(text, "No data for this range yet")).toBe(5);
     expect(text).not.toContain("Compare last season");

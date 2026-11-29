@@ -107,3 +107,12 @@ export interface DetailForecastDay {
   base: ForecastCell | null;
   summit: ForecastCell | null;
 }
+
+/** A link to one of the resort's webcams (ski.mountain_webcams). */
+export interface WebcamRow {
+  id: number;
+  label: string;
+  page_url: string;
+  /** A still image the resort allows embedding; null means link only. */
+  image_url: string | null;
+}
