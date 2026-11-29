@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TrailBreakdownStrip } from "@/components/difficulty";
 import {
   dayLabel,
   formatCount,
@@ -139,6 +140,8 @@ export function MountainCard({
         />
         <Stat label="24h snow" value={formatInches(m.newSnow24hIn)} />
       </dl>
+
+      {m.trailBreakdown && <TrailBreakdownStrip b={m.trailBreakdown} />}
 
       {m.surfacePrimary && (
         <p className="text-sm">

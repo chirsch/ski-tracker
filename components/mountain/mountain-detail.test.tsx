@@ -126,8 +126,10 @@ describe("MountainDetail", () => {
       weather: [],
       forecasts: [],
       daily: [],
+      difficultyDaily: [],
     };
-    const { text } = render(rows, "30d");
+    const { text, html } = render(rows, "30d");
+    expect(html).not.toContain("Trails open by difficulty");
     expect(text).toContain("No report yet");
     expect(text).toContain("No forecast yet.");
     expect(text).toContain("No lift report yet.");
@@ -135,6 +137,31 @@ describe("MountainDetail", () => {
     expect(text).toContain("no reports yet");
     expect(count(text, "No data for this range yet")).toBe(5);
     expect(text).not.toContain("Compare last season");
+  });
+
+  it("links the resort's website", () => {
+    const { html } = render();
+    expect(html).toContain('href="https://whiteface.com/"');
+    expect(html).toContain(">whiteface.com</a>");
+  });
+
+  it("breaks trails down by difficulty, counting a repeated trail once", () => {
+    const { html, text } = render();
+    expect(text).toContain(
+      "Trails open by difficulty Difficulty Open Share open Easier 1 of 2 More Difficult 1 of 1 Most Difficult 0 of 0 Expert Only 0 of 1",
+    );
+    // The trail list also shows Excelsior once.
+    expect(text).toContain("Trails 2 of 4 open");
+    expect(count(text, "Excelsior")).toBe(1);
+    const c = chart(html, "Trails open by difficulty");
+    for (const label of [
+      "Easier",
+      "More Difficult",
+      "Most Difficult",
+      "Expert Only",
+    ]) {
+      expect(c).toContain(label);
+    }
   });
 
   it("offers last season and overlays it when asked", () => {

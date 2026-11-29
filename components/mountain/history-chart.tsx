@@ -10,7 +10,7 @@ import {
 } from "react";
 import { niceTicks, segments } from "@/lib/mountain/history";
 
-export type SeriesTone = "1" | "2" | "past";
+export type SeriesTone = "1" | "2" | "3" | "4" | "past";
 
 export interface ChartSeries {
   id: string;
@@ -41,6 +41,8 @@ export interface HistoryChartProps {
 const TONE_VAR: Record<SeriesTone, string> = {
   "1": "var(--chart-1)",
   "2": "var(--chart-2)",
+  "3": "var(--chart-3)",
+  "4": "var(--chart-4)",
   past: "var(--chart-past)",
 };
 

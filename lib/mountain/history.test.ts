@@ -3,6 +3,7 @@ import { daily, DETAIL_ROWS, DETAIL_TODAY } from "./fixtures";
 import {
   buildHistory,
   daysBetween,
+  difficultyHistory,
   earliestNeeded,
   niceTicks,
   parseCompare,
@@ -153,5 +154,28 @@ describe("niceTicks", () => {
     const t = niceTicks(12, 12);
     expect(t[0]).toBeLessThan(12);
     expect(t[t.length - 1]).toBeGreaterThan(12);
+  });
+});
+
+describe("difficultyHistory", () => {
+  const days = daysBetween("2026-11-24", "2026-11-29");
+
+  it("lays each difficulty out on the days, with gaps as nulls", () => {
+    const s = difficultyHistory(DETAIL_ROWS.difficultyDaily, days)!;
+    expect(s.map((x) => x.label)).toEqual([
+      "Easier",
+      "More Difficult",
+      "Most Difficult",
+      "Expert Only",
+    ]);
+    expect(s[0]!.values).toEqual([1, 2, 3, null, null, 4]);
+    expect(s[1]!.values).toEqual([0, 2, 4, null, null, 6]);
+  });
+
+  it("is null when no day has data", () => {
+    expect(difficultyHistory([], days)).toBeNull();
+    expect(
+      difficultyHistory(DETAIL_ROWS.difficultyDaily, ["2026-11-27"]),
+    ).toBeNull();
   });
 });

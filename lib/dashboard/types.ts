@@ -1,4 +1,4 @@
-import type { SkiDatabase } from "@ski/core";
+import type { SkiDatabase, TrailBreakdown } from "@ski/core";
 
 type Ski = SkiDatabase["ski"];
 
@@ -20,6 +20,11 @@ export type ForecastRow = Pick<
 export type TicketRow = Pick<
   Ski["Tables"]["ticket_prices"]["Row"],
   "mountain_id" | "ski_date" | "price_usd" | "product"
+>;
+
+export type TrailStatusRow = Pick<
+  Ski["Tables"]["trail_status"]["Row"],
+  "snapshot_id" | "name" | "difficulty" | "status" | "area"
 >;
 
 export interface ForecastDay {
@@ -55,6 +60,8 @@ export interface DashboardMountain {
   liftsTotal: number | null;
   trailsOpen: number | null;
   trailsTotal: number | null;
+  /** Open of total per difficulty, from the latest snapshot's trail rows; null without any. */
+  trailBreakdown: TrailBreakdown | null;
   baseDepthMinIn: number | null;
   baseDepthMaxIn: number | null;
   newSnow24hIn: number | null;

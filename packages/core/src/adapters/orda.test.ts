@@ -63,8 +63,16 @@ describe("parseOrdaConditions: Whiteface (open)", () => {
   });
 
   it("parses trails with difficulty, area and features", () => {
-    expect(r.trails).toHaveLength(106);
-    expect(r.trails.filter((t) => t.status === "open")).toHaveLength(10);
+    // 106 rows on the page; 6 park runs are listed twice (once under "Terrain Parks").
+    expect(r.trails).toHaveLength(100);
+    expect(r.trails.filter((t) => t.status === "open")).toHaveLength(9);
+    expect(r.trails.filter((t) => t.name === "Mixing Bowl")).toEqual([
+      expect.objectContaining({
+        area: "Lower Mountain",
+        status: "open",
+        features: ["Freestyle Area"],
+      }),
+    ]);
     expect(r.trails.find((t) => t.name === "Boreen")).toEqual({
       name: "Boreen",
       difficulty: "Easier",

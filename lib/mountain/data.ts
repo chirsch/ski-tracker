@@ -2,10 +2,11 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, localDate } from "@/lib/dashboard/format";
 import { DETAIL_FORECAST_DAYS } from "./assemble";
-import { earliestNeeded } from "./history";
+import { earliestNeeded, seasonStart } from "./history";
 import type {
   DailyRow,
   DetailForecastRow,
+  DifficultyDailyRow,
   DetailWeatherRow,
   LatestConditionsRow,
   LiftRow,
@@ -25,6 +26,8 @@ export interface MountainDetailRows {
   weather: DetailWeatherRow[];
   forecasts: DetailForecastRow[];
   daily: DailyRow[];
+  /** Trails open per difficulty per day; empty if the view isn't there yet. */
+  difficultyDaily: DifficultyDailyRow[];
 }
 
 export type MountainDetailResult =
@@ -41,6 +44,41 @@ function rowsOf<T>(
     return [];
   }
   return (res.data ?? []) as T[];
+}
+
+const PAGE = 1000;
+
+/**
+ * This season's (or the last 30 days') trails open by difficulty. Up to six
+ * rows a day, so it is read in pages to stay under the API's per-request row
+ * cap. Any error (for example the view not applied yet) gives an empty list.
+ */
+async function loadDifficultyDaily(
+  ski: ReturnType<Awaited<ReturnType<typeof createClient>>["schema"]>,
+  mountainId: number,
+  from: string,
+  to: string,
+): Promise<DifficultyDailyRow[]> {
+  const out: DifficultyDailyRow[] = [];
+  for (let page = 0; page < 5; page++) {
+    const res = await ski
+      .from("daily_trail_difficulty")
+      .select("day, difficulty, max_open, total")
+      .eq("mountain_id", mountainId)
+      .gte("day", from)
+      .lte("day", to)
+      .order("day")
+      .order("difficulty")
+      .range(page * PAGE, page * PAGE + PAGE - 1);
+    if (res.error) {
+      console.error("daily_trail_difficulty failed:", res.error.message);
+      return [];
+    }
+    const rows = (res.data ?? []) as DifficultyDailyRow[];
+    out.push(...rows);
+    if (rows.length < PAGE) break;
+  }
+  return out;
 }
 
 /**
@@ -73,45 +111,54 @@ export async function loadMountainDetail(
   const mountain = m.data as MountainRow;
   const today = localDate(now, mountain.timezone);
 
-  const [latest, weather, forecasts, daily] = await Promise.all([
-    ski
-      .from("latest_conditions")
-      .select("*")
-      .eq("mountain_id", mountain.id)
-      .maybeSingle(),
-    ski
-      .from("weather_observations")
-      .select(
-        "observed_at, elevation, temp_f, feels_like_f, wind_mph, gust_mph, weather_code",
-      )
-      .eq("mountain_id", mountain.id)
-      .gte(
-        "observed_at",
-        new Date(now.getTime() - WEATHER_WINDOW_MS).toISOString(),
-      )
-      .lte("observed_at", now.toISOString()),
-    ski
-      .from("forecasts")
-      .select(
-        "fetched_at, elevation, forecast_date, hi_f, lo_f, snowfall_in, precip_prob, wind_max_mph, weather_code",
-      )
-      .eq("mountain_id", mountain.id)
-      .gte(
-        "fetched_at",
-        new Date(now.getTime() - FORECAST_WINDOW_MS).toISOString(),
-      )
-      .gte("forecast_date", today)
-      .lte("forecast_date", addDays(today, DETAIL_FORECAST_DAYS - 1)),
-    ski
-      .from("daily_conditions")
-      .select(
-        "day, lifts_open, lifts_total, trails_open, trails_total, max_lifts_open, max_trails_open, base_depth_min_in, base_depth_max_in, new_snow_24h_in, max_new_snow_24h_in, base_temp_f, summit_temp_f",
-      )
-      .eq("mountain_id", mountain.id)
-      .gte("day", earliestNeeded(today))
-      .lte("day", today)
-      .order("day"),
-  ]);
+  const [latest, weather, forecasts, daily, difficultyDaily] =
+    await Promise.all([
+      ski
+        .from("latest_conditions")
+        .select("*")
+        .eq("mountain_id", mountain.id)
+        .maybeSingle(),
+      ski
+        .from("weather_observations")
+        .select(
+          "observed_at, elevation, temp_f, feels_like_f, wind_mph, gust_mph, weather_code",
+        )
+        .eq("mountain_id", mountain.id)
+        .gte(
+          "observed_at",
+          new Date(now.getTime() - WEATHER_WINDOW_MS).toISOString(),
+        )
+        .lte("observed_at", now.toISOString()),
+      ski
+        .from("forecasts")
+        .select(
+          "fetched_at, elevation, forecast_date, hi_f, lo_f, snowfall_in, precip_prob, wind_max_mph, weather_code",
+        )
+        .eq("mountain_id", mountain.id)
+        .gte(
+          "fetched_at",
+          new Date(now.getTime() - FORECAST_WINDOW_MS).toISOString(),
+        )
+        .gte("forecast_date", today)
+        .lte("forecast_date", addDays(today, DETAIL_FORECAST_DAYS - 1)),
+      ski
+        .from("daily_conditions")
+        .select(
+          "day, lifts_open, lifts_total, trails_open, trails_total, max_lifts_open, max_trails_open, base_depth_min_in, base_depth_max_in, new_snow_24h_in, max_new_snow_24h_in, base_temp_f, summit_temp_f",
+        )
+        .eq("mountain_id", mountain.id)
+        .gte("day", earliestNeeded(today))
+        .lte("day", today)
+        .order("day"),
+      loadDifficultyDaily(
+        ski,
+        mountain.id,
+        seasonStart(today) < addDays(today, -29)
+          ? seasonStart(today)
+          : addDays(today, -29),
+        today,
+      ),
+    ]);
 
   const latestRow = latest.error
     ? (console.error("latest_conditions failed:", latest.error.message), null)
@@ -151,6 +198,7 @@ export async function loadMountainDetail(
       weather: rowsOf<DetailWeatherRow>("weather_observations", weather),
       forecasts: rowsOf<DetailForecastRow>("forecasts", forecasts),
       daily: rowsOf<DailyRow>("daily_conditions", daily),
+      difficultyDaily,
     },
   };
 }

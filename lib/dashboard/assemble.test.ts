@@ -61,6 +61,19 @@ describe("assembleDashboard", () => {
     expect(b.cheapestTicket).toBeNull();
   });
 
+  it("counts the latest snapshot's trails by difficulty, each trail once", () => {
+    const b = bySlug("whiteface").trailBreakdown!;
+    expect(b.byDifficulty.map((d) => [d.label, d.open, d.total])).toEqual([
+      ["Easier", 2, 2],
+      ["More Difficult", 1, 2],
+      ["Most Difficult", 0, 1],
+      ["Expert Only", 0, 1],
+    ]);
+    expect(b.nordic).toEqual({ open: 0, total: 1 });
+    expect(bySlug("belleayre").trailBreakdown).toBeNull();
+    expect(bySlug("gore").trailBreakdown).toBeNull();
+  });
+
   it("handles a mountain that has never been scraped", () => {
     const g = bySlug("gore");
     expect(g.hasReport).toBe(false);

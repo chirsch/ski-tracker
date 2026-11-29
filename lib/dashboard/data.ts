@@ -8,6 +8,7 @@ import type {
   ForecastRow,
   LatestConditionsRow,
   TicketRow,
+  TrailStatusRow,
   WeatherRow,
 } from "./types";
 
@@ -53,11 +54,14 @@ export async function loadDashboard(): Promise<DashboardResult> {
   if (rows.length === 0) return { ok: true, mountains: [], now, followedIds };
 
   const ids = rows.map((r) => r.mountain_id);
+  const snapshotIds = rows
+    .map((r) => r.snapshot_id)
+    .filter((id): id is number => id != null);
   // Day bounds in UTC, widened by a day either side; assembleDashboard trims
   // them to each mountain's own local "today".
   const utcToday = now.toISOString().slice(0, 10);
 
-  const [weather, forecasts, ...tickets] = await Promise.all([
+  const [weather, forecasts, trails, ...tickets] = await Promise.all([
     ski
       .from("weather_observations")
       .select("mountain_id, observed_at, temp_f, weather_code")
@@ -81,6 +85,17 @@ export async function loadDashboard(): Promise<DashboardResult> {
       )
       .gte("forecast_date", addDays(utcToday, -1))
       .lte("forecast_date", addDays(utcToday, FORECAST_DAYS)),
+    // One query per latest snapshot (about a hundred rows each), so a
+    // growing mountain list never runs into the API's per-request row cap.
+    Promise.all(
+      snapshotIds.map((id) =>
+        ski
+          .from("trail_status")
+          .select("snapshot_id, name, difficulty, status, area")
+          .eq("snapshot_id", id)
+          .order("id"),
+      ),
+    ),
     // One small query per mountain: the cheapest row only, instead of every
     // observation of every date.
     ...rows.map((r) => {
@@ -123,6 +138,9 @@ export async function loadDashboard(): Promise<DashboardResult> {
         conditions: rows,
         weather: rowsOf<WeatherRow>("weather_observations", weather),
         forecasts: rowsOf<ForecastRow>("forecasts", forecasts),
+        trails: trails.flatMap((t) =>
+          rowsOf<TrailStatusRow>("trail_status", t),
+        ),
         tickets: tickets.flatMap((t) => rowsOf<TicketRow>("ticket_prices", t)),
       },
       now,
