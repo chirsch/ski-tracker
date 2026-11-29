@@ -151,7 +151,7 @@ export function HistorySection({
       <div className="grid gap-8 md:grid-cols-2">
         <HistoryChart
           title="Base depth"
-          caption="Reported range; the line is the deepest figure"
+          caption="Shaded from the shallowest to the deepest reported figure; the line is the deepest"
           unit="in"
           kind="line"
           days={days}
