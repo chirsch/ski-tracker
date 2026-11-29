@@ -16,7 +16,7 @@
 // It fetches and parses that mountain and writes nothing.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "@supabase/supabase-js";
-import type { SkiDatabase } from "@ski/core";
+import { pageUrls, type SkiDatabase } from "@ski/core";
 import { dryRun, ingestAll, ingestPushed, pruneRaw } from "./ingest.ts";
 import { supabaseStore } from "./store.ts";
 
@@ -102,7 +102,12 @@ Deno.serve(async (req) => {
     if (body?.task === "targets") {
       const mountains = await store.activeMountains();
       return json({
-        targets: mountains.map((m) => ({ slug: m.slug, url: m.conditions_url })),
+        // `url` is the first page, kept for collectors that predate `urls`.
+        targets: mountains.map((m) => ({
+          slug: m.slug,
+          url: m.conditions_url,
+          urls: pageUrls(m),
+        })),
       });
     }
     if (body?.task === "push") {

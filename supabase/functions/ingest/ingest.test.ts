@@ -5,6 +5,7 @@ import type { ConditionsReport, ForecastRow, WeatherObservationRow } from "@ski/
 import {
   describeChanges,
   dryRun,
+  fetchConditions,
   ingestAll,
   ingestPushed,
   pruneRaw,
@@ -373,5 +374,46 @@ describe("helpers", () => {
     const next = { ...prev, liftsOpen: 4, newSnow24hIn: 3, reportUpdatedAt: "2026-11-29T14:00:00.000Z" } as unknown as ConditionsReport;
     expect(describeChanges(prev, next)).toEqual(["lifts open 2 → 4", "new snow 24h 0 → 3"]);
     expect(describeChanges(null, next)).toEqual(["first snapshot"]);
+  });
+});
+
+describe("mountains with more than one page (Vail)", () => {
+  const terrain = "https://www.stowe.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx";
+  const snow = "https://www.stowe.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx";
+  const stowe: Mountain = {
+    ...MOUNTAINS[0]!,
+    id: 9,
+    slug: "stowe",
+    conditions_url: terrain,
+    conditions_extra_urls: [snow],
+    adapter: "vail",
+  };
+  const pages = {
+    [terrain]: () => new Response(fx("vail/stowe-terrain-20261129.html")),
+    [snow]: () => new Response(fx("vail/stowe-snow-20261129.html")),
+  };
+
+  it("fetches both pages in order and parses them as one report", async () => {
+    const { fetch, calls } = fakeFetch(pages);
+    const res = await dryRun(fetch, stowe);
+    expect(calls.map((c) => c.url)).toEqual([terrain, snow]);
+    expect(res.error).toBeUndefined();
+    expect(res.report).toMatchObject({ liftsTotal: 12, trailsTotal: 130, baseDepthMinIn: 12 });
+  });
+
+  it("names the page that failed and stops there", async () => {
+    const { fetch, calls } = fakeFetch({ ...pages, [terrain]: () => new Response("busy", { status: 503 }) });
+    const page = await fetchConditions(fetch, stowe);
+    expect(page).toMatchObject({ ok: false, status: 503, url: terrain });
+    expect(calls).toHaveLength(1);
+    const res = await dryRun(fetch, stowe);
+    expect(res.error).toMatch(/^HTTP 503 from https:\/\/www\.stowe\.com\/.*terrain-and-lift-status/);
+  });
+
+  it("a single-page mountain is unchanged", async () => {
+    const { fetch, calls } = fakeFetch();
+    const page = await fetchConditions(fetch, MOUNTAINS[1]!);
+    expect(calls).toHaveLength(1);
+    expect(page.html).toBe(HTML[MOUNTAINS[1]!.conditions_url]);
   });
 });

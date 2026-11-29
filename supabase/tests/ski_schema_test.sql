@@ -5,7 +5,11 @@
 insert into auth.users (id, email, email_confirmed_at) values ('00000000-0000-0000-0000-000000000005','stranger@example.com', now());
 
 do $$ begin
-  assert (select count(*) from ski.mountains) = 3, 'three mountains seeded';
+  assert (select count(*) from ski.mountains) = 10, 'ten mountains seeded (3 ORDA, 7 Vail)';
+  assert (select count(*) from ski.mountains where adapter = 'vail' and cardinality(conditions_extra_urls) = 1) = 7,
+    'each Vail mountain lists its snow report page';
+  assert not exists (select 1 from ski.mountains where adapter = 'orda' and conditions_extra_urls <> '{}'),
+    'ORDA mountains have one page';
   assert exists (select 1 from storage.buckets where id = 'ski-raw' and not public), 'private ski-raw bucket';
 end $$;
 
@@ -58,8 +62,8 @@ end $$;
 -- Member: reads everything, can't write.
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
 do $$ begin
-  assert (select count(*) from ski.mountains) = 3, 'member sees 3 mountains';
-  assert (select count(*) from ski.latest_conditions) = 3, 'latest_conditions has one row per mountain';
+  assert (select count(*) from ski.mountains) = 10, 'member sees 10 mountains';
+  assert (select count(*) from ski.latest_conditions) = 10, 'latest_conditions has one row per mountain';
   assert (select lifts_open from ski.latest_conditions where slug = 'whiteface') = 1, 'latest whiteface snapshot';
   assert (select lifts_open from ski.latest_conditions where slug = 'gore') = 2, 'latest gore snapshot';
   assert (select last_run_status from ski.latest_conditions where slug = 'gore') = 'ok', 'latest run joined';
@@ -69,7 +73,7 @@ do $$ begin
            where m.slug = 'whiteface' and d.day = '2026-11-29') = 3, 'day uses its last local snapshot';
   assert (select max_lifts_open from ski.daily_conditions d join ski.mountains m on m.id = d.mountain_id
            where m.slug = 'whiteface' and d.day = '2026-11-29') = 4, 'day max';
-  assert (select count(*) from ski.ticket_prices) = 3, 'member reads prices';
+  assert (select count(*) from ski.ticket_prices) = 10, 'member reads prices (one per mountain)';
   begin
     update ski.mountains set active = false;
     assert not exists (select 1 from ski.mountains where not active), 'member update should change nothing';
@@ -84,7 +88,7 @@ end $$;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
 update ski.mountains set active = false where slug = 'gore';
 do $$ begin
-  assert (select count(*) from ski.latest_conditions) = 2, 'inactive mountains drop out of latest_conditions';
+  assert (select count(*) from ski.latest_conditions) = 9, 'inactive mountains drop out of latest_conditions';
 end $$;
 update ski.mountains set active = true where slug = 'gore';
 

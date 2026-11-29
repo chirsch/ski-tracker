@@ -297,6 +297,7 @@ export type Database = {
           active: boolean;
           adapter: string;
           base_elev_ft: number;
+          conditions_extra_urls: string[];
           conditions_url: string;
           created_at: string;
           id: number;
@@ -315,6 +316,7 @@ export type Database = {
           active?: boolean;
           adapter: string;
           base_elev_ft: number;
+          conditions_extra_urls?: string[];
           conditions_url: string;
           created_at?: string;
           id?: never;
@@ -332,6 +334,7 @@ export type Database = {
           active?: boolean;
           adapter?: string;
           base_elev_ft?: number;
+          conditions_extra_urls?: string[];
           conditions_url?: string;
           created_at?: string;
           id?: never;

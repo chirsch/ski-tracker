@@ -11,6 +11,8 @@ export {
   type AdapterName,
 } from "./adapters/index.ts";
 export { parseOrdaConditions } from "./adapters/orda.ts";
+export { parseVailConditions } from "./adapters/vail.ts";
+export { joinPages, pageUrls, PAGE_SEPARATOR } from "./pages.ts";
 export { contentHash, VOLATILE_FIELDS } from "./contentHash.ts";
 export type { Database as SkiDatabase } from "./db.types.ts";
 export {
