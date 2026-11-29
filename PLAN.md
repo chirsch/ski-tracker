@@ -10,7 +10,7 @@ Task status lives in **GitHub Issues** (one issue per task, labelled by wave). T
 |---|---|
 | Frontend | Next.js (App Router, TypeScript), Tailwind, deployed on Vercel |
 | Backend | Chris's existing **`mixtionary`** Supabase project (ref `advdcrhlosnajchgeoce`, us-east-1), turned into a **shared project**. The free plan's 2-project limit ruled out a new one. Mixtionary keeps `public`, and Ski Tracker uses `ski`. |
-| Auth | Supabase Auth, email magic link. Google sign-in can come later. |
+| Auth | Supabase Auth, email and password (Chris preferred this to magic links, 2026-11-29). Google sign-in can come later. |
 | Access control | `public.apps` + `public.app_members` + RLS helper `public.has_app_access(app_id, min_role)`. Each app keeps its data in its own Postgres schema (this one is `ski`). |
 | Scheduling | `pg_cron` + Supabase Edge Function, hourly. We don't use Vercel cron because the Hobby plan only allows daily jobs. |
 | Weather & forecast | [Open-Meteo](https://open-meteo.com/), which is free and needs no key. We query at base and summit elevation. |

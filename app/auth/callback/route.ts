@@ -1,6 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
-import { safeNextPath } from "@/lib/auth/routes";
+import { RESET_PASSWORD_PATH, safeNextPath } from "@/lib/auth/routes";
 import { createClient } from "@/lib/supabase/server";
 
 const OTP_TYPES: readonly EmailOtpType[] = [
@@ -13,9 +13,10 @@ const OTP_TYPES: readonly EmailOtpType[] = [
 ];
 
 /**
- * Lands the magic link. The default Supabase email template sends `?code=`
- * (PKCE). A template that links here with `?token_hash=&type=` also works,
- * and that form survives opening the link in a different browser.
+ * Lands the links in sign-up confirmation and password-reset emails. The
+ * default Supabase templates send `?code=` (PKCE), which only works in the
+ * browser that asked for the email. A template that links here with
+ * `?token_hash=&type=` also works, in any browser.
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
@@ -40,7 +41,8 @@ export async function GET(request: NextRequest) {
 
   if (error) {
     console.error("auth callback failed:", error.message);
-    return NextResponse.redirect(new URL("/login?error=link", request.url));
+    const retry = next === RESET_PASSWORD_PATH ? "/forgot-password" : "/login";
+    return NextResponse.redirect(new URL(`${retry}?error=link`, request.url));
   }
 
   // Turn any pending invites for this email into memberships.

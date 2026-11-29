@@ -13,6 +13,9 @@ describe("safeNextPath", () => {
     ["/login", "/"],
     ["/login?next=/x", "/"],
     ["/auth/callback", "/"],
+    ["/signup", "/"],
+    ["/forgot-password?x=1", "/"],
+    ["/reset-password", "/reset-password"],
   ])("%j -> %j", (input, expected) => {
     expect(safeNextPath(input)).toBe(expected);
   });
@@ -22,6 +25,9 @@ describe("isPublicPath", () => {
   it("allows login and auth routes only", () => {
     expect(isPublicPath("/login")).toBe(true);
     expect(isPublicPath("/auth/callback")).toBe(true);
+    expect(isPublicPath("/signup")).toBe(true);
+    expect(isPublicPath("/forgot-password")).toBe(true);
+    expect(isPublicPath("/reset-password")).toBe(false);
     expect(isPublicPath("/")).toBe(false);
     expect(isPublicPath("/no-access")).toBe(false);
     expect(isPublicPath("/loginx")).toBe(false);
@@ -58,7 +64,12 @@ describe("decideGate", () => {
   });
 
   it("lets signed-out visitors reach login and the callback without a DB call", async () => {
-    for (const p of ["/login", "/auth/callback"]) {
+    for (const p of [
+      "/login",
+      "/signup",
+      "/forgot-password",
+      "/auth/callback",
+    ]) {
       const { d, hasAccess } = await run(p, false);
       expect(d).toEqual({ action: "continue" });
       expect(hasAccess).not.toHaveBeenCalled();
@@ -95,5 +106,15 @@ describe("decideGate", () => {
     const { d, hasAccess } = await run("/auth/callback", true, false);
     expect(d).toEqual({ action: "continue" });
     expect(hasAccess).not.toHaveBeenCalled();
+  });
+
+  it("lets any signed-in user set a new password, and asks signed-out ones to sign in", async () => {
+    const { d, hasAccess } = await run("/reset-password", true, false);
+    expect(d).toEqual({ action: "continue" });
+    expect(hasAccess).not.toHaveBeenCalled();
+    expect((await run("/reset-password", false)).d).toEqual({
+      action: "redirect",
+      to: "/login?next=%2Freset-password",
+    });
   });
 });
