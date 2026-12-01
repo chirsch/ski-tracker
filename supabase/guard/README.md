@@ -62,3 +62,6 @@ epic=7.
 Vail webcams dry run (2026-12-01, `20261201050000_ski_vail_webcams.sql`, with
 the webcams table already live): 454 objects before and after; changes outside
 ski: (none); 31 webcams on 10 mountains.
+
+Profiles dry run (2026-12-01, `20261201060000_ski_profiles.sql`): 454 objects
+before and after; changes outside ski: (none).

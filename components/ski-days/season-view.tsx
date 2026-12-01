@@ -9,6 +9,7 @@ import {
   shortDate,
 } from "@/lib/dashboard/format";
 import { seasonCalendar } from "@/lib/ski-days/calendar";
+import { friendTotals } from "@/lib/ski-days/friends";
 import { ratingsSeries } from "@/lib/ski-days/ratings";
 import { snowChart, type SnowDay } from "@/lib/ski-days/snow";
 import {
@@ -20,6 +21,7 @@ import {
   type SkiDayRow,
 } from "@/lib/ski-days/season";
 import { DaysByMountainChart } from "./days-by-mountain-chart";
+import { FriendsChart } from "./friends-chart";
 import { RatingsChart } from "./ratings-chart";
 import { SeasonCalendar } from "./season-calendar";
 import { SnowChart } from "./snow-chart";
@@ -70,6 +72,9 @@ export function SeasonView({
   mountains,
   conditions,
   snow = [],
+  everyone = [],
+  names = [],
+  me = "",
 }: {
   season: number;
   /** Seasons to link to, newest first. */
@@ -80,6 +85,11 @@ export function SeasonView({
   conditions: DayConditions[];
   /** Season-long snow reports at the mountains skied. */
   snow?: SnowDay[];
+  /** Every member's days this season, for the friends comparison. */
+  everyone?: { user_id: string; mountain_id: number; day: string }[];
+  names?: { user_id: string; display_name: string }[];
+  /** The signed-in user's id. */
+  me?: string;
 }) {
   const totals = seasonTotals(days, mountains);
   const byId = new Map(mountains.map((m) => [m.id, m]));
@@ -150,6 +160,11 @@ export function SeasonView({
             )}
             mountains={totals.byMountain}
             ticks={ratings.ticks}
+          />
+
+          <FriendsChart
+            totals={friendTotals(everyone, names, me)}
+            myName={names.find((n) => n.user_id === me)?.display_name ?? null}
           />
 
           <section className="space-y-2">
