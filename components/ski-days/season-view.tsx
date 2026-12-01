@@ -9,6 +9,7 @@ import {
   shortDate,
 } from "@/lib/dashboard/format";
 import { seasonCalendar } from "@/lib/ski-days/calendar";
+import { ratingsSeries } from "@/lib/ski-days/ratings";
 import {
   seasonLabel,
   seasonTotals,
@@ -18,6 +19,7 @@ import {
   type SkiDayRow,
 } from "@/lib/ski-days/season";
 import { DaysByMountainChart } from "./days-by-mountain-chart";
+import { RatingsChart } from "./ratings-chart";
 import { SeasonCalendar } from "./season-calendar";
 import { RATING_LABELS, SkiDayForm } from "./ski-day-form";
 
@@ -76,10 +78,9 @@ export function SeasonView({
 }) {
   const totals = seasonTotals(days, mountains);
   const byId = new Map(mountains.map((m) => [m.id, m]));
-  const list = withConditions(
-    days.filter((d) => byId.has(d.mountain_id)),
-    conditions,
-  );
+  const known = days.filter((d) => byId.has(d.mountain_id));
+  const list = withConditions(known, conditions);
+  const calendar = seasonCalendar(season, known, today);
 
   return (
     <div className="space-y-8">
@@ -124,13 +125,14 @@ export function SeasonView({
           <DaysByMountainChart totals={totals.byMountain} />
 
           <SeasonCalendar
-            calendar={seasonCalendar(
-              season,
-              days.filter((d) => byId.has(d.mountain_id)),
-              today,
-            )}
+            calendar={calendar}
             mountains={mountains}
             today={today}
+          />
+
+          <RatingsChart
+            series={ratingsSeries(known, calendar.first, calendar.last)}
+            mountains={mountains}
           />
 
           <section className="space-y-2">
