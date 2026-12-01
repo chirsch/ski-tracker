@@ -10,6 +10,7 @@ import {
 } from "@/lib/dashboard/format";
 import { seasonCalendar } from "@/lib/ski-days/calendar";
 import { ratingsSeries } from "@/lib/ski-days/ratings";
+import { snowChart, type SnowDay } from "@/lib/ski-days/snow";
 import {
   seasonLabel,
   seasonTotals,
@@ -21,6 +22,7 @@ import {
 import { DaysByMountainChart } from "./days-by-mountain-chart";
 import { RatingsChart } from "./ratings-chart";
 import { SeasonCalendar } from "./season-calendar";
+import { SnowChart } from "./snow-chart";
 import { RATING_LABELS, SkiDayForm } from "./ski-day-form";
 
 function Stars({ rating }: { rating: number | null }) {
@@ -67,6 +69,7 @@ export function SeasonView({
   days,
   mountains,
   conditions,
+  snow = [],
 }: {
   season: number;
   /** Seasons to link to, newest first. */
@@ -75,12 +78,15 @@ export function SeasonView({
   days: SkiDayRow[];
   mountains: MountainRef[];
   conditions: DayConditions[];
+  /** Season-long snow reports at the mountains skied. */
+  snow?: SnowDay[];
 }) {
   const totals = seasonTotals(days, mountains);
   const byId = new Map(mountains.map((m) => [m.id, m]));
   const known = days.filter((d) => byId.has(d.mountain_id));
   const list = withConditions(known, conditions);
   const calendar = seasonCalendar(season, known, today);
+  const ratings = ratingsSeries(known, calendar.first, calendar.last);
 
   return (
     <div className="space-y-8">
@@ -130,9 +136,20 @@ export function SeasonView({
             today={today}
           />
 
-          <RatingsChart
-            series={ratingsSeries(known, calendar.first, calendar.last)}
-            mountains={mountains}
+          <RatingsChart series={ratings} mountains={mountains} />
+
+          <SnowChart
+            charts={totals.byMountain.map((t) =>
+              snowChart(
+                t.mountain.id,
+                snow,
+                known,
+                calendar.first,
+                calendar.last,
+              ),
+            )}
+            mountains={totals.byMountain}
+            ticks={ratings.ticks}
           />
 
           <section className="space-y-2">
