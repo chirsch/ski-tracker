@@ -8,6 +8,8 @@ import { Dashboard } from "./dashboard";
 vi.mock("@/app/follows/actions", () => ({
   setFollow: async () => ({ status: "idle" }),
 }));
+// The filter and sort menus navigate with the app router.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const mountains = assembleDashboard(FIXTURE_ROWS, FIXTURE_NOW);
 const idOf = (slug: string) => mountains.find((m) => m.slug === slug)!.id;
@@ -108,13 +110,20 @@ describe("Dashboard", () => {
     expect(text).toContain("Checks failing");
   });
 
-  it("orders cards by the chosen sort and marks the active link", () => {
+  it("orders cards by the chosen sort and selects it in the sort menu", () => {
     const { html } = render("name");
     const order = ["Belleayre", "Gore", "Whiteface"].map((n) =>
       html.indexOf(`>${n}</a>`),
     );
     expect(order).toEqual([...order].sort((a, b) => a - b));
-    expect(html).toMatch(/<a aria-current="page"[^>]*href="\/\?sort=name"/);
+    expect(html).toContain('aria-label="Sort mountains by"');
+    expect(html).toContain('<option value="name" selected="">Name</option>');
+    expect(html).toContain('data-icon="sort"');
+  });
+
+  it("hides the filter menu when there is nothing to choose", () => {
+    const { html } = render();
+    expect(html).not.toContain('aria-label="Show mountains"');
   });
 
   it("shows the change in open terrain since yesterday", () => {
@@ -146,11 +155,11 @@ describe("Dashboard", () => {
       const { html, text } = renderFollows(["gore"]);
       expect(cards(html)).toEqual(["Gore"]);
       expect(html).toContain('aria-label="Unfollow Gore"');
-      expect(html).toMatch(
-        /<a aria-current="page"[^>]*href="\/"[^>]*>Following/,
+      expect(html).toContain('data-icon="filter"');
+      expect(html).toContain(
+        '<option value="following" selected="">Following (1)</option>',
       );
-      expect(text).toContain("Following 1");
-      expect(text).toContain("All mountains 3");
+      expect(text).toContain("All mountains (3)");
       expect(text).toContain("Browse all 3 mountains to follow more.");
       expect(html).toContain('href="/?show=all"');
     });
@@ -161,7 +170,9 @@ describe("Dashboard", () => {
       expect(html).toContain('aria-label="Follow Whiteface"');
       expect(html).not.toContain("Unfollow");
       expect(text).toContain("Follow the mountains you care about");
-      expect(html).toContain('href="/?show=following"');
+      expect(html).toContain(
+        '<option value="all" selected="">All mountains (3)</option>',
+      );
     });
 
     it("shows all mountains, marking the followed ones, on ?show=all", () => {
@@ -169,7 +180,7 @@ describe("Dashboard", () => {
       expect(cards(html)).toHaveLength(3);
       expect(html).toContain('aria-label="Unfollow Whiteface"');
       expect(html).toContain('aria-label="Follow Belleayre"');
-      expect(html).toMatch(/<a aria-current="page"[^>]*href="\/\?show=all"/);
+      expect(html).toContain('<option value="all" selected="">');
     });
 
     it("explains an empty following view", () => {
@@ -179,10 +190,38 @@ describe("Dashboard", () => {
       expect(html).toContain('href="/"');
     });
 
-    it("keeps the view when changing the sort", () => {
-      const { html } = renderFollows(["gore"], "all", "name");
-      expect(html).toContain('href="/?show=all&amp;sort=name"');
-      expect(html).toContain('href="/?sort=name"'); // back to Following, the default
+    it("filters to a pass and lists the passes in the menu", () => {
+      const groups = [
+        {
+          slug: "ski3",
+          name: "Ski3 Pass",
+          kind: "pass",
+          mountainIds: new Set([idOf("gore"), idOf("whiteface")]),
+        },
+        {
+          slug: "indy",
+          name: "Indy Pass",
+          kind: "pass",
+          mountainIds: new Set<number>(),
+        },
+      ];
+      const html = renderToStaticMarkup(
+        <Dashboard
+          mountains={mountains}
+          sort="name"
+          now={FIXTURE_NOW}
+          followedIds={new Set([idOf("belleayre")])}
+          groups={groups}
+          requestedView="ski3"
+        />,
+      );
+      expect(cards(html)).toEqual(["Gore", "Whiteface"]);
+      expect(html).toContain('<optgroup label="Passes">');
+      expect(html).toContain(
+        '<option value="ski3" selected="">Ski3 Pass (2)</option>',
+      );
+      expect(html).not.toContain("Indy Pass"); // none of its mountains are tracked
+      expect(html).not.toContain("to follow more");
     });
   });
 });
