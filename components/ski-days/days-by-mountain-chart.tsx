@@ -14,7 +14,7 @@ export function DaysByMountainChart({ totals }: { totals: MountainTotal[] }) {
       <figcaption id="days-by-mountain-title" className="text-lg font-semibold">
         Days per mountain
       </figcaption>
-      <ul className="space-y-0.5">
+      <ul className="max-w-2xl space-y-0.5">
         {totals.map((t) => {
           const label = `${t.mountain.name}: ${t.days} ${t.days === 1 ? "day" : "days"}`;
           return (
