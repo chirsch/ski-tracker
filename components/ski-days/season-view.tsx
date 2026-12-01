@@ -8,6 +8,7 @@ import {
   formatInches,
   shortDate,
 } from "@/lib/dashboard/format";
+import { seasonCalendar } from "@/lib/ski-days/calendar";
 import {
   seasonLabel,
   seasonTotals,
@@ -17,6 +18,7 @@ import {
   type SkiDayRow,
 } from "@/lib/ski-days/season";
 import { DaysByMountainChart } from "./days-by-mountain-chart";
+import { SeasonCalendar } from "./season-calendar";
 import { RATING_LABELS, SkiDayForm } from "./ski-day-form";
 
 function Stars({ rating }: { rating: number | null }) {
@@ -121,6 +123,16 @@ export function SeasonView({
         <>
           <DaysByMountainChart totals={totals.byMountain} />
 
+          <SeasonCalendar
+            calendar={seasonCalendar(
+              season,
+              days.filter((d) => byId.has(d.mountain_id)),
+              today,
+            )}
+            mountains={mountains}
+            today={today}
+          />
+
           <section className="space-y-2">
             <h2 className="text-lg font-semibold">By mountain</h2>
             <table className="w-full text-sm">
@@ -160,12 +172,14 @@ export function SeasonView({
           <section className="space-y-3">
             <h2 className="text-lg font-semibold">Days</h2>
             <ul className="space-y-3">
-              {list.map((d) => {
+              {list.map((d, i) => {
                 const m = byId.get(d.mountain_id)!;
+                const firstOfDay = list[i - 1]?.day !== d.day;
                 return (
                   <li
                     key={d.id}
-                    className="space-y-1 rounded-xl border border-black/10 p-4 dark:border-white/15"
+                    id={firstOfDay ? `day-${d.day}` : undefined}
+                    className="scroll-mt-4 space-y-1 rounded-xl border border-black/10 p-4 dark:border-white/15"
                   >
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <h3 className="font-medium">

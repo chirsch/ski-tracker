@@ -121,3 +121,22 @@ describe("LogDayButton", () => {
     expect(text(html)).toContain("1 day here this season.");
   });
 });
+
+describe("SeasonView calendar", () => {
+  it("links skied days to the list", () => {
+    const html = renderToStaticMarkup(
+      <SeasonView
+        season={2026}
+        seasons={[2026]}
+        today="2027-01-05"
+        days={DAYS}
+        mountains={MOUNTAINS}
+        conditions={CONDITIONS}
+      />,
+    );
+    expect(html).toContain("Season calendar");
+    expect(html).toContain('href="#day-2026-12-20"');
+    expect(html).toContain('aria-label="Sun, Dec 20: Whiteface, 5 of 5 stars"');
+    expect(html).toContain('id="day-2026-12-20"');
+  });
+});
