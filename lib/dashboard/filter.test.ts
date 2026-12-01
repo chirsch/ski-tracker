@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { assembleDashboard } from "./assemble";
 import { FIXTURE_NOW, FIXTURE_ROWS } from "./fixtures";
-import { parseShow, resolveFilter, type MountainGroup } from "./filter";
+import {
+  parseShow,
+  passesByMountain,
+  resolveFilter,
+  type MountainGroup,
+} from "./filter";
 
 const mountains = assembleDashboard(FIXTURE_ROWS, FIXTURE_NOW);
 const idOf = (slug: string) => mountains.find((m) => m.slug === slug)!.id;
@@ -84,5 +89,30 @@ describe("resolveFilter", () => {
         options: [{ value: "all", label: "All mountains", count: 3 }],
       },
     ]);
+  });
+});
+
+describe("passesByMountain", () => {
+  const g = (slug: string, kind: string, ids: number[]): MountainGroup => ({
+    slug,
+    name: slug.toUpperCase(),
+    kind,
+    mountainIds: new Set(ids),
+  });
+
+  it("lists each mountain's passes in group order, skipping other kinds", () => {
+    const out = passesByMountain([
+      g("ski3", "pass", [1, 2]),
+      g("adk", "region", [1]),
+      g("epic", "pass", [2, 3]),
+    ]);
+    expect(out.get(1)).toEqual([{ slug: "ski3", name: "SKI3" }]);
+    expect(out.get(2)?.map((p) => p.slug)).toEqual(["ski3", "epic"]);
+    expect(out.get(3)?.map((p) => p.slug)).toEqual(["epic"]);
+    expect(out.has(4)).toBe(false);
+  });
+
+  it("is empty when groups can't be read", () => {
+    expect(passesByMountain(null).size).toBe(0);
   });
 });

@@ -226,6 +226,56 @@ describe("Dashboard", () => {
   });
 });
 
+describe("Dashboard pass badges", () => {
+  const groups = [
+    {
+      slug: "ski3",
+      name: "Ski3 Pass",
+      kind: "pass",
+      mountainIds: new Set([idOf("gore"), idOf("whiteface")]),
+    },
+    {
+      slug: "epic",
+      name: "Epic Pass",
+      kind: "pass",
+      mountainIds: new Set([idOf("whiteface")]),
+    },
+    {
+      slug: "adk",
+      name: "Adirondacks",
+      kind: "region",
+      mountainIds: new Set([idOf("gore"), idOf("whiteface")]),
+    },
+  ];
+  const html = renderToStaticMarkup(
+    <Dashboard
+      mountains={mountains}
+      sort="name"
+      now={FIXTURE_NOW}
+      groups={groups}
+      requestedView="all"
+    />,
+  );
+  const cardOf = (name: string) => {
+    const start = html.indexOf(`>${name}</a>`);
+    return html.slice(start, html.indexOf("</article>", start));
+  };
+
+  it("shows every pass a mountain is on, linking to that pass's filter", () => {
+    const wf = textOf(cardOf("Whiteface"));
+    expect(wf).toContain("Ski3 Pass");
+    expect(wf).toContain("Epic Pass");
+    expect(cardOf("Whiteface")).toContain('href="/?show=epic&amp;sort=name"');
+    expect(textOf(cardOf("Gore"))).toContain("Ski3 Pass");
+    expect(textOf(cardOf("Gore"))).not.toContain("Epic Pass");
+  });
+
+  it("leaves out non-pass groups and mountains on no pass", () => {
+    expect(html).not.toMatch(/>Adirondacks</);
+    expect(cardOf("Belleayre")).not.toContain('aria-label="Passes"');
+  });
+});
+
 describe("Dashboard weather alerts", () => {
   it("badges only the cards with an active NWS alert", () => {
     const alerts = new Map([
