@@ -60,13 +60,13 @@ describe("messages", () => {
   });
 
   it("writes storm, upgrade and powder headlines", () => {
-    expect(headline(row())).toBe("Whiteface: 9 in forecast Wed Dec 2 to Thu Dec 3");
+    expect(headline(row())).toBe('Whiteface: 9" forecast Wed Dec 2 to Thu Dec 3');
     expect(headline(row({ reason: "upgrade", total_in: 13.25 }))).toBe(
-      "Whiteface: storm now 13.3 in forecast Wed Dec 2 to Thu Dec 3",
+      'Whiteface: storm forecast grew to 13.3", Wed Dec 2 to Thu Dec 3',
     );
     expect(
       headline(row({ event_kind: "powder", total_in: 6, details: { lifts_open: 5, lifts_total: 11 } })),
-    ).toBe("Whiteface: 6 in of new snow in the past 24 hours");
+    ).toBe('Whiteface: 6" of new snow in the past 24 hours');
   });
 
   it("groups one recipient's alerts into one email with links", () => {
@@ -85,9 +85,9 @@ describe("messages", () => {
     expect(b.message.to).toBe("chris@example.com");
     expect(b.message.subject).toBe("Snow alerts: Gore, Whiteface");
     // Storms first (by mountain), then powder.
-    expect(b.message.text.indexOf("Gore: 7 in")).toBeLessThan(b.message.text.indexOf("Whiteface: 9 in"));
-    expect(b.message.text.indexOf("Whiteface: 9 in")).toBeLessThan(b.message.text.indexOf("new snow"));
-    expect(b.message.text).toContain("Wed 4 in, Thu 5 in at the summit");
+    expect(b.message.text.indexOf('Gore: 7"')).toBeLessThan(b.message.text.indexOf('Whiteface: 9"'));
+    expect(b.message.text.indexOf('Whiteface: 9"')).toBeLessThan(b.message.text.indexOf("new snow"));
+    expect(b.message.text).toContain('Wed 4", Thu 5" at the summit');
     expect(b.message.text).toContain("5 of 11 lifts open");
     expect(b.message.text).toContain(`${SITE}/m/whiteface`);
     expect(b.message.unsubscribeUrl).toBe(`${SITE}/unsubscribe?token=11111111-2222-3333-4444-555555555555`);
@@ -107,12 +107,50 @@ describe("messages", () => {
     expect(batches.map((b) => b.ids)).toEqual([[1, 2], [3], [4]]);
     const email = batches[0].message;
     if (email?.kind !== "email") throw new Error("expected email");
-    expect(email.subject).toBe("Snow alert: Whiteface, 13 in Wed Dec 2 to Thu Dec 3");
-    expect(email.text).not.toContain("9 in forecast");
+    expect(email.subject).toBe('Snow alert: Whiteface, 13" Wed Dec 2 to Thu Dec 3');
+    expect(email.text).not.toContain('9" forecast');
+    // First heard of in this email, so it is news, not "grew".
+    expect(email.text).not.toContain("grew");
     const tg = batches[1].message;
     if (tg?.kind !== "telegram") throw new Error("expected telegram");
     expect(tg.chatId).toBe("42");
     expect(tg.text).toContain("/stop");
+    expect(tg.parseMode).toBe("HTML");
+    expect(tg.text).toContain(`<a href="${SITE}/m/whiteface">Open Whiteface</a>`);
+    expect(tg.text).toContain(`<a href="${SITE}/alerts">Change alerts</a>`);
+  });
+
+  it("says a storm grew only when the user already heard about it", () => {
+    const [b] = buildBatches([row({ id: 2, reason: "upgrade", total_in: 14 })], SITE);
+    if (b.message?.kind !== "email") throw new Error("expected email");
+    expect(b.message.subject).toBe('Bigger storm: Whiteface, 14" Wed Dec 2 to Thu Dec 3');
+    expect(b.message.text).toContain('Whiteface: storm forecast grew to 14", Wed Dec 2 to Thu Dec 3');
+  });
+
+  it("escapes names in Telegram HTML", () => {
+    const [b] = buildBatches([row({ channel_kind: "telegram", target: "42", mountain_name: "A<B & C" })], SITE);
+    if (b.message?.kind !== "telegram") throw new Error("expected telegram");
+    expect(b.message.text).toContain("A&lt;B &amp; C");
+    expect(b.message.text).not.toContain("A<B");
+  });
+
+  it("drops a single trail change line that repeats the headline", () => {
+    const one = buildBatches(
+      [row({ event_kind: "trail_status", details: { headline: "Gore: Tahawus is now open", lines: ["Tahawus: closed → open"] } })],
+      SITE,
+    )[0].message;
+    const two = buildBatches(
+      [
+        row({
+          event_kind: "trail_status",
+          details: { headline: "Gore: 2 trails you follow changed", lines: ["A: closed → open", "B: open → closed"] },
+        }),
+      ],
+      SITE,
+    )[0].message;
+    expect(one?.text).not.toContain("closed → open");
+    expect(two?.text).toContain("A: closed → open");
+    expect(two?.text).toContain("B: open → closed");
   });
 
   it("escapes HTML in names", () => {
@@ -251,6 +289,19 @@ describe("senders", () => {
     const body = JSON.parse(String(calls[0].init.body));
     expect(body.to).toEqual(["chris@example.com"]);
     expect(body.headers["List-Unsubscribe"]).toBe(`<${b.message.unsubscribeUrl}>`);
+  });
+
+  it("sends Telegram HTML only when the message asks for it", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    const fetchFn = (async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)));
+      return new Response('{"ok":true,"result":{}}', { status: 200 });
+    }) as unknown as typeof fetch;
+    const send = telegramSender(fetchFn, "t");
+    await send({ kind: "telegram", chatId: "1", text: "<b>x</b>", parseMode: "HTML" });
+    await send({ kind: "telegram", chatId: "1", text: "plain <x>" });
+    expect(bodies[0].parse_mode).toBe("HTML");
+    expect(bodies[1]).not.toHaveProperty("parse_mode");
   });
 
   it("throws on a Resend or Telegram error", async () => {

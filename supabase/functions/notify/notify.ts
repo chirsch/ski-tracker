@@ -208,6 +208,7 @@ export function telegramSender(fetchFn: Fetch, botToken: string) {
     await telegramCall(fetchFn, botToken, "sendMessage", {
       chat_id: m.chatId,
       text: m.text,
+      ...(m.parseMode ? { parse_mode: m.parseMode } : {}),
       link_preview_options: { is_disabled: true },
     });
   };
