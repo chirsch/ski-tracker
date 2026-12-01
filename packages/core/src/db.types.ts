@@ -246,6 +246,72 @@ export type Database = {
           },
         ];
       };
+      mountain_group_members: {
+        Row: {
+          group_id: number;
+          mountain_id: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          group_id: number;
+          mountain_id: number;
+        };
+        Update: {
+          group_id?: number;
+          mountain_id?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mountain_group_members_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "mountain_groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mountain_group_members_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "mountains";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mountain_group_members_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "latest_conditions";
+            referencedColumns: ["mountain_id"];
+          },
+        ];
+      };
+      mountain_groups: {
+        Row: {
+          created_at: string;
+          id: number;
+          kind: string;
+          name: string;
+          slug: string;
+          sort: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: never;
+          kind?: string;
+          name: string;
+          slug: string;
+          sort?: number;
+        };
+        Update: {
+          created_at?: string;
+          id?: never;
+          kind?: string;
+          name?: string;
+          slug?: string;
+          sort?: number;
+        };
+        Relationships: [];
+      };
       mountain_webcams: {
         Row: {
           created_at: string;

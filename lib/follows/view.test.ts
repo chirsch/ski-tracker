@@ -38,3 +38,10 @@ describe("parseMountainId", () => {
     }
   });
 });
+
+describe("dashboardHref with a group", () => {
+  it("puts the group slug in show", () => {
+    expect(dashboardHref("trails", "epic", "following")).toBe("/?show=epic");
+    expect(dashboardHref("name", "ski3", "all")).toBe("/?show=ski3&sort=name");
+  });
+});

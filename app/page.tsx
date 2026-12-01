@@ -2,8 +2,8 @@ import { Suspense } from "react";
 import { Dashboard } from "@/components/dashboard/dashboard";
 import { loadActiveAlerts } from "@/lib/alerts/data";
 import { loadDashboard } from "@/lib/dashboard/data";
+import { parseShow } from "@/lib/dashboard/filter";
 import { parseSortKey } from "@/lib/dashboard/sort";
-import { parseView } from "@/lib/follows/view";
 
 async function DashboardData({ searchParams }: PageProps<"/">) {
   const [{ sort, show }, result, alerts] = await Promise.all([
@@ -24,7 +24,8 @@ async function DashboardData({ searchParams }: PageProps<"/">) {
       sort={parseSortKey(sort)}
       now={result.now}
       followedIds={result.followedIds}
-      requestedView={parseView(show)}
+      groups={result.groups}
+      requestedView={parseShow(show)}
       alerts={alerts}
     />
   );

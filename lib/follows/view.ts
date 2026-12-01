@@ -20,14 +20,17 @@ export function defaultView(followingCount: number): View {
   return followingCount > 0 ? "following" : "all";
 }
 
-/** Dashboard link that keeps the URL short: default values are left out. */
+/**
+ * Dashboard link that keeps the URL short: default values are left out.
+ * `show` is a view or a mountain group's slug.
+ */
 export function dashboardHref(
   sort: SortKey,
-  view: View,
+  show: string,
   fallbackView: View,
 ): string {
   const params = new URLSearchParams();
-  if (view !== fallbackView) params.set("show", view);
+  if (show !== fallbackView) params.set("show", show);
   if (sort !== DEFAULT_SORT) params.set("sort", sort);
   const q = params.toString();
   return q ? `/?${q}` : "/";
