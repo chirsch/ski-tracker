@@ -36,8 +36,11 @@ export function SkiDayForm({
     <form action={action} className="space-y-3">
       {editing && <input type="hidden" name="id" value={editing.id} />}
       <input type="hidden" name="mountain_id" value={mountainId} />
-      <div className="flex flex-wrap gap-3">
-        <label className="space-y-1 text-sm" htmlFor={`${prefix}-day`}>
+      <div className="grid gap-3">
+        <label
+          className="block min-w-0 space-y-1 text-sm"
+          htmlFor={`${prefix}-day`}
+        >
           <span className="block">Date</span>
           <input
             id={`${prefix}-day`}
@@ -47,16 +50,21 @@ export function SkiDayForm({
             max={today}
             min="2000-01-01"
             defaultValue={editing?.day ?? today}
-            className={inputClass}
+            // iOS Safari gives date inputs a wide intrinsic size and centred
+            // text; let it shrink to the column and align like the others.
+            className={`${inputClass} block min-w-0 appearance-none text-left [&::-webkit-date-and-time-value]:text-left`}
           />
         </label>
-        <label className="space-y-1 text-sm" htmlFor={`${prefix}-rating`}>
+        <label
+          className="block min-w-0 space-y-1 text-sm"
+          htmlFor={`${prefix}-rating`}
+        >
           <span className="block">Rating</span>
           <select
             id={`${prefix}-rating`}
             name="rating"
             defaultValue={editing?.rating?.toString() ?? ""}
-            className={inputClass}
+            className={`${inputClass} block min-w-0`}
           >
             <option value="">No rating</option>
             {[5, 4, 3, 2, 1].map((n) => (
