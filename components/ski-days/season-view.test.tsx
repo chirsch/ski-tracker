@@ -147,4 +147,34 @@ describe("SeasonView calendar", () => {
     expect(text).toContain("Season average 4.0");
     expect(text).toContain("1 unrated day not shown");
   });
+
+  it("marks your days on the base depth of the mountain skied most", () => {
+    const html = renderToStaticMarkup(
+      <SeasonView
+        season={2026}
+        seasons={[2026]}
+        today="2027-01-05"
+        days={DAYS}
+        mountains={MOUNTAINS}
+        conditions={CONDITIONS}
+        snow={[
+          {
+            mountain_id: 1,
+            day: "2026-12-20",
+            base_depth_min_in: 18,
+            base_depth_max_in: 30,
+            max_new_snow_24h_in: 4,
+          },
+        ]}
+      />,
+    );
+    expect(text(html)).toContain("Base depth at Whiteface this season.");
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain(
+      'aria-label="Sun, Dec 20 at Whiteface: base 30″, 4″ new, 5 of 5 stars"',
+    );
+    expect(html).toContain(
+      'aria-label="Sun, Dec 27 at Whiteface: no report, 3 of 5 stars"',
+    );
+  });
 });

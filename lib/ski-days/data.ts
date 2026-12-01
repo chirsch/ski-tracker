@@ -7,8 +7,11 @@ import {
   type MountainRef,
   type SkiDayRow,
 } from "./season";
+import type { SnowDay } from "./snow";
 
 const DAY_COLUMNS = "id, mountain_id, day, rating, note";
+const SNOW_COLUMNS =
+  "mountain_id, day, base_depth_min_in, base_depth_max_in, max_new_snow_24h_in";
 const CONDITION_COLUMNS =
   "mountain_id, day, lifts_open, lifts_total, trails_open, trails_total, base_depth_min_in, base_depth_max_in, new_snow_24h_in, surface_primary";
 
@@ -20,6 +23,8 @@ export type MySeasonResult =
       allDays: string[];
       mountains: MountainRef[];
       conditions: DayConditions[];
+      /** Every recorded day this season at the mountains the user skied. */
+      snow: SnowDay[];
     }
   | { ok: false; message: string };
 
@@ -57,15 +62,32 @@ export async function loadMySeason(season: number): Promise<MySeasonResult> {
 
   const dayRows = (days.data ?? []) as SkiDayRow[];
   let conditions: DayConditions[] = [];
+  let snow: SnowDay[] = [];
   const ids = [...new Set(dayRows.map((d) => d.mountain_id))];
   if (ids.length) {
-    const c = await ski
-      .from("daily_conditions")
-      .select(CONDITION_COLUMNS)
-      .in("mountain_id", ids)
-      .in("day", [...new Set(dayRows.map((d) => d.day))]);
+    // One query per mountain keeps each under the API's row cap.
+    const [c, ...perMountain] = await Promise.all([
+      ski
+        .from("daily_conditions")
+        .select(CONDITION_COLUMNS)
+        .in("mountain_id", ids)
+        .in("day", [...new Set(dayRows.map((d) => d.day))]),
+      ...ids.map((id) =>
+        ski
+          .from("daily_conditions")
+          .select(SNOW_COLUMNS)
+          .eq("mountain_id", id)
+          .gte("day", from)
+          .lte("day", to)
+          .order("day"),
+      ),
+    ]);
     if (c.error) console.error("daily_conditions failed:", c.error.message);
     else conditions = (c.data ?? []) as DayConditions[];
+    for (const res of perMountain) {
+      if (res.error) console.error("season snow failed:", res.error.message);
+      else snow = snow.concat((res.data ?? []) as SnowDay[]);
+    }
   }
 
   return {
@@ -74,6 +96,7 @@ export async function loadMySeason(season: number): Promise<MySeasonResult> {
     allDays: (all.data ?? []).map((r) => r.day),
     mountains: (mountains.data ?? []) as MountainRef[],
     conditions,
+    snow,
   };
 }
 

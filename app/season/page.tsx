@@ -38,6 +38,7 @@ async function SeasonData({ searchParams }: PageProps<"/season">) {
         days={result.days}
         mountains={result.mountains}
         conditions={result.conditions}
+        snow={result.snow}
       />
     </>
   );
