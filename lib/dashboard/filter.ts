@@ -120,3 +120,28 @@ export function resolveFilter<M extends { id: number }>(
     followingCount: following.length,
   };
 }
+
+/** A pass a mountain is on. */
+export interface PassBadge {
+  slug: string;
+  name: string;
+}
+
+/**
+ * The passes each mountain is on, keyed by mountain id, in the groups' display
+ * order. Only groups of kind `pass` count; a mountain on none is left out.
+ */
+export function passesByMountain(
+  groups: readonly MountainGroup[] | null,
+): Map<number, PassBadge[]> {
+  const out = new Map<number, PassBadge[]>();
+  for (const g of groups ?? []) {
+    if (g.kind !== "pass") continue;
+    for (const id of g.mountainIds) {
+      const list = out.get(id) ?? [];
+      list.push({ slug: g.slug, name: g.name });
+      out.set(id, list);
+    }
+  }
+  return out;
+}

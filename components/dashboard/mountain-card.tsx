@@ -32,6 +32,33 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** The season passes a mountain is on; each links to the dashboard filtered to it. */
+function PassBadges({ passes }: { passes: readonly CardPass[] }) {
+  if (passes.length === 0) return null;
+  return (
+    <ul aria-label="Passes" className="mt-1.5 flex flex-wrap gap-1.5">
+      {passes.map((p) => (
+        <li key={p.slug}>
+          <Link
+            href={p.href}
+            title={`Show ${p.name} mountains`}
+            className="inline-block rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-900 hover:underline dark:border-indigo-400/30 dark:bg-indigo-900/30 dark:text-indigo-200"
+          >
+            {p.name}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A pass badge on a card: the group's name and the filtered dashboard link. */
+export interface CardPass {
+  slug: string;
+  name: string;
+  href: string;
+}
+
 function NextReport({ m, now }: { m: DashboardMountain; now: Date }) {
   const at = m.nextReportExpectedAt;
   if (!at || Date.parse(at) <= now.getTime()) return null;
@@ -117,12 +144,15 @@ export function MountainCard({
   now,
   following = null,
   alerts = [],
+  passes = [],
 }: {
   m: DashboardMountain;
   now: Date;
   following?: boolean | null;
   /** Active NWS winter alerts, worst first. */
   alerts?: readonly WeatherAlert[];
+  /** Season passes the mountain is on, in display order. */
+  passes?: readonly CardPass[];
 }) {
   return (
     <article className="flex w-full flex-col gap-4 rounded-xl border border-black/10 p-4 dark:border-white/15">
@@ -136,6 +166,7 @@ export function MountainCard({
           <p className={`text-sm ${muted}`}>
             {m.region}, {m.state}
           </p>
+          <PassBadges passes={passes} />
           {alerts.length > 0 && (
             <p className="mt-1">
               <WeatherAlertBadge alerts={alerts} />

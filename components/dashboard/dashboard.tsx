@@ -1,6 +1,10 @@
 import Link from "next/link";
 import type { AlertsByMountain } from "@/lib/alerts/types";
-import { resolveFilter, type MountainGroup } from "@/lib/dashboard/filter";
+import {
+  passesByMountain,
+  resolveFilter,
+  type MountainGroup,
+} from "@/lib/dashboard/filter";
 import { sortMountains, type SortKey } from "@/lib/dashboard/sort";
 import type { DashboardMountain } from "@/lib/dashboard/types";
 import { dashboardHref } from "@/lib/follows/view";
@@ -44,6 +48,7 @@ export function Dashboard({
   const filter = resolveFilter(mountains, followedIds, groups, requestedView);
   const { current: view, fallback, shown } = filter;
   const followingCount = filter.followingCount;
+  const passes = passesByMountain(groups);
 
   return (
     <div className="space-y-4">
@@ -84,6 +89,10 @@ export function Dashboard({
                 now={now}
                 following={followedIds ? followedIds.has(m.id) : null}
                 alerts={alerts?.get(m.id)}
+                passes={(passes.get(m.id) ?? []).map((p) => ({
+                  ...p,
+                  href: dashboardHref(sort, p.slug, fallback),
+                }))}
               />
             </li>
           ))}
