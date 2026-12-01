@@ -10,7 +10,9 @@ This folder runs that browser once an hour. For each active mountain it:
 1. asks `ingest` for the list of pages (`{"task": "targets"}`);
 2. opens the page in a visible window with the browser's own user agent (Vail
    mountains have two pages, terrain and snow report, loaded one after the
-   other and sent together);
+   other and sent together; Boyne mountains (Loon, Sunday River, Sugarloaf)
+   load the resort's own JSON report URL, and Stratton and Sugarbush are sent
+   after their report widget renders);
 3. sends the HTML to `ingest` (`{"task": "push", "slug", "html", "http_status"}`),
    which parses, dedups, archives and logs it exactly like a fetched page.
 
