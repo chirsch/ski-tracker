@@ -58,3 +58,7 @@ every `ski-*` job.
 Mountain groups dry run (2026-12-01, `20261201040000_ski_mountain_groups.sql`):
 454 objects before and after; changes outside ski: (none); seeded ski3=3,
 epic=7.
+
+Vail webcams dry run (2026-12-01, `20261201050000_ski_vail_webcams.sql`, with
+the webcams table already live): 454 objects before and after; changes outside
+ski: (none); 31 webcams on 10 mountains.
