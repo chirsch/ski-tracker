@@ -9,8 +9,15 @@ insert into public.app_members (app_id, user_id, role) values ('ski','00000000-0
 
 do $$ begin
   assert (select count(*) from ski.mountain_webcams w join ski.mountains m on m.id = w.mountain_id where m.slug = 'whiteface') = 3, 'whiteface seeded';
-  assert (select count(*) from ski.mountain_webcams) = (select count(*) from ski.mountains where slug = 'whiteface') * 3
-    + (select count(*) from ski.mountains where slug in ('belleayre', 'gore')), 'one seed per other ORDA mountain';
+  assert (select count(*) from ski.mountain_webcams w join ski.mountains m on m.id = w.mountain_id where m.slug in ('belleayre', 'gore'))
+    = (select count(*) from ski.mountains where slug in ('belleayre', 'gore')), 'one seed per other ORDA mountain';
+  assert (select count(*) from ski.mountains where adapter = 'vail') <> 7
+     or (select count(*) from ski.mountain_webcams w join ski.mountains m on m.id = w.mountain_id where m.adapter = 'vail') = 26,
+     'vail webcams seeded';
+  assert not exists (select 1 from ski.mountains m where m.adapter = 'vail'
+                      and not exists (select 1 from ski.mountain_webcams w where w.mountain_id = m.id)), 'every vail mountain has cams';
+  assert (select count(*) from ski.mountain_webcams w join ski.mountains m on m.id = w.mountain_id where m.slug = 'mount-snow') = 5
+     or not exists (select 1 from ski.mountains where slug = 'mount-snow'), 'mount snow has five cams';
   assert not exists (select 1 from ski.mountain_webcams where image_url is not null), 'seeds are links only';
 end $$;
 select set_config('test.cams', count(*)::text, false) from ski.mountain_webcams;
