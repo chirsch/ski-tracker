@@ -7,6 +7,7 @@ import { SeasonView } from "./season-view";
 vi.mock("@/app/ski-days/actions", () => ({
   saveSkiDay: async () => ({ status: "idle" }),
   deleteSkiDay: async () => {},
+  saveDisplayName: async () => ({ status: "idle" }),
 }));
 
 const MOUNTAINS = [
@@ -176,5 +177,32 @@ describe("SeasonView calendar", () => {
     expect(html).toContain(
       'aria-label="Sun, Dec 27 at Whiteface: no report, 3 of 5 stars"',
     );
+  });
+
+  it("compares days with friends by display name", () => {
+    const html = renderToStaticMarkup(
+      <SeasonView
+        season={2026}
+        seasons={[2026]}
+        today="2027-01-05"
+        days={DAYS}
+        mountains={MOUNTAINS}
+        conditions={CONDITIONS}
+        me="u1"
+        everyone={[
+          { user_id: "u1", mountain_id: 1, day: "2026-12-20" },
+          { user_id: "u2", mountain_id: 1, day: "2026-12-20" },
+          { user_id: "u2", mountain_id: 2, day: "2026-12-21" },
+        ]}
+        names={[
+          { user_id: "u1", display_name: "Chris" },
+          { user_id: "u2", display_name: "Pat" },
+        ]}
+      />,
+    );
+    expect(text(html)).toContain("Friends this season");
+    expect(html).toContain('aria-label="Pat: 2 days at 2 mountains"');
+    expect(html).toContain('aria-label="You: 1 day at 1 mountain"');
+    expect(html).toContain('value="Chris"');
   });
 });

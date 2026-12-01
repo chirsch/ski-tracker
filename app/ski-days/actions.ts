@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/user";
 import { localDate } from "@/lib/dashboard/format";
+import { parseDisplayName } from "@/lib/ski-days/friends";
 import { parseSkiDayForm } from "@/lib/ski-days/season";
 import { createClient } from "@/lib/supabase/server";
 
@@ -88,4 +89,34 @@ export async function deleteSkiDay(formData: FormData): Promise<void> {
     .eq("user_id", user.id);
   if (error) console.error("ski day delete failed:", error.code, error.message);
   refresh();
+}
+
+export type NameState =
+  | { status: "idle" }
+  | { status: "saved" }
+  | { status: "error"; message: string };
+
+/** Sets (or, when blank, clears) the caller's display name for friends. */
+export async function saveDisplayName(
+  _prev: NameState,
+  formData: FormData,
+): Promise<NameState> {
+  const user = await getCurrentUser();
+  if (!user) return { status: "error", message: "Sign in first." };
+  const parsed = parseDisplayName(formData.get("display_name"));
+  if (!parsed.ok) return { status: "error", message: parsed.message };
+  const profiles = (await createClient()).schema("ski").from("profiles");
+  const { error } = parsed.name
+    ? await profiles.upsert({
+        user_id: user.id,
+        display_name: parsed.name,
+        updated_at: new Date().toISOString(),
+      })
+    : await profiles.delete().eq("user_id", user.id);
+  if (error) {
+    console.error("display name save failed:", error.code, error.message);
+    return { status: "error", message: "Couldn't save your name." };
+  }
+  revalidatePath("/season");
+  return { status: "saved" };
 }

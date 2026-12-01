@@ -25,6 +25,11 @@ export type MySeasonResult =
       conditions: DayConditions[];
       /** Every recorded day this season at the mountains the user skied. */
       snow: SnowDay[];
+      /** Every member's days this season (RLS lets members read them all). */
+      everyone: { user_id: string; mountain_id: number; day: string }[];
+      /** Members' display names; empty until ski.profiles exists. */
+      names: { user_id: string; display_name: string }[];
+      me: string;
     }
   | { ok: false; message: string };
 
@@ -38,7 +43,7 @@ export async function loadMySeason(season: number): Promise<MySeasonResult> {
   const ski = (await createClient()).schema("ski");
   const { from, to } = seasonRange(season);
 
-  const [days, all, mountains] = await Promise.all([
+  const [days, all, mountains, everyone, names] = await Promise.all([
     ski
       .from("ski_days")
       .select(DAY_COLUMNS)
@@ -48,6 +53,12 @@ export async function loadMySeason(season: number): Promise<MySeasonResult> {
       .order("day", { ascending: false }),
     ski.from("ski_days").select("day").eq("user_id", user.id),
     ski.from("mountains").select("id, slug, name").order("name"),
+    ski
+      .from("ski_days")
+      .select("user_id, mountain_id, day")
+      .gte("day", from)
+      .lte("day", to),
+    ski.from("profiles").select("user_id, display_name"),
   ]);
   for (const [label, res] of [
     ["ski_days", days],
@@ -97,6 +108,14 @@ export async function loadMySeason(season: number): Promise<MySeasonResult> {
     mountains: (mountains.data ?? []) as MountainRef[],
     conditions,
     snow,
+    everyone: everyone.error
+      ? (console.error("ski_days (everyone) failed:", everyone.error.message),
+        [])
+      : (everyone.data ?? []),
+    names: names.error
+      ? (console.error("profiles failed:", names.error.message), [])
+      : (names.data ?? []),
+    me: user.id,
   };
 }
 
