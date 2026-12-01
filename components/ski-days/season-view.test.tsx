@@ -139,4 +139,12 @@ describe("SeasonView calendar", () => {
     expect(html).toContain('aria-label="Sun, Dec 20: Whiteface, 5 of 5 stars"');
     expect(html).toContain('id="day-2026-12-20"');
   });
+
+  it("plots rated days and counts the unrated ones", () => {
+    const { html, text } = render();
+    expect(text).toContain("Ratings over time");
+    expect(html).toContain('aria-label="Sun, Dec 27, Whiteface: 3 of 5 stars"');
+    expect(text).toContain("Season average 4.0");
+    expect(text).toContain("1 unrated day not shown");
+  });
 });
