@@ -1,22 +1,25 @@
 # More mountains (T25, #44): spike findings
 
 Status: Chris picked the **Vail (Epic)** group on 2026-11-29. The `vail` adapter, the
-seed migration and the collector changes are in the T25 pull request.
+seed migration and the collector changes are in the T25 pull request. On 2026-12-01
+he added the seven Northeast **Ikon** mountains on the Powdr, Alterra and Boyne
+platforms (adapters `powdr`, `alterra`, `boyne`; migration
+`20261201060000_ski_ikon_mountains.sql`).
 
 ## Candidates by platform
 
 Most Northeast resorts run on a few shared platforms, so one adapter per platform
 covers several mountains. The platforms and feed URLs below come from the
-open-source Liftie project (`liftie@4.4.2` resort files). Only the Vail rows have
-been checked live (in a browser on Chris's computer, 2026-11-29); the others are
-still Liftie's word and may be out of date.
+open-source Liftie project (`liftie@4.4.2` resort files). The Vail rows (2026-11-29)
+and the Ikon rows (2026-12-01) have been checked live in a browser on Chris's
+computer; the others are still Liftie's word and may be out of date.
 
 | Platform | Mountains | Data source | Checked |
 | --- | --- | --- | --- |
 | **Vail (Epic)** | Hunter (NY), Stowe, Okemo, Mount Snow (VT), Attitash, Wildcat, Mount Sunapee (NH) | Two HTML pages with JSON in inline scripts (below) | Yes, all 7 |
-| Powdr | Killington, Pico (VT) | JSON: `api.killington.com/api/v1/dor/drupal/lifts`, `api.picomountain.com` | No |
-| Boyne | Loon (NH), Sunday River, Sugarloaf (ME) | JSON: `apim-marketing-001.azure-api.net/FeedService/v1/Feed/...?resortName=<code>` | No |
-| Alterra (ex-Intrawest) | Stratton, Sugarbush (VT) | JSON: `mtnpowder.com/feed/<id>/...` (may be retired) | No |
+| **Powdr (Ikon)** | Killington, Pico (VT) | Server-rendered `/lifts-and-trails-status` page (below). Liftie's `api.killington.com` no longer answers | Yes, both |
+| **Boyne (Ikon)** | Loon (NH), Sunday River, Sugarloaf (ME) | JSON on the resort's own domain: `/api/reportpal?resortName=<lm\|sr\|sl>&useReportPal=true` | Yes, all 3 |
+| **Alterra (Ikon)** | Stratton, Sugarbush (VT) | A React widget (`v4.mtnfeed.com`) rendered into the mountain report page | Yes, both |
 | Independent | Windham, Plattekill (NY), Jay Peak, Bolton Valley, Mad River Glen (VT), Cannon (NH) | A separate HTML page each | No |
 
 Liftie only reads lift status, so whether the unchecked sources also have trails,
@@ -58,6 +61,38 @@ through the collector too. Whether a datacenter request would also work is unkno
 browser on 2026-11-29 and trimmed to the page title and the `FR.*` data scripts
 (the full pages are about 400 KB each). Stowe is open; the rest are closed or
 pre-season.
+
+## Ikon: what the pages hold (checked 2026-12-01)
+
+- **Powdr** (`powdr`): `.dor-snow-report` has "Updated November 29, 2026 5:45 AM" and
+  24 Hour / 48 Hour / 7 Day / Season cells; `.dor-bars-grid` has "Open Trails 8/155"
+  (Killington labels its lift bar "Scheduled Lifts 3/19" before lifts turn, so only an
+  "Open Lifts" bar counts as open); `#dorDashboard` has every lift under "All Lifts" and
+  again per area, and trail cards with `data-difficulty`, `data-trail-status`,
+  `data-type` (`alpine_trail`, `terrain_park_trail`, `uphill_trail`) and
+  `trail-feature::groomed|snowmaking|glades` filters. No base depth, surface or
+  temperatures. Pico shows Killington's snow report. Uphill routes are left out.
+- **Alterra** (`alterra`): the raw feed needs a bearer token embedded in the page, so the
+  adapter reads the DOM the collector sends after the widget renders. CSS-module class
+  names carry a build hash, so selectors match the prefix (`Lift_lift__`,
+  `TrailWidget_trail__`, `StatsWidget_statItem__`). The "Base" card has the depth,
+  "Conditions", "Season Total" and "Last 24 Hour"; there's no 7-day number, and the
+  page only says "Updated 5 minutes ago", so `report_updated_at` stays null. Sugarbush
+  has no "Open Lifts" stat, so lifts are counted from rows. Trails under "Uphill Travel"
+  are left out; Glades / Wooded Areas are kept as their own area.
+- **Boyne** (`boyne`): the mountain report page calls one JSON endpoint; the collector
+  opens it directly, so ingest gets Chromium's `<pre>`-wrapped view, which the adapter
+  unwraps. Counts come from `currentConditions.resortwide` (it leaves out Nordic and
+  uphill routes, so the trail list does too); snow numbers from the first
+  `resortLocations` entry; `updated` is the report time.
+- Fixtures: `packages/core/fixtures/{powdr,alterra,boyne}/<slug>-20261201.*`, captured in
+  the browser on Chris's PC and trimmed (scripts, styles, icons and summer/pricing data
+  removed). Killington had trails open; the rest were closed.
+- Not added yet (same platforms, outside the Northeast): Snowshoe (WV, Alterra), Boyne
+  Mountain and The Highlands (MI, Boyne), Tremblant (QC, Alterra), Blue Mountain (ON).
+  Camelback, Blue Mountain PA, Granite Peak, Lutsen, Snowriver and Le Massif each need
+  their own scraper.
+- No webcams for the Ikon mountains yet.
 
 ## Not done yet
 

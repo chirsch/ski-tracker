@@ -7,13 +7,15 @@ insert into auth.users (id, email, email_confirmed_at) values ('00000000-0000-00
 insert into public.app_members (app_id, user_id, role) values ('ski','00000000-0000-0000-0000-000000000012','member');
 
 do $$ begin
-  assert (select array_agg(slug order by sort) from ski.mountain_groups) = array['ski3', 'epic'], 'two passes seeded';
+  assert (select array_agg(slug order by sort) from ski.mountain_groups) = array['ski3', 'epic', 'ikon'], 'three passes seeded';
   -- Earlier tests delete and re-add ORDA mountains, so only check Ski3 holds nothing else.
   assert not exists (select 1 from ski.mountain_group_members gm join ski.mountain_groups g on g.id = gm.group_id
                      join ski.mountains m on m.id = gm.mountain_id
                      where g.slug = 'ski3' and m.slug not in ('belleayre', 'whiteface', 'gore')), 'Ski3 holds only ORDA mountains';
   assert (select count(*) from ski.mountain_group_members gm join ski.mountain_groups g on g.id = gm.group_id where g.slug = 'epic')
     = (select count(*) from ski.mountains where adapter = 'vail'), 'Epic holds the Vail mountains';
+  assert (select count(*) from ski.mountain_group_members gm join ski.mountain_groups g on g.id = gm.group_id where g.slug = 'ikon')
+    = (select count(*) from ski.mountains where adapter in ('powdr', 'alterra', 'boyne')), 'Ikon holds the Powdr, Alterra and Boyne mountains';
   begin
     insert into ski.mountain_groups (slug, name) values ('following', 'Clash');
     assert false, 'reserved slug refused';
@@ -25,7 +27,7 @@ set role authenticated;
 -- A member reads but can't change anything.
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000012';
 do $$ begin
-  assert (select count(*) from ski.mountain_groups) = 2, 'member reads groups';
+  assert (select count(*) from ski.mountain_groups) = 3, 'member reads groups';
   assert (select count(*) from ski.mountain_group_members) > 0, 'member reads members';
   begin
     insert into ski.mountain_groups (slug, name) values ('indy', 'Indy Pass');
@@ -37,7 +39,7 @@ do $$ begin
 end $$;
 reset role;
 do $$ begin
-  assert (select count(*) from ski.mountain_groups) = 2, 'member delete did nothing';
+  assert (select count(*) from ski.mountain_groups) = 3, 'member delete did nothing';
   assert not exists (select 1 from ski.mountain_groups where name = 'Changed'), 'member update did nothing';
   assert (select count(*) from ski.mountain_group_members) > 0, 'member could not remove members';
 end $$;

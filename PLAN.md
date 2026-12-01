@@ -59,6 +59,22 @@ Seven Northeast mountains run on Vail's site platform, and one `vail` adapter co
 | Mount Sunapee (NH) | mountsunapee.com/…/lift-and-terrain-status.aspx | …/snow-and-weather-report.aspx | 43.3306, -72.0800 | 1230 / 2743 |
 
 All paths are under `/the-mountain/mountain-conditions/`. Coordinates and elevations are from each resort's Wikipedia infobox, checked 2026-11-29.
+
+### Ikon Pass mountains (2026-12-01)
+
+Seven Northeast Ikon mountains on three site platforms, one adapter each. Each has one page, and all are in the "Ikon Pass" dashboard group (`ski.mountain_groups`).
+
+| Mountain | Adapter | Conditions page | lat, lon | Base / summit elev (ft) |
+|---|---|---|---|---|
+| Killington (VT) | `powdr` | killington.com/lifts-and-trails-status | 43.6260, -72.7980 | 1165 / 4241 |
+| Pico (VT) | `powdr` | picomountain.com/lifts-and-trails-status | 43.6617, -72.8425 | 2000 / 3967 |
+| Stratton (VT) | `alterra` | stratton.com/the-mountain/mountain-report | 43.1142, -72.9067 | 1872 / 3875 |
+| Sugarbush (VT) | `alterra` | sugarbush.com/mountain/conditions | 44.1351, -72.8860 | 1483 / 4083 |
+| Loon (NH) | `boyne` | loonmtn.com/api/reportpal?resortName=lm | 44.0361, -71.6217 | 860 / 3050 |
+| Sunday River (ME) | `boyne` | sundayriver.com/api/reportpal?resortName=sr | 44.4734, -70.8569 | 800 / 3140 |
+| Sugarloaf (ME) | `boyne` | sugarloaf.com/api/reportpal?resortName=sl | 45.0314, -70.3131 | 1417 / 4237 |
+
+What each page holds and what's missing (no base depth on Powdr, no report time on Alterra) is in `docs/more-mountains.md`.
 - **Ticket prices** are sold through an embedded **Accesso** ticketing widget (`orda-<mountain>.secure-cdn.na2.accessoticketing.com`) with date-based pricing. They are not on the WordPress page.
 - **Network note:** Claude cloud containers **cannot reach these sites** (the proxy blocks them). Supabase Edge Functions and Chris's machine can. Parser development uses saved fixtures; see T3.
 
