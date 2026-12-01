@@ -16,6 +16,7 @@ import {
   type MountainRef,
   type SkiDayRow,
 } from "@/lib/ski-days/season";
+import { DaysByMountainChart } from "./days-by-mountain-chart";
 import { RATING_LABELS, SkiDayForm } from "./ski-day-form";
 
 function Stars({ rating }: { rating: number | null }) {
@@ -118,6 +119,8 @@ export function SeasonView({
         </p>
       ) : (
         <>
+          <DaysByMountainChart totals={totals.byMountain} />
+
           <section className="space-y-2">
             <h2 className="text-lg font-semibold">By mountain</h2>
             <table className="w-full text-sm">
