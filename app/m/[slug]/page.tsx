@@ -64,7 +64,7 @@ async function DetailData({ params, searchParams }: PageProps<"/m/[slug]">) {
       }
       actions={
         (myDays || followedIds) && (
-          <div className="flex flex-wrap items-start gap-2">
+          <div className="flex w-full flex-wrap items-start gap-2 sm:w-auto">
             {myDays && (
               <LogDayButton
                 mountainId={mountain.id}
