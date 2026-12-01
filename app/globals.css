@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  /* Native widgets (select option lists, scrollbars, date pickers) follow the theme. */
+  color-scheme: light dark;
   --background: #ffffff;
   --foreground: #171717;
   /* History charts: categorical slots 1-4, a gray for last season, recessive grid. */
@@ -42,4 +44,19 @@ body {
     "Segoe UI",
     Roboto,
     sans-serif;
+}
+
+/*
+ * Open <select> lists are drawn by the browser. color-scheme covers most of
+ * it; these make Chrome/Edge on Windows paint options and group labels with
+ * the app's colours instead of light text on a white list.
+ */
+select option,
+select optgroup {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+select optgroup {
+  font-weight: 600;
 }
