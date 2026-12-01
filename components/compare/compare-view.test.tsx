@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { assembleCompare, planCompare } from "@/lib/compare/assemble";
 import {
   COMPARE_NOW,
@@ -7,23 +7,30 @@ import {
   COMPARE_TODAY,
 } from "@/lib/compare/fixtures";
 import { parseRange } from "@/lib/compare/range";
+import type { MountainGroup } from "@/lib/dashboard/filter";
 import { CompareView } from "./compare-view";
+
+// The mountain filter navigates with the app router.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const mountains = assembleCompare(COMPARE_ROWS, COMPARE_NOW);
 
 function render(
   params: Record<string, string> = {},
   followed: string[] | null = null,
+  show: string | null = null,
+  groups: MountainGroup[] | null = null,
 ) {
   const range = parseRange(params, COMPARE_TODAY);
   const followedIds = followed
     ? new Set(followed.map((s) => mountains.find((m) => m.slug === s)!.id))
     : null;
-  const { shown, planner, view } = planCompare(
+  const { shown, planner, filter } = planCompare(
     mountains,
     range.dates,
     followedIds,
-    null,
+    show,
+    groups,
   );
   const html = renderToStaticMarkup(
     <CompareView
@@ -31,7 +38,7 @@ function render(
       planner={planner}
       range={range}
       today={COMPARE_TODAY}
-      view={view}
+      filter={filter}
     />,
   );
   const text = html
@@ -99,9 +106,40 @@ describe("CompareView", () => {
     expect(text).toContain("No open mountain with a forecast");
   });
 
-  it("offers Following / All only to followers, keeping the range", () => {
-    expect(render().text).not.toContain("All mountains");
-    const { html } = render({ range: "next3" }, ["gore"]);
-    expect(html).toContain('href="/compare?range=next3&amp;show=all"');
+  it("hides the filter when there is nothing to choose", () => {
+    expect(render().html).not.toContain('aria-label="Show mountains"');
+  });
+
+  it("offers the dashboard's filter, keeping the range", () => {
+    const epic: MountainGroup = {
+      slug: "epic",
+      name: "Epic Pass",
+      kind: "pass",
+      mountainIds: new Set(
+        mountains
+          .filter((m) => ["okemo", "stowe", "hunter"].includes(m.slug))
+          .map((m) => m.id),
+      ),
+    };
+    const { html } = render({ range: "next3" }, ["gore"], "epic", [epic]);
+    expect(html).toContain('aria-label="Show mountains"');
+    expect(html).toContain('data-icon="filter"');
+    expect(html).toContain("Following (1)");
+    expect(html).toContain('<optgroup label="Passes">');
+    expect(html).toContain(
+      '<option value="epic" selected="">Epic Pass (3)</option>',
+    );
+    // The no-JS form keeps the range; date links keep the filter.
+    expect(html).toContain('<input type="hidden" name="range" value="next3"/>');
+    expect(html).toContain('href="/compare?show=epic"');
+    const table = html.slice(html.indexOf("<table"), html.indexOf("</table>"));
+    expect(
+      [...table.matchAll(/href="\/m\/([a-z-]+)"/g)].map((m) => m[1]).sort(),
+    ).toEqual(["hunter", "okemo", "stowe"]);
+  });
+
+  it("explains an empty Following view", () => {
+    const { text } = render({}, [], "following");
+    expect(text).toContain("You aren't following any mountains yet.");
   });
 });

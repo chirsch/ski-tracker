@@ -1,7 +1,9 @@
 import "server-only";
 import { addDays } from "@/lib/dashboard/format";
 import type { LatestConditionsRow } from "@/lib/dashboard/types";
+import type { MountainGroup } from "@/lib/dashboard/filter";
 import { loadFollowedIds } from "@/lib/follows/data";
+import { loadMountainGroups } from "@/lib/groups/data";
 import { DETAIL_FORECAST_DAYS } from "@/lib/mountain/assemble";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -20,6 +22,8 @@ export type CompareResult =
       now: Date;
       /** The user's followed mountain ids; null if follows couldn't be read. */
       followedIds: Set<number> | null;
+      /** Mountain groups to filter by; null if they couldn't be read. */
+      groups: MountainGroup[] | null;
     }
   | { ok: false; message: string };
 
@@ -33,9 +37,10 @@ export async function loadCompare(): Promise<CompareResult> {
   const ski = supabase.schema("ski");
   const now = new Date();
 
-  const [conditions, followedIds] = await Promise.all([
+  const [conditions, followedIds, groups] = await Promise.all([
     ski.from("latest_conditions").select("*").order("name"),
     loadFollowedIds(),
+    loadMountainGroups(),
   ]);
   if (conditions.error) {
     console.error("latest_conditions failed:", conditions.error.message);
@@ -65,6 +70,7 @@ export async function loadCompare(): Promise<CompareResult> {
     ok: true,
     now,
     followedIds,
+    groups,
     mountains: assembleCompare(
       {
         conditions: rows,
