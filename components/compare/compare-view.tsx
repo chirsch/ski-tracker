@@ -17,7 +17,9 @@ import {
   formatTemp,
   shortDate,
 } from "@/lib/dashboard/format";
-import { VIEW_LABELS, VIEWS, type View } from "@/lib/follows/view";
+import { MountainFilterForm } from "@/components/mountain-filter";
+import type { FilterSection } from "@/lib/dashboard/filter";
+import type { View } from "@/lib/follows/view";
 
 const muted = "text-black/60 dark:text-white/60";
 const pill =
@@ -32,8 +34,8 @@ export interface CompareViewProps {
   planner: PlannerResult;
   range: PlannerRange;
   today: string;
-  /** The Following/All toggle; null when the user follows nothing. */
-  view: { current: View; fallback: View } | null;
+  /** The mountain filter, as on the dashboard. */
+  filter: { current: string; fallback: View; sections: FilterSection[] };
 }
 
 function dayOf(m: CompareMountain, date: string): CompareDay | undefined {
@@ -126,27 +128,36 @@ function RangePicker({
   );
 }
 
-function ViewToggle({
-  view,
+/** The dashboard's mountain filter, keeping the planner's date range. */
+function PlannerFilter({
+  filter,
   range,
 }: {
-  view: NonNullable<CompareViewProps["view"]>;
+  filter: CompareViewProps["filter"];
   range: PlannerRange;
 }) {
+  const hrefs = Object.fromEntries(
+    filter.sections.flatMap((s) =>
+      s.options.map((o) => [
+        o.value,
+        compareHref(range, o.value === filter.fallback ? null : o.value),
+      ]),
+    ),
+  );
+  const hidden: Record<string, string> = {};
+  if (range.kind !== "weekend") hidden.range = range.kind;
+  if (range.kind === "custom") {
+    hidden.from = range.from;
+    hidden.to = range.to;
+  }
   return (
-    <nav aria-label="Mountains shown" className="flex gap-2 text-sm">
-      {VIEWS.map((v) => (
-        <Link
-          key={v}
-          href={compareHref(range, v === view.fallback ? null : v)}
-          aria-current={view.current === v ? "page" : undefined}
-          scroll={false}
-          className={view.current === v ? pillActive : pill}
-        >
-          {VIEW_LABELS[v]}
-        </Link>
-      ))}
-    </nav>
+    <MountainFilterForm
+      sections={filter.sections}
+      current={filter.current}
+      hrefs={hrefs}
+      action="/compare"
+      hidden={hidden}
+    />
   );
 }
 
@@ -394,9 +405,9 @@ export function CompareView({
   planner,
   range,
   today,
-  view,
+  filter,
 }: CompareViewProps) {
-  const show = view && view.current !== view.fallback ? view.current : null;
+  const show = filter.current !== filter.fallback ? filter.current : null;
   const byId = new Map(mountains.map((m) => [m.id, m]));
   const ordered = planner.ranking
     .map((r) => byId.get(r.id))
@@ -405,10 +416,28 @@ export function CompareView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <RangePicker range={range} today={today} show={show} />
-        {view && <ViewToggle view={view} range={range} />}
+        <PlannerFilter filter={filter} range={range} />
       </div>
       {mountains.length === 0 ? (
-        <p className={muted}>No mountains to compare.</p>
+        <p className={muted}>
+          {filter.current === "following" ? (
+            <>
+              You aren&apos;t following any mountains yet.{" "}
+              <Link
+                href={compareHref(
+                  range,
+                  filter.fallback === "all" ? null : "all",
+                )}
+                className="underline underline-offset-2"
+              >
+                Compare all mountains
+              </Link>
+              .
+            </>
+          ) : (
+            "No mountains to compare."
+          )}
+        </p>
       ) : (
         <>
           <BestPicks

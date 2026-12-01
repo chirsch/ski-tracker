@@ -1,5 +1,4 @@
 import { defaultView, type View } from "@/lib/follows/view";
-import type { DashboardMountain } from "./types";
 
 /** A named set of mountains to filter by, such as a season pass. */
 export interface MountainGroup {
@@ -30,12 +29,12 @@ export interface FilterSection {
   options: FilterOption[];
 }
 
-export interface ResolvedFilter {
+export interface ResolvedFilter<M extends { id: number } = { id: number }> {
   /** The `?show=` value in effect. */
   current: string;
-  /** What the dashboard shows with no `?show=`. */
+  /** What the page shows with no `?show=`. */
   fallback: View;
-  shown: DashboardMountain[];
+  shown: M[];
   sections: FilterSection[];
   followingCount: number;
 }
@@ -56,12 +55,12 @@ export function parseShow(value: string | string[] | undefined): string | null {
  * none of the tracked mountains are left out too. An unknown `?show=` falls
  * back to the default: Following for someone who follows any, else All.
  */
-export function resolveFilter(
-  mountains: readonly DashboardMountain[],
+export function resolveFilter<M extends { id: number }>(
+  mountains: readonly M[],
   followedIds: ReadonlySet<number> | null,
   groups: readonly MountainGroup[] | null,
   requested: string | null,
-): ResolvedFilter {
+): ResolvedFilter<M> {
   const following = followedIds
     ? mountains.filter((m) => followedIds.has(m.id))
     : [];
@@ -81,7 +80,7 @@ export function resolveFilter(
     count: mountains.length,
   });
 
-  const members = new Map<string, DashboardMountain[]>();
+  const members = new Map<string, M[]>();
   const sections: FilterSection[] = [{ label: null, options: builtIn }];
   const kinds = [
     ...Object.keys(GROUP_KIND_LABELS),

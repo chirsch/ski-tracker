@@ -4,7 +4,7 @@ import { CompareView } from "@/components/compare/compare-view";
 import { planCompare, plannerToday } from "@/lib/compare/assemble";
 import { loadCompare } from "@/lib/compare/data";
 import { parseRange } from "@/lib/compare/range";
-import { parseView } from "@/lib/follows/view";
+import { parseShow } from "@/lib/dashboard/filter";
 
 export const metadata: Metadata = { title: "Weekend planner · Ski Tracker" };
 
@@ -19,11 +19,12 @@ async function CompareData({ searchParams }: PageProps<"/compare">) {
   }
   const today = plannerToday(result.mountains, result.now);
   const range = parseRange(params, today);
-  const { shown, planner, view } = planCompare(
+  const { shown, planner, filter } = planCompare(
     result.mountains,
     range.dates,
     result.followedIds,
-    parseView(params.show),
+    parseShow(params.show),
+    result.groups,
   );
   return (
     <CompareView
@@ -31,7 +32,7 @@ async function CompareData({ searchParams }: PageProps<"/compare">) {
       planner={planner}
       range={range}
       today={today}
-      view={view}
+      filter={filter}
     />
   );
 }

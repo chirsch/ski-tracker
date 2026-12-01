@@ -9,7 +9,12 @@ import {
 } from "@ski/core";
 import { goDayCurrent, goDayDays } from "@/lib/go-day";
 import { localDate } from "@/lib/dashboard/format";
-import { defaultView, type View } from "@/lib/follows/view";
+import {
+  resolveFilter,
+  type FilterSection,
+  type MountainGroup,
+} from "@/lib/dashboard/filter";
+import type { View } from "@/lib/follows/view";
 import type { LatestConditionsRow } from "@/lib/dashboard/types";
 import { forecastWeek } from "@/lib/mountain/assemble";
 import type { DetailForecastRow } from "@/lib/mountain/types";
@@ -130,30 +135,30 @@ export function rankCompare(
 }
 
 /**
- * What the page shows: the followed mountains (or all of them, the default
- * for someone following none), ranked over the range. `view` is null when
- * follows can't be read or the user follows nothing, so there's no toggle.
+ * The mountains the planner compares, from the same filter as the dashboard:
+ * Following, All mountains or a group such as a pass. See resolveFilter for
+ * the defaults and fallbacks.
  */
 export function planCompare(
   mountains: readonly CompareMountain[],
   dates: readonly string[],
   followedIds: ReadonlySet<number> | null,
-  requestedView: View | null,
+  requestedShow: string | null,
+  groups: readonly MountainGroup[] | null = null,
 ): {
   shown: CompareMountain[];
   planner: PlannerResult;
-  view: { current: View; fallback: View } | null;
+  filter: { current: string; fallback: View; sections: FilterSection[] };
 } {
-  const following = followedIds
-    ? mountains.filter((m) => followedIds.has(m.id))
-    : [];
-  const fallback = defaultView(following.length);
-  const current: View =
-    followedIds && following.length > 0 ? (requestedView ?? fallback) : "all";
-  const shown = current === "following" ? following : [...mountains];
+  const { shown, current, fallback, sections } = resolveFilter(
+    mountains,
+    followedIds,
+    groups,
+    requestedShow,
+  );
   return {
     shown,
     planner: rankCompare(shown, dates),
-    view: following.length > 0 ? { current, fallback } : null,
+    filter: { current, fallback, sections },
   };
 }

@@ -73,21 +73,48 @@ describe("rankCompare over the fixtures", () => {
 
 describe("planCompare", () => {
   const ids = (slugs: string[]) => new Set(slugs.map((s) => bySlug(s).id));
+  const groups = [
+    {
+      slug: "epic",
+      name: "Epic Pass",
+      kind: "pass",
+      mountainIds: ids(["okemo", "stowe", "hunter"]),
+    },
+  ];
 
-  it("shows followed mountains by default, with a toggle", () => {
+  it("shows followed mountains by default, with the filter", () => {
     const r = planCompare(mountains, weekend, ids(["gore", "okemo"]), null);
     expect(r.shown.map((m) => m.slug).sort()).toEqual(["gore", "okemo"]);
-    expect(r.view).toEqual({ current: "following", fallback: "following" });
+    expect(r.filter).toMatchObject({
+      current: "following",
+      fallback: "following",
+    });
     expect(r.planner.bestByDate.get(SAT)).toEqual([bySlug("gore").id]);
   });
 
-  it("shows everything when asked, or when following none", () => {
+  it("shows everything when asked, or by default when following none", () => {
     expect(
       planCompare(mountains, weekend, ids(["gore"]), "all").shown,
     ).toHaveLength(mountains.length);
-    const none = planCompare(mountains, weekend, new Set(), "following");
+    const none = planCompare(mountains, weekend, new Set(), null);
     expect(none.shown).toHaveLength(mountains.length);
-    expect(none.view).toBeNull();
-    expect(planCompare(mountains, weekend, null, null).view).toBeNull();
+    expect(none.filter.current).toBe("all");
+    expect(
+      planCompare(mountains, weekend, null, "following").filter.current,
+    ).toBe("all");
+  });
+
+  it("filters to a pass, like the dashboard", () => {
+    const r = planCompare(mountains, weekend, ids(["gore"]), "epic", groups);
+    expect(r.shown.map((m) => m.slug).sort()).toEqual([
+      "hunter",
+      "okemo",
+      "stowe",
+    ]);
+    expect(r.filter.current).toBe("epic");
+    expect(r.filter.sections.map((s) => s.label)).toEqual([null, "Passes"]);
+    expect(
+      r.planner.ranking.every((x) => r.shown.some((m) => m.id === x.id)),
+    ).toBe(true);
   });
 });
