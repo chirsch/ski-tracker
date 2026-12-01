@@ -188,7 +188,7 @@ async function Alerts() {
                     : d.reason === "upgrade"
                       ? "storm grew to"
                       : "storm"}{" "}
-                  {Number(d.total_in)} in{" "}
+                  {Number(d.total_in)}&quot;{" "}
                   <span className={mutedClass}>({d.status})</span>
                 </li>
               );

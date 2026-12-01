@@ -65,7 +65,7 @@ export function AlertRulesForm({ settings }: { settings: AlertSettings }) {
           >
             {STORM_CHOICES.map((n) => (
               <option key={n} value={n}>
-                {n} in
+                {n}&quot;
               </option>
             ))}
           </select>
@@ -73,7 +73,7 @@ export function AlertRulesForm({ settings }: { settings: AlertSettings }) {
         </label>
         <p className={`pl-6 text-sm ${mutedClass}`}>
           Summit forecast from Open-Meteo. You hear again only if the storm
-          grows by 4 in.
+          grows by 4&quot;.
         </p>
       </fieldset>
       <fieldset className="space-y-1">
@@ -92,7 +92,7 @@ export function AlertRulesForm({ settings }: { settings: AlertSettings }) {
           >
             {POWDER_CHOICES.map((n) => (
               <option key={n} value={n}>
-                {n} in
+                {n}&quot;
               </option>
             ))}
           </select>

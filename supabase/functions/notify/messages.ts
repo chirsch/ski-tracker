@@ -29,7 +29,8 @@ export type EmailMessage = {
   /** Null for admin health alerts, which the unsubscribe link doesn't cover. */
   unsubscribeUrl: string | null;
 };
-export type TelegramMessage = { kind: "telegram"; chatId: string; text: string };
+/** `parseMode` "HTML" means `text` is Telegram HTML (escaped, with <a> links). */
+export type TelegramMessage = { kind: "telegram"; chatId: string; text: string; parseMode?: "HTML" };
 export type OutgoingMessage = EmailMessage | TelegramMessage;
 
 /** A message and the deliveries it covers. */
@@ -56,9 +57,9 @@ export function dateSpan(start: string, end: string): string {
   return `${a.weekday} ${a.day} to ${b.weekday} ${b.day}`;
 }
 
-/** 7 → "7 in", 6.5 → "6.5 in". */
+/** 7 → `7"`, 6.5 → `6.5"`. */
 export function inches(n: number): string {
-  return `${Math.round(Number(n) * 10) / 10} in`;
+  return `${Math.round(Number(n) * 10) / 10}"`;
 }
 
 type StormDay = { date: string; in: number };
@@ -95,21 +96,30 @@ function custom(d: ClaimedDelivery): CustomDetails | null {
     : null;
 }
 
-/** The one-line headline for a delivery, e.g. "Whiteface: 11 in forecast Wed Dec 2 to Thu Dec 3". */
+/** The one-line headline for a delivery, e.g. `Whiteface: 11" forecast Wed Dec 2 to Thu Dec 3`. */
 export function headline(d: ClaimedDelivery): string {
   const c = custom(d);
   if (c) return c.headline;
   if (d.event_kind === "powder") {
     return `${d.mountain_name}: ${inches(d.total_in)} of new snow in the past 24 hours`;
   }
-  const verb = d.reason === "upgrade" ? "storm now" : "";
-  return `${d.mountain_name}: ${verb ? `${verb} ` : ""}${inches(d.total_in)} forecast ${dateSpan(d.start_date, d.end_date)}`;
+  const span = dateSpan(d.start_date, d.end_date);
+  if (d.reason === "upgrade") {
+    return `${d.mountain_name}: storm forecast grew to ${inches(d.total_in)}, ${span}`;
+  }
+  return `${d.mountain_name}: ${inches(d.total_in)} forecast ${span}`;
 }
 
 /** Extra lines under the headline: the day-by-day split, or lifts open. */
 export function detailLines(d: ClaimedDelivery): string[] {
   const c = custom(d);
-  if (c) return Array.isArray(c.lines) ? c.lines.filter((l): l is string => typeof l === "string") : [];
+  if (c) {
+    const lines = Array.isArray(c.lines) ? c.lines.filter((l): l is string => typeof l === "string") : [];
+    // One followed trail changing: the headline ("Gore: Tahawus is now open")
+    // already says what the single "Tahawus: closed → open" line would.
+    if (d.event_kind === "trail_status" && lines.length === 1) return [];
+    return lines;
+  }
   if (d.event_kind === "storm") {
     const days = stormDays(d.details);
     if (days.length < 2) return ["At the summit, per Open-Meteo."];
@@ -156,7 +166,7 @@ function subjectFor(rows: ClaimedDelivery[]): string {
     if (custom(d)) return headline(d);
     return d.event_kind === "powder"
       ? `Fresh snow: ${d.mountain_name}, ${inches(d.total_in)}`
-      : `Snow alert: ${d.mountain_name}, ${inches(d.total_in)} ${dateSpan(d.start_date, d.end_date)}`;
+      : `${d.reason === "upgrade" ? "Bigger storm" : "Snow alert"}: ${d.mountain_name}, ${inches(d.total_in)} ${dateSpan(d.start_date, d.end_date)}`;
   }
   const names = [...new Set(rows.map((r) => r.mountain_name))];
   return `Snow alerts: ${names.join(", ")}`;
@@ -209,14 +219,21 @@ export function emailMessage(rows: ClaimedDelivery[], siteUrl: string): EmailMes
 export function telegramMessage(rows: ClaimedDelivery[], siteUrl: string): TelegramMessage | null {
   const chatId = rows[0]?.target;
   if (!chatId) return null;
+  // HTML mode, so links read "Open Whiteface" instead of a bare address.
+  const link = (href: string, label: string) => `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
   const blocks = rows.map((d) => {
     const icon = custom(d)?.icon;
-    return [`${typeof icon === "string" && icon ? icon : "❄️"} ${headline(d)}`, ...detailLines(d), linkFor(siteUrl, d)].join("\n");
+    return [
+      `${typeof icon === "string" && icon ? icon : "❄️"} ${escapeHtml(headline(d))}`,
+      ...detailLines(d).map(escapeHtml),
+      link(linkFor(siteUrl, d), `Open ${d.mountain_name}`),
+    ].join("\n");
   });
-  const text = [...blocks, `Change alerts: ${siteUrl}/alerts · Send /stop to turn these off.`].join(
-    "\n\n",
-  );
-  return { kind: "telegram", chatId, text };
+  const text = [
+    ...blocks,
+    `${link(`${siteUrl}/alerts`, "Change alerts")} · Send /stop to turn these off.`,
+  ].join("\n\n");
+  return { kind: "telegram", chatId, text, parseMode: "HTML" };
 }
 
 /**
@@ -245,7 +262,12 @@ export function buildBatches(rows: ClaimedDelivery[], siteUrl: string): Batch[] 
     for (const r of group) {
       const k = `${r.event_kind}|${r.mountain_slug}|${r.start_date}`;
       const prev = latest.get(k);
-      if (!prev || Number(r.total_in) >= Number(prev.total_in)) latest.set(k, r);
+      if (!prev || Number(r.total_in) >= Number(prev.total_in)) {
+        // A storm first heard about in this message is news, not "grew".
+        latest.set(k, prev?.reason === "new" ? { ...r, reason: "new" } : r);
+      } else if (r.reason === "new") {
+        latest.set(k, { ...prev, reason: "new" });
+      }
     }
     const shown = [...latest.values()];
     const message =
