@@ -110,4 +110,3 @@ monitor (heartbeat interval about 70 minutes) and put its URL in
 `KUMA_PUSH_URL`; the service pings it after each run that exits cleanly. A
 mountain that fails inside a run (a challenge, say) doesn't stop the ping,
 so per-mountain problems still come from the health alert.
-
