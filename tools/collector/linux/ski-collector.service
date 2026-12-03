@@ -1,0 +1,23 @@
+# Ski Tracker home collector, one run. Started hourly by ski-collector.timer.
+# Installed by install.sh to /etc/systemd/system/.
+[Unit]
+Description=Ski Tracker collector (push resort pages to ingest)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ski
+Group=ski
+WorkingDirectory=/opt/ski-tracker/tools/collector
+# SKI_INGEST_URL, SKI_INGEST_SECRET, optional KUMA_PUSH_URL. Root-only file.
+EnvironmentFile=/etc/ski-collector.env
+# A normal, visible Chromium window drawn into a virtual screen. Headless
+# Chromium is refused by the ORDA sites; we don't disguise it, we just give
+# the real browser a display.
+ExecStart=/usr/bin/xvfb-run --auto-servernum "--server-args=-screen 0 1280x800x24 -nolisten tcp" /usr/local/bin/node collect.ts
+# Heartbeat to Uptime Kuma after a run that exited cleanly (skipped if unset).
+ExecStartPost=/bin/sh -c 'if [ -n "$KUMA_PUSH_URL" ]; then curl -fsS --max-time 10 -o /dev/null "$KUMA_PUSH_URL" || true; fi'
+TimeoutStartSec=15min
+Nice=10
+NoNewPrivileges=yes
