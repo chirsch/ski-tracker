@@ -42,7 +42,14 @@ function Status({ state }: { state: AlertsState }) {
 const selectClass =
   "rounded-md border border-black/20 bg-transparent px-2 py-1 dark:border-white/20";
 
-/** Storm and powder thresholds plus quiet hours. */
+/**
+ * Storm and powder thresholds plus quiet hours.
+ *
+ * React resets the form after each save, and a <select> resets to the
+ * defaultValue it mounted with (React doesn't update it afterwards). Keying
+ * each select on its saved value remounts it, so the reset shows the saved
+ * amount instead of the old one.
+ */
 export function AlertRulesForm({ settings }: { settings: AlertSettings }) {
   const [state, action, pending] = useActionState(saveAlertSettings, idle);
   return (
@@ -58,6 +65,7 @@ export function AlertRulesForm({ settings }: { settings: AlertSettings }) {
             Storm coming: a storm starting within 3 days is forecast to bring
           </span>
           <select
+            key={settings.stormMinIn}
             name="storm_min_in"
             defaultValue={String(settings.stormMinIn)}
             className={selectClass}
@@ -85,6 +93,7 @@ export function AlertRulesForm({ settings }: { settings: AlertSettings }) {
           />
           <span>Fresh snow: the resort reports</span>
           <select
+            key={settings.powderMinIn}
             name="powder_min_in"
             defaultValue={String(settings.powderMinIn)}
             className={selectClass}
