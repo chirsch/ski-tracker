@@ -15,8 +15,9 @@ vi.mock("@/app/alerts/actions", () => ({
 
 const { AlertRulesForm } = await import("./alert-forms");
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
-  true;
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: Root | null = null;
 afterEach(() => {
