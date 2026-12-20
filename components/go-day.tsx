@@ -1,4 +1,10 @@
-import type { GoDayDay, GoDayLabel, GoDayScore } from "@ski/core";
+import Link from "next/link";
+import type {
+  GoDayDay,
+  GoDayFactorKey,
+  GoDayLabel,
+  GoDayScore,
+} from "@ski/core";
 import { dayLabel } from "@/lib/dashboard/format";
 
 const muted = "text-black/60 dark:text-white/60";
@@ -54,6 +60,15 @@ export function GoDayBadge({
         </>
       )}
     </span>
+  );
+}
+
+/** Link to the page that explains the score. */
+export function GoScoreLink() {
+  return (
+    <Link href="/go-score" className="underline underline-offset-2">
+      How the score works
+    </Link>
   );
 }
 
@@ -116,10 +131,86 @@ export function GoDayWeek({
           <p className={`text-xs ${muted}`}>
             0–100 from new snow, terrain open, temperature, wind and surface.
             Days after today use the forecast and today&apos;s terrain, so
-            they&apos;re less certain (dashed outline).
+            they&apos;re less certain (dashed outline). <GoScoreLink />
           </p>
+          {scored[0].date === today && scored[0].score!.factors.length > 0 && (
+            <details className="text-sm">
+              <summary className="cursor-pointer">
+                How today&apos;s score adds up
+              </summary>
+              <div className="mt-2 max-w-xl">
+                <GoDayBreakdown s={scored[0].score!} />
+              </div>
+            </details>
+          )}
         </>
       )}
     </section>
+  );
+}
+
+export const FACTOR_NAMES: Record<GoDayFactorKey, string> = {
+  freshSnow: "New snow",
+  terrain: "Terrain open",
+  temperature: "Temperature",
+  wind: "Wind",
+  snowFalling: "Snow during the day",
+  surface: "Surface",
+};
+
+/** One row per factor that had data: how good it was and how much it added. */
+export function GoDayBreakdown({ s }: { s: GoDayScore }) {
+  const used = s.factors.reduce((a, f) => a + f.weight, 0);
+  const average = s.factors.reduce((a, f) => a + f.weight * f.value, 0) / used;
+  return (
+    <div className="space-y-2">
+      <table className="w-full text-sm">
+        <thead className={`text-left text-xs ${muted}`}>
+          <tr>
+            <th className="py-1 pr-3 font-normal">Factor</th>
+            <th className="py-1 pr-3 font-normal">Rating</th>
+            <th className="py-1 pr-3 text-right font-normal">Weight</th>
+            <th className="py-1 text-right font-normal">Points</th>
+          </tr>
+        </thead>
+        <tbody className="tabular-nums">
+          {s.factors.map((f) => (
+            <tr
+              key={f.key}
+              className="border-t border-black/10 dark:border-white/10"
+            >
+              <td className="py-1 pr-3">
+                <div>{FACTOR_NAMES[f.key]}</div>
+                <div className={`text-xs ${muted}`}>{f.text}</div>
+              </td>
+              <td className="py-1 pr-3">{Math.round(f.value * 100)} / 100</td>
+              <td className="py-1 pr-3 text-right">
+                {Math.round((f.weight / used) * 100)}%
+              </td>
+              <td className="py-1 text-right">
+                {((f.weight * f.value * 100) / used).toFixed(1)}
+              </td>
+            </tr>
+          ))}
+          <tr className="border-t border-black/20 font-medium dark:border-white/20">
+            <td className="py-1 pr-3" colSpan={3}>
+              Weighted average
+            </td>
+            <td className="py-1 text-right">{(average * 100).toFixed(1)}</td>
+          </tr>
+          {s.penalties.map((p) => (
+            <tr key={p.key}>
+              <td className="py-1 pr-3" colSpan={3}>
+                {p.text}
+              </td>
+              <td className="py-1 text-right">× {p.multiplier}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="flex items-center gap-2 text-sm">
+        Score: <GoDayBadge s={s} size="sm" />
+      </p>
+    </div>
   );
 }

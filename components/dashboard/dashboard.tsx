@@ -8,6 +8,7 @@ import {
 import { sortMountains, type SortKey } from "@/lib/dashboard/sort";
 import type { DashboardMountain } from "@/lib/dashboard/types";
 import { dashboardHref } from "@/lib/follows/view";
+import { GoScoreLink } from "@/components/go-day";
 import { DashboardControls } from "./dashboard-controls";
 import { MountainCard } from "./mountain-card";
 
@@ -108,6 +109,13 @@ export function Dashboard({
             Browse all {mountains.length} mountains
           </Link>{" "}
           to follow more.
+        </p>
+      )}
+
+      {shown.some((m) => m.goDay) && (
+        <p className={`text-xs ${muted}`}>
+          The coloured badge is today&apos;s go-day score, 0–100.{" "}
+          <GoScoreLink />
         </p>
       )}
     </div>

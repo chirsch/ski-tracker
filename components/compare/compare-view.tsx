@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { PlannerResult } from "@ski/core";
-import { GoDayBadge } from "@/components/go-day";
+import { GoDayBadge, GoScoreLink } from "@/components/go-day";
 import { WeatherIcon } from "@/components/dashboard/weather-icon";
 import type { CompareDay, CompareMountain } from "@/lib/compare/assemble";
 import {
@@ -469,7 +469,7 @@ export function CompareView({
             Go-day score 0–100. Days after today use the forecast and
             today&apos;s terrain, so they&apos;re less certain (dashed outline).
             A closed mountain is never the best pick. The forecast covers today
-            and the next {HORIZON_DAYS} days.
+            and the next {HORIZON_DAYS} days. <GoScoreLink />
           </p>
         </>
       )}
