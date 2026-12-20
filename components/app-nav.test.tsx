@@ -44,6 +44,10 @@ describe("AppNav", () => {
     expect(html).toContain(">Account<");
   });
 
+  it("keeps the appearance switch inside the menus", () => {
+    expect(html).not.toContain('aria-label="Appearance"');
+  });
+
   it("marks Mountains as current on a mountain page", () => {
     const current = html.match(/<a [^>]*aria-current="page"[^>]*>/g) ?? [];
     expect(current.length).toBeGreaterThan(0);

@@ -1,5 +1,23 @@
 @import "tailwindcss";
 
+/*
+ * Light / dark. With no data-theme on <html> the page follows the device
+ * (prefers-color-scheme); data-theme="light" or "dark" pins it (lib/theme.ts,
+ * the switch in the Account menu). Every `dark:` class and every
+ * `@variant dark` block below goes through this, so never write
+ * @media (prefers-color-scheme) directly.
+ */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:not([data-theme="light"], [data-theme="light"] *)) {
+      @slot;
+    }
+  }
+}
+
 :root {
   /* Native widgets (select option lists, scrollbars, date pickers) follow the theme. */
   color-scheme: light dark;
@@ -20,8 +38,16 @@
   --color-foreground: var(--foreground);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+/* Native widgets follow a pinned theme too. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root {
+  @variant dark {
     --background: #0a0a0a;
     --foreground: #ededed;
     --chart-1: #338ced;
@@ -123,12 +149,14 @@ body:has([data-full-bleed]:not([style*="display: none"])) > header > nav {
 .beta-rail {
   background: rgb(0 0 0 / 0.018);
 }
-@media (prefers-color-scheme: dark) {
-  .beta-mark {
+.beta-mark {
+  @variant dark {
     background: rgb(255 255 255 / 0.07);
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
   }
-  .beta-rail {
+}
+.beta-rail {
+  @variant dark {
     background: rgb(255 255 255 / 0.015);
   }
 }
@@ -222,17 +250,16 @@ body:has([data-full-bleed]:not([style*="display: none"])) > header > nav {
   position: absolute;
   top: -10px;
   border-radius: 9999px;
-  background: #fff;
-  box-shadow: 0 0 6px rgb(255 255 255 / 0.8);
+  background: rgb(125 170 220);
   animation-name: beta-fall, beta-sway;
   animation-timing-function: linear, ease-in-out;
   animation-iteration-count: infinite, infinite;
   animation-direction: normal, alternate;
 }
-@media (prefers-color-scheme: light) {
-  .beta-snow > span {
-    background: rgb(125 170 220);
-    box-shadow: none;
+.beta-snow > span {
+  @variant dark {
+    background: #fff;
+    box-shadow: 0 0 6px rgb(255 255 255 / 0.8);
   }
 }
 
@@ -246,8 +273,8 @@ body:has([data-full-bleed]:not([style*="display: none"])) > header > nav {
   background-size: 300% 100%;
   animation: beta-shimmer 1.4s linear infinite;
 }
-@media (prefers-color-scheme: dark) {
-  .beta-shimmer {
+.beta-shimmer {
+  @variant dark {
     background-image: linear-gradient(
       100deg,
       rgb(255 255 255 / 0.04) 30%,

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SignOutButton } from "./sign-out-button";
+import { ThemeSwitch } from "./theme-switch";
 
 /** One place in the app the nav links to. */
 export interface NavItem {
@@ -168,6 +169,12 @@ function AccountMenu({
             </Link>
           ))}
           <div className="mt-1 border-t border-black/10 px-1.5 pt-2 pb-1 dark:border-white/10">
+            <p className="px-1.5 pb-1.5 text-xs text-black/55 dark:text-white/55">
+              Appearance
+            </p>
+            <ThemeSwitch />
+          </div>
+          <div className="mt-1 border-t border-black/10 px-1.5 pt-2 pb-1 dark:border-white/10">
             <SignOutButton />
           </div>
         </div>
@@ -222,6 +229,12 @@ function MoreSheet({
             </li>
           ))}
         </ul>
+        <div className="mt-2 border-t border-black/10 px-3 pt-3 dark:border-white/10">
+          <p className="pb-2 text-xs text-black/55 dark:text-white/55">
+            Appearance
+          </p>
+          <ThemeSwitch size="lg" />
+        </div>
         <div className="mt-2 border-t border-black/10 px-3 pt-3 dark:border-white/10">
           <SignOutButton />
         </div>
