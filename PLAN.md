@@ -75,6 +75,21 @@ Seven Northeast Ikon mountains on three site platforms, one adapter each. Each h
 | Sugarloaf (ME) | `boyne` | sugarloaf.com/api/reportpal?resortName=sl | 45.0314, -70.3131 | 1417 / 4237 |
 
 What each page holds and what's missing (no base depth on Powdr, no report time on Alterra) is in `docs/more-mountains.md`.
+
+### Indy Pass mountains (2026-12-20)
+
+Eight New England Indy mountains. Indy resorts run their own sites, so most have their own adapter (Jay Peak and Waterville share one). All are in the "Indy Pass" dashboard group, together with Belleayre, Whiteface and Gore, which are Indy "Allied" resorts for 2026-27.
+
+| Mountain | Adapter | Conditions page | lat, lon | Base / summit elev (ft) |
+|---|---|---|---|---|
+| Jay Peak (VT) | `propsnow` | digital.jaypeakresort.com/conditions/snow-report/snow-report/ | 44.9294, -72.5322 | 1815 / 3862 |
+| Smugglers' Notch (VT) | `smuggs` | smuggs.com/conditions/winter-report/ | 44.5728, -72.7761 | 1030 / 3640 |
+| Bolton Valley (VT) | `bolton` | boltonvalley.com/wp-admin/admin-ajax.php?action=get_prop_conditions | 44.4216, -72.8495 | 1446 / 3150 |
+| Burke (VT) | `burke` | skiburke.com/the-mountain/weather-conditions | 44.5708, -71.8932 | 1259 / 3270 |
+| Magic Mountain (VT) | `magic` | magicmtn.com/snow-report | 43.1928, -72.7600 | 1350 / 2850 |
+| Cannon (NH) | `cannon` | cannonmt.com/mountain-report | 44.1578, -71.6989 | 1850 / 4080 |
+| Waterville Valley (NH) | `propsnow` | features.waterville.com/propsnow/ | 43.9653, -71.5278 | 1820 / 3840 |
+| Saddleback (ME) | `lumiplan` | saddlebackapi.netlify.app/.netlify/functions/getAll | 44.9367, -70.5031 | 2120 / 4120 |
 - **Ticket prices** are sold through an embedded **Accesso** ticketing widget (`orda-<mountain>.secure-cdn.na2.accessoticketing.com`) with date-based pricing. They are not on the WordPress page.
 - **Network note:** Claude cloud containers **cannot reach these sites** (the proxy blocks them). Supabase Edge Functions and Chris's machine can. Parser development uses saved fixtures; see T3.
 

@@ -110,3 +110,14 @@ monitor (heartbeat interval about 70 minutes) and put its URL in
 `KUMA_PUSH_URL`; the service pings it after each run that exits cleanly. A
 mountain that fails inside a run (a challenge, say) doesn't stop the ping,
 so per-mountain problems still come from the health alert.
+
+## Capturing pages for a new parser
+
+`indy-capture.mjs` loads a list of pages the way the collector does and writes
+`/tmp/indy-capture.tgz`: each page's HTML, the JSON/XHR responses it loaded, and
+a summary. It sends nothing to Supabase. Edit the `sites` list for other
+mountains, then run it on the collector box:
+
+```sh
+runuser -u ski -- env HOME=/home/ski /usr/bin/xvfb-run --auto-servernum /usr/local/bin/node indy-capture.mjs [slug ...]
+```
