@@ -18,6 +18,12 @@ export async function UserMenu() {
           <Link href="/season" className="hover:underline">
             My season
           </Link>
+          <Link href="/friends" className="hover:underline">
+            Friends
+          </Link>
+          <Link href="/challenges" className="hover:underline">
+            Challenges
+          </Link>
           <Link href="/alerts" className="hover:underline">
             Alerts
           </Link>
