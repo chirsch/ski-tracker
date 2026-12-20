@@ -33,6 +33,7 @@ describe("isPublicPath", () => {
     expect(isPublicPath("/loginx")).toBe(false);
     expect(isPublicPath("/unsubscribe")).toBe(true);
     expect(isPublicPath("/alerts")).toBe(false);
+    expect(isPublicPath("/welcome")).toBe(true);
   });
 });
 
@@ -52,10 +53,6 @@ describe("decideGate", () => {
   };
 
   it("sends signed-out visitors to /login and remembers where they were going", async () => {
-    expect((await run("/", false)).d).toEqual({
-      action: "redirect",
-      to: "/login",
-    });
     expect((await run("/mountains/gore", false, false, "?tab=x")).d).toEqual({
       action: "redirect",
       to: "/login?next=%2Fmountains%2Fgore%3Ftab%3Dx",
@@ -64,6 +61,25 @@ describe("decideGate", () => {
       action: "redirect",
       to: "/login?next=%2Fno-access",
     });
+  });
+
+  it("shows signed-out visitors to / the landing page", async () => {
+    expect((await run("/", false)).d).toEqual({
+      action: "redirect",
+      to: "/welcome",
+    });
+  });
+
+  it("opens the landing page to everyone without a DB call", async () => {
+    for (const [signedIn, access] of [
+      [false, false],
+      [true, false],
+      [true, true],
+    ] as const) {
+      const { d, hasAccess } = await run("/welcome", signedIn, access);
+      expect(d).toEqual({ action: "continue" });
+      expect(hasAccess).not.toHaveBeenCalled();
+    }
   });
 
   it("lets signed-out visitors reach login and the callback without a DB call", async () => {
