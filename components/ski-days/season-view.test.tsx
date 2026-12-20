@@ -205,4 +205,42 @@ describe("SeasonView calendar", () => {
     expect(html).toContain('aria-label="You: 1 day at 1 mountain"');
     expect(html).toContain('value="Chris"');
   });
+
+  it("shows a friend's season read-only", () => {
+    const html = renderToStaticMarkup(
+      <SeasonView
+        season={2026}
+        seasons={[2026, 2025]}
+        today="2027-01-05"
+        days={DAYS}
+        mountains={MOUNTAINS}
+        conditions={CONDITIONS}
+        readOnly
+        basePath="/friends/abc"
+        ownerName="Pat"
+      />,
+    );
+    const t = text(html);
+    expect(t).toContain("Pow day");
+    expect(t).not.toContain("Edit");
+    expect(t).not.toContain("Delete");
+    expect(t).not.toContain("Friends this season");
+    expect(html).toContain('href="/friends/abc?season=2025"');
+  });
+
+  it("says when a friend logged nothing", () => {
+    const html = renderToStaticMarkup(
+      <SeasonView
+        season={2026}
+        seasons={[2026]}
+        today="2027-01-05"
+        days={[]}
+        mountains={MOUNTAINS}
+        conditions={[]}
+        readOnly
+        ownerName="Pat"
+      />,
+    );
+    expect(text(html)).toContain("Pat logged no days in");
+  });
 });

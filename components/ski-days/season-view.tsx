@@ -75,7 +75,16 @@ export function SeasonView({
   everyone = [],
   names = [],
   me = "",
+  readOnly = false,
+  basePath = "/season",
+  ownerName,
 }: {
+  /** A friend's season: no edit or delete, no friends comparison. */
+  readOnly?: boolean;
+  /** Where the season links point (a friend's page passes its own path). */
+  basePath?: string;
+  /** The friend's name, for the empty message. */
+  ownerName?: string;
   season: number;
   /** Seasons to link to, newest first. */
   seasons: number[];
@@ -105,7 +114,7 @@ export function SeasonView({
           {seasons.map((y) => (
             <Link
               key={y}
-              href={y === seasons[0] ? "/season" : `/season?season=${y}`}
+              href={y === seasons[0] ? basePath : `${basePath}?season=${y}`}
               aria-current={y === season ? "page" : undefined}
               className={
                 y === season
@@ -128,7 +137,11 @@ export function SeasonView({
         />
       </dl>
 
-      {totals.totalDays === 0 ? (
+      {totals.totalDays === 0 && readOnly ? (
+        <p className={mutedClass}>
+          {ownerName ?? "They"} logged no days in {seasonLabel(season)}.
+        </p>
+      ) : totals.totalDays === 0 ? (
         <p className={mutedClass}>
           No days logged in {seasonLabel(season)}. Open a{" "}
           <Link href="/" className="underline underline-offset-2">
@@ -149,6 +162,7 @@ export function SeasonView({
           <RatingsChart series={ratings} mountains={mountains} />
 
           <SnowChart
+            whose={readOnly ? (ownerName ? `${ownerName}’s` : "their") : "your"}
             charts={totals.byMountain.map((t) =>
               snowChart(
                 t.mountain.id,
@@ -162,10 +176,12 @@ export function SeasonView({
             ticks={ratings.ticks}
           />
 
-          <FriendsChart
-            totals={friendTotals(everyone, names, me)}
-            myName={names.find((n) => n.user_id === me)?.display_name ?? null}
-          />
+          {!readOnly && (
+            <FriendsChart
+              totals={friendTotals(everyone, names, me)}
+              myName={names.find((n) => n.user_id === me)?.display_name ?? null}
+            />
+          )}
 
           <section className="space-y-2">
             <h2 className="text-lg font-semibold">By mountain</h2>
@@ -228,29 +244,31 @@ export function SeasonView({
                     {d.note && (
                       <p className="whitespace-pre-line text-sm">{d.note}</p>
                     )}
-                    <div className="flex flex-wrap items-start gap-3 pt-1">
-                      <details className="flex-1">
-                        <summary className="cursor-pointer text-sm underline-offset-2 hover:underline">
-                          Edit
-                        </summary>
-                        <div className="pt-3">
-                          <SkiDayForm
-                            mountainId={d.mountain_id}
-                            today={today}
-                            editing={d}
-                          />
-                        </div>
-                      </details>
-                      <form action={deleteSkiDay}>
-                        <input type="hidden" name="id" value={d.id} />
-                        <ConfirmButton
-                          confirm={`Delete your ${m.name} day on ${shortDate(d.day)}?`}
-                          label={`Delete ${m.name} on ${shortDate(d.day)}`}
-                        >
-                          Delete
-                        </ConfirmButton>
-                      </form>
-                    </div>
+                    {!readOnly && (
+                      <div className="flex flex-wrap items-start gap-3 pt-1">
+                        <details className="flex-1">
+                          <summary className="cursor-pointer text-sm underline-offset-2 hover:underline">
+                            Edit
+                          </summary>
+                          <div className="pt-3">
+                            <SkiDayForm
+                              mountainId={d.mountain_id}
+                              today={today}
+                              editing={d}
+                            />
+                          </div>
+                        </details>
+                        <form action={deleteSkiDay}>
+                          <input type="hidden" name="id" value={d.id} />
+                          <ConfirmButton
+                            confirm={`Delete your ${m.name} day on ${shortDate(d.day)}?`}
+                            label={`Delete ${m.name} on ${shortDate(d.day)}`}
+                          >
+                            Delete
+                          </ConfirmButton>
+                        </form>
+                      </div>
+                    )}
                   </li>
                 );
               })}

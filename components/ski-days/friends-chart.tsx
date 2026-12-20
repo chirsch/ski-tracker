@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { mutedClass } from "@/components/admin/ui";
 import type { FriendTotal } from "@/lib/ski-days/friends";
 import { DisplayNameForm } from "./display-name-form";
@@ -22,7 +23,10 @@ export function FriendsChart({
       </figcaption>
       {others.length === 0 ? (
         <p className={`text-sm ${mutedClass}`}>
-          No friends have logged a day this season yet.
+          No friends have shared a day this season yet.{" "}
+          <Link href="/friends" className="underline underline-offset-2">
+            Find friends
+          </Link>
         </p>
       ) : (
         <ul className="max-w-2xl space-y-0.5">
@@ -61,6 +65,12 @@ export function FriendsChart({
           })}
         </ul>
       )}
+      <p className={`text-sm ${mutedClass}`}>
+        Shows friends and anyone sharing with all members.{" "}
+        <Link href="/friends" className="underline underline-offset-2">
+          Friends and sharing
+        </Link>
+      </p>
       <DisplayNameForm current={myName} />
     </figure>
   );
