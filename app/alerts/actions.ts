@@ -3,6 +3,7 @@
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { digestToRow, parseDigestForm } from "@/lib/digest/settings";
 import {
   parseSettingsForm,
   settingsToRow,
@@ -205,4 +206,67 @@ export async function sendTestAlert(): Promise<AlertsState> {
       .map((r) => (r.channel === "email" ? "email" : "Telegram"))
       .join(" and ")} failed. If it keeps failing, tell Chris.`,
   };
+}
+
+/** Saves the morning digest choices. RLS keeps it to the caller's row. */
+export async function saveDigestSettings(
+  _prev: AlertsState,
+  formData: FormData,
+): Promise<AlertsState> {
+  const parsed = parseDigestForm(formData);
+  if (!parsed.ok) return { status: "error", message: parsed.error };
+  const user = await getCurrentUser();
+  if (!user) return SIGN_IN;
+
+  const { error } = await (
+    await createClient()
+  )
+    .schema("ski")
+    .from("digest_settings")
+    .upsert(
+      {
+        user_id: user.id,
+        ...digestToRow(parsed.settings),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id" },
+    );
+  if (error) {
+    console.error("digest settings save failed:", error.code, error.message);
+    return { status: "error", message: "Couldn't save. Try again." };
+  }
+  revalidatePath("/alerts");
+  return {
+    status: "done",
+    message: parsed.settings.enabled ? "Saved. The digest is on." : "Saved.",
+  };
+}
+
+/** Emails today's digest to the caller right now, through the digest function. */
+export async function sendTestDigest(): Promise<AlertsState> {
+  const user = await getCurrentUser();
+  if (!user) return SIGN_IN;
+  const { data, error } = await (
+    await createClient()
+  ).functions.invoke("digest", {
+    method: "POST",
+    body: { task: "test" },
+  });
+  if (error) {
+    const status =
+      error instanceof FunctionsHttpError
+        ? (error.context as Response).status
+        : null;
+    console.error("test digest failed:", status, error.message);
+    return {
+      status: "error",
+      message:
+        status === 404
+          ? "The digest isn't deployed yet."
+          : "Couldn't send it. Try again later.",
+    };
+  }
+  if ((data as { ok?: boolean } | null)?.ok !== true)
+    return { status: "error", message: "Couldn't send it. Try again later." };
+  return { status: "done", message: `Sent to ${user.email ?? "your email"}.` };
 }

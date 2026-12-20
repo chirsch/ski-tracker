@@ -9,6 +9,8 @@ export const NO_ACCESS_PATH = "/no-access";
 export const RESET_PASSWORD_PATH = "/reset-password";
 /** An alert email's unsubscribe link. Works signed in or out. */
 export const UNSUBSCRIBE_PATH = "/unsubscribe";
+/** The morning digest's unsubscribe link. Works signed in or out. */
+export const DIGEST_UNSUBSCRIBE_PATH = "/unsubscribe/digest";
 /** Admin pages. Only app admins (and owners) may open them. */
 export const ADMIN_PATH = "/admin";
 /** The public landing page. Signed-out visitors to / are sent here. */
@@ -28,6 +30,7 @@ export function isPublicPath(pathname: string): boolean {
     isAuthPage(pathname) ||
     pathname.startsWith("/auth/") ||
     pathname === UNSUBSCRIBE_PATH ||
+    pathname === DIGEST_UNSUBSCRIBE_PATH ||
     pathname === WELCOME_PATH
   );
 }
@@ -85,6 +88,7 @@ export async function decideGate(opts: {
     pathname.startsWith("/auth/") ||
     pathname === RESET_PASSWORD_PATH ||
     pathname === UNSUBSCRIBE_PATH ||
+    pathname === DIGEST_UNSUBSCRIBE_PATH ||
     pathname === WELCOME_PATH
   ) {
     return { action: "continue" };

@@ -32,6 +32,8 @@ describe("isPublicPath", () => {
     expect(isPublicPath("/no-access")).toBe(false);
     expect(isPublicPath("/loginx")).toBe(false);
     expect(isPublicPath("/unsubscribe")).toBe(true);
+    expect(isPublicPath("/unsubscribe/digest")).toBe(true);
+    expect(isPublicPath("/unsubscribe/other")).toBe(false);
     expect(isPublicPath("/alerts")).toBe(false);
     expect(isPublicPath("/welcome")).toBe(true);
   });
