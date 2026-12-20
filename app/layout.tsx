@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BrandMark } from "@/components/brand-mark";
 import { InstallHint } from "@/components/pwa/install-hint";
 import { Pwa } from "@/components/pwa/pwa";
 import { UserMenu } from "@/components/user-menu";
@@ -33,7 +34,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <InstallHint />
         <header className="border-b border-black/10 dark:border-white/10">
           <nav className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-            <Link href="/" className="font-semibold tracking-tight">
+            <Link
+              href="/"
+              className="flex items-center gap-2 font-semibold tracking-tight"
+            >
+              <BrandMark className="h-5 w-7" />
               Ski Tracker
             </Link>
             <Suspense>
