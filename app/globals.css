@@ -78,8 +78,21 @@ body:has([data-full-bleed]:not([style*="display: none"])) > header > nav {
 
 /* Phones show the list or a picked mountain, not both. */
 @media (width < 64rem) {
-  .beta-shell:has([data-beta-picked]) .beta-rail,
-  .beta-shell:not(:has([data-beta-picked])) .beta-main {
+  /* A mountain page left mounted but hidden (see above) doesn't count. */
+  .beta-shell:has(
+      [data-beta-picked]:not([style*="display: none"]):not(
+          [style*="display: none"] *
+        )
+    )
+    .beta-rail,
+  .beta-shell:not(
+      :has(
+        [data-beta-picked]:not([style*="display: none"]):not(
+            [style*="display: none"] *
+          )
+      )
+    )
+    .beta-main {
     display: none;
   }
 }
