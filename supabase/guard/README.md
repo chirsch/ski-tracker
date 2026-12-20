@@ -65,3 +65,6 @@ ski: (none); 31 webcams on 10 mountains.
 
 Profiles dry run (2026-12-01, `20261201060000_ski_profiles.sql`): 454 objects
 before and after; changes outside ski: (none).
+
+Access requests dry run (2026-12-20, `20261220010000_ski_access_requests.sql`):
+454 objects before and after; changes outside ski: (none).

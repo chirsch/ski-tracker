@@ -223,3 +223,20 @@ export async function cancelInvite(formData: FormData): Promise<void> {
   if (error) console.error("cancel invite failed:", error.message);
   revalidatePath("/admin");
 }
+
+/** Approves (makes them a member) or declines a pending access request. */
+export async function decideAccessRequest(formData: FormData): Promise<void> {
+  const ctx = await getAdminContext();
+  if (!ctx) return;
+  const userId = field(formData, "user_id");
+  const decision = field(formData, "decision");
+  if (!userId || (decision !== "approve" && decision !== "decline")) return;
+  const { error } = await ctx.supabase
+    .schema("ski")
+    .rpc("decide_access_request", {
+      p_user_id: userId,
+      p_approve: decision === "approve",
+    });
+  if (error) console.error("decide access request failed:", error.message);
+  revalidatePath("/admin");
+}

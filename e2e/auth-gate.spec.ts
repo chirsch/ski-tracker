@@ -10,7 +10,7 @@ test("an unauthenticated visit to / shows the landing page", async ({
   ).toBeVisible();
   await page
     .getByRole("main")
-    .getByRole("link", { name: "Create an account" })
+    .getByRole("link", { name: "Request access" })
     .first()
     .click();
   await expect(page).toHaveURL(/\/signup$/);
