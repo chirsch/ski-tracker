@@ -68,3 +68,6 @@ before and after; changes outside ski: (none).
 
 Access requests dry run (2026-12-20, `20261220010000_ski_access_requests.sql`):
 454 objects before and after; changes outside ski: (none).
+
+Access request alerts dry run (2026-12-20, `20261220030000_ski_access_request_alerts.sql`):
+454 objects before and after; changes outside ski: (none).
