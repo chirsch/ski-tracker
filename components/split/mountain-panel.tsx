@@ -124,9 +124,9 @@ export async function MountainPanel({
     >
       <Link
         href="/"
-        className="text-sm text-black/55 hover:underline lg:hidden dark:text-white/55"
+        className="-mt-1 mb-2 inline-flex items-center gap-1.5 rounded-full border border-black/10 px-3.5 py-2 text-sm font-medium text-black/70 hover:bg-black/5 lg:hidden dark:border-white/15 dark:text-white/75 dark:hover:bg-white/10"
       >
-        ← All mountains
+        <span aria-hidden>←</span> All mountains
       </Link>
       <SpotlightHero
         d={spotlightData(result.rows, result.now, result.today)}
