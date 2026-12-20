@@ -217,10 +217,13 @@ export function MountainRail({
   );
 
   const routeSlug = segment ? decodeURIComponent(segment) : initialSlug;
-  // Drop the optimistic pick once the route has caught up with it.
-  const [seenRoute, setSeenRoute] = useState(routeSlug);
-  if (seenRoute !== routeSlug) {
-    setSeenRoute(routeSlug);
+  // Drop the optimistic pick once the route has caught up with it. Watch the
+  // URL segment, not routeSlug: going from / to the mountain / already shows
+  // leaves routeSlug unchanged, which used to leave the pick (and its blinking
+  // dot) stuck.
+  const [seenSegment, setSeenSegment] = useState(segment);
+  if (seenSegment !== segment) {
+    setSeenSegment(segment);
     setPending(null);
   }
   const selected = pending ?? routeSlug;
@@ -338,7 +341,10 @@ export function MountainRail({
                   index={i}
                   active={m.slug === selected}
                   pending={m.slug === pending}
-                  onPick={() => setPending(m.slug)}
+                  onPick={() => {
+                    // Tapping the mountain already open doesn't navigate.
+                    if (m.slug !== segment) setPending(m.slug);
+                  }}
                 />
               </li>
             ))}
