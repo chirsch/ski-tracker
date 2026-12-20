@@ -28,8 +28,10 @@ import {
   type RangeKey,
 } from "@/lib/mountain/history";
 import type { CurrentWeather } from "@/lib/mountain/types";
+import { CrowdWeek } from "@/components/crowd";
 import { GoDayWeek } from "@/components/go-day";
-import { goDayCurrent, goDayDays } from "@/lib/go-day";
+import { crowdDays, goDayCurrent, goDayDays } from "@/lib/go-day";
+import { currentWaits } from "@/lib/lift-waits";
 import { ForecastAccuracySection } from "./forecast-accuracy";
 import { ChangesSection } from "./changes-section";
 import { ForecastTable } from "./forecast-table";
@@ -151,6 +153,13 @@ export function MountainDetail({
   const history = buildHistory(rows.daily, range, today);
   const forecast = forecastWeek(rows.forecasts, today);
   const goDays = goDayDays(goDayCurrent(l), forecast, today);
+  const waits = currentWaits(rows.liftWaits ?? [], now);
+  const crowds = crowdDays(
+    goDayCurrent(l),
+    forecast,
+    today,
+    waits?.average ?? null,
+  );
   const base = currentWeather(rows.weather, "base", now);
   const summit = currentWeather(rows.weather, "summit", now);
   const trails = uniqueTrails(rows.trails);
@@ -287,6 +296,8 @@ export function MountainDetail({
 
       <GoDayWeek days={goDays} today={today} />
 
+      <CrowdWeek days={crowds} today={today} />
+
       <ForecastTable
         days={forecast}
         today={today}
@@ -308,7 +319,7 @@ export function MountainDetail({
         byDifficulty={difficultyHistory(rows.difficultyDaily, history.days)}
       />
 
-      <LiftTable lifts={rows.lifts} />
+      <LiftTable lifts={rows.lifts} waits={waits} timeZone={m.timezone} />
       <TrailTable
         trails={trails}
         follow={

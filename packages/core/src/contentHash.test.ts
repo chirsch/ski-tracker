@@ -28,6 +28,19 @@ describe("contentHash", () => {
     expect(contentHash(noisy)).toBe(contentHash(base));
   });
 
+  it("ignores lift wait times, so a busy lift line isn't a new report", () => {
+    const waiting = {
+      ...base,
+      lifts: base.lifts.map((l, i) => ({ ...l, waitMinutes: i * 3 })),
+    };
+    expect(contentHash(waiting)).toBe(contentHash(base));
+    const nulls = {
+      ...base,
+      lifts: base.lifts.map((l) => ({ ...l, waitMinutes: null })),
+    };
+    expect(contentHash(nulls)).toBe(contentHash(base));
+  });
+
   it("changes when the report content changes", () => {
     expect(contentHash({ ...base, trailsOpen: 3 })).not.toBe(contentHash(base));
     expect(

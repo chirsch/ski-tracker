@@ -118,6 +118,15 @@ export function supabaseStore(db: Client): Store {
       );
     },
 
+    async insertLiftWaits(mountainId, rows) {
+      if (rows.length)
+        check(
+          await db
+            .from("lift_waits")
+            .insert(rows.map((r) => ({ ...r, mountain_id: mountainId }))),
+        );
+    },
+
     async insertWeather(mountainId, observations, forecasts) {
       if (observations.length)
         check(

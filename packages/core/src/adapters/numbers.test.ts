@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { num, range, ratio, titleCase, upper } from "./numbers.ts";
+import { num, range, ratio, titleCase, upper, waitMinutes } from "./numbers.ts";
 
 describe("report number readers", () => {
   it("reads ranges and their upper end", () => {
@@ -25,5 +25,24 @@ describe("report number readers", () => {
       null,
     ]);
     expect(titleCase("SURFACE_LIFT")).toBe("Surface Lift");
+  });
+});
+
+describe("waitMinutes", () => {
+  it("reads numbers and labelled strings", () => {
+    expect(waitMinutes(0)).toBe(0);
+    expect(waitMinutes(7)).toBe(7);
+    expect(waitMinutes(4.6)).toBe(5);
+    expect(waitMinutes("12")).toBe(12);
+    expect(waitMinutes("5 min")).toBe(5);
+  });
+
+  it("is null for missing or implausible values", () => {
+    expect(waitMinutes(null)).toBeNull();
+    expect(waitMinutes(undefined)).toBeNull();
+    expect(waitMinutes("")).toBeNull();
+    expect(waitMinutes("n/a")).toBeNull();
+    expect(waitMinutes(-1)).toBeNull();
+    expect(waitMinutes(999)).toBeNull();
   });
 });

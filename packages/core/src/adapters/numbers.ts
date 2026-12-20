@@ -40,6 +40,17 @@ export function num(value: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/**
+ * A lift-line wait in whole minutes: `5`, `"5"`, `"5 min"` → 5. Null for
+ * missing, negative or absurd values (over 3 hours is a bad feed, not a line).
+ */
+export function waitMinutes(value: unknown): number | null {
+  const n =
+    typeof value === "string" ? (numbersIn(value)[0] ?? null) : num(value);
+  if (n === null || n < 0 || n > 180) return null;
+  return Math.round(n);
+}
+
 /** ISO UTC string from anything `Date` reads; null when it doesn't. */
 export function isoOrNull(value: string | null | undefined): string | null {
   if (!value) return null;

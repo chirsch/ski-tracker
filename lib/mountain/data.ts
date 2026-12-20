@@ -1,6 +1,10 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, localDate } from "@/lib/dashboard/format";
+import {
+  LIVE_WAIT_WINDOW_MS,
+  type LiftWaitObservation,
+} from "@/lib/lift-waits";
 import { ACCURACY_LEADS, ACCURACY_WINDOW_DAYS } from "./accuracy";
 import type { MountainHealthRow } from "@/lib/dashboard/freshness";
 import { DETAIL_FORECAST_DAYS } from "./assemble";
@@ -33,6 +37,8 @@ export interface MountainDetailRows {
   mountain: MountainRow;
   latest: LatestConditionsRow | null;
   lifts: LiftRow[];
+  /** Recent ski.lift_waits rows; optional, empty where none are published. */
+  liftWaits?: LiftWaitObservation[];
   trails: TrailRow[];
   weather: DetailWeatherRow[];
   forecasts: DetailForecastRow[];
@@ -166,6 +172,7 @@ export async function loadMountainDetail(
     webcams,
     accuracy,
     health,
+    liftWaits,
   ] = await Promise.all([
     ski
       .from("latest_conditions")
@@ -234,6 +241,14 @@ export async function loadMountainDetail(
       .select("mountain_id, last_success_at, open_incidents")
       .eq("mountain_id", mountain.id)
       .maybeSingle(),
+    ski
+      .from("lift_waits")
+      .select("lift_name, wait_minutes, observed_at")
+      .eq("mountain_id", mountain.id)
+      .gte(
+        "observed_at",
+        new Date(now.getTime() - LIVE_WAIT_WINDOW_MS).toISOString(),
+      ),
   ]);
 
   const latestRow = latest.error
@@ -314,6 +329,7 @@ export async function loadMountainDetail(
       webcams: rowsOf<WebcamRow>("mountain_webcams", webcams),
       accuracy: rowsOf<AccuracyRow>("forecast_accuracy", accuracy),
       changes,
+      liftWaits: rowsOf<LiftWaitObservation>("lift_waits", liftWaits),
       health: health.error
         ? (console.error("mountain_health failed:", health.error.message), null)
         : (health.data as MountainHealthRow | null),

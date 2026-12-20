@@ -88,6 +88,20 @@ export {
   type GoDayWeights,
 } from "./goDay.ts";
 export {
+  CROWD_BANDS,
+  CROWD_WAIT_BANDS,
+  averageWait,
+  crowdEstimate,
+  crowdLabel,
+  crowdLabelForWait,
+  crowdPeriod,
+  crowdWeek,
+  type CrowdDay,
+  type CrowdEstimate,
+  type CrowdInput,
+  type CrowdLabel,
+} from "./crowd.ts";
+export {
   rankPlanner,
   type PlannerMountain,
   type PlannerRank,

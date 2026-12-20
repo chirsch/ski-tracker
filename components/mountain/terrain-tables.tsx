@@ -3,6 +3,7 @@ import { trailKey } from "@ski/core";
 import { Difficulty } from "@/components/difficulty";
 import { groupTrails, sortByStatus } from "@/lib/mountain/assemble";
 import type { LiftRow, TrailRow } from "@/lib/mountain/types";
+import type { CurrentWaits } from "@/lib/lift-waits";
 import type { FollowedTrail } from "@/lib/trail-follows/view";
 import { TrailFollowButton } from "./trail-follow-button";
 
@@ -56,7 +57,17 @@ function Count({ rows }: { rows: readonly { status: string | null }[] }) {
   );
 }
 
-export function LiftTable({ lifts }: { lifts: readonly LiftRow[] }) {
+export function LiftTable({
+  lifts,
+  waits = null,
+  timeZone,
+}: {
+  lifts: readonly LiftRow[];
+  /** Live waits, where the resort publishes them; adds a Wait column. */
+  waits?: CurrentWaits | null;
+  timeZone?: string;
+}) {
+  const showWait = waits != null && waits.byLift.size > 0;
   return (
     <section aria-labelledby="lifts" className="space-y-2">
       <h2
@@ -75,6 +86,7 @@ export function LiftTable({ lifts }: { lifts: readonly LiftRow[] }) {
                 <th className={th}>Lift</th>
                 <th className={th}>Type</th>
                 <th className={th}>Status</th>
+                {showWait && <th className={th}>Wait</th>}
                 <th className={th}>Hours</th>
               </tr>
             </thead>
@@ -89,6 +101,13 @@ export function LiftTable({ lifts }: { lifts: readonly LiftRow[] }) {
                   <td className={td}>
                     <StatusBadge status={l.status} />
                   </td>
+                  {showWait && (
+                    <td className={`${td} whitespace-nowrap tabular-nums`}>
+                      {l.status === "open" && waits.byLift.has(l.name)
+                        ? `${waits.byLift.get(l.name)} min`
+                        : "–"}
+                    </td>
+                  )}
                   <td className={`${td} whitespace-nowrap tabular-nums`}>
                     {l.hours ?? "–"}
                   </td>
@@ -97,6 +116,17 @@ export function LiftTable({ lifts }: { lifts: readonly LiftRow[] }) {
             </tbody>
           </table>
         </div>
+      )}
+      {showWait && (
+        <p className={`text-xs ${muted}`}>
+          Lift-line waits as the resort published them at{" "}
+          {new Date(waits.observedAt).toLocaleTimeString("en-US", {
+            hour: "numeric",
+            minute: "2-digit",
+            timeZone,
+          })}
+          ; average {waits.average} min.
+        </p>
       )}
     </section>
   );

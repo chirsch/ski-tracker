@@ -196,6 +196,39 @@ export type Database = {
           },
         ];
       };
+      lift_waits: {
+        Row: {
+          id: number;
+          lift_name: string;
+          mountain_id: number;
+          observed_at: string;
+          wait_minutes: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: never;
+          lift_name: string;
+          mountain_id: number;
+          observed_at: string;
+          wait_minutes: number;
+        };
+        Update: {
+          id?: never;
+          lift_name?: string;
+          mountain_id?: number;
+          observed_at?: string;
+          wait_minutes?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lift_waits_mountain_id_fkey";
+            columns: ["mountain_id"];
+            isOneToOne: false;
+            referencedRelation: "mountains";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       lift_status: {
         Row: {
           hours: string | null;

@@ -16,6 +16,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
+import { CROWD_TEXT, crowdSummary } from "@/components/crowd";
 import { WeatherIcon } from "@/components/dashboard/weather-icon";
 import type { MountainGroup } from "@/lib/dashboard/filter";
 import { formatInches, formatTemp } from "@/lib/dashboard/format";
@@ -143,6 +144,15 @@ function RailRow({
               : m.hasReport
                 ? "No trail count"
                 : "No report yet"}
+            {m.crowd && (
+              <span title={crowdSummary(m.crowd)}>
+                {" · "}
+                <span className={CROWD_TEXT[m.crowd.label]}>
+                  {m.crowd.label}
+                  {m.crowd.basis === "live" ? " now" : ""}
+                </span>
+              </span>
+            )}
           </span>
           {snow && (
             <span className="shrink-0 font-medium text-sky-600 tabular-nums dark:text-sky-300">

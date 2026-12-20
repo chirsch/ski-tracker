@@ -61,6 +61,30 @@ export interface LastOk {
 
 export type RunStatus = "ok" | "unchanged" | "error";
 
+/** One `ski.lift_waits` row, less the mountain. */
+export interface LiftWaitRow {
+  observed_at: string;
+  lift_name: string;
+  wait_minutes: number;
+}
+
+/**
+ * The waits worth keeping from a report: open lifts with a published wait.
+ * Closed and scheduled lifts report 0, which would read as "no line".
+ */
+export function liftWaitRows(
+  report: ConditionsReport,
+  observedAt: string,
+): LiftWaitRow[] {
+  return report.lifts
+    .filter((l) => l.status === "open" && l.waitMinutes != null)
+    .map((l) => ({
+      observed_at: observedAt,
+      lift_name: l.name,
+      wait_minutes: l.waitMinutes!,
+    }));
+}
+
 export interface RunPatch {
   finished_at: string;
   status: RunStatus;
@@ -89,6 +113,8 @@ export interface Store {
     observedAt: string,
     report: ConditionsReport,
   ): Promise<number>;
+  /** Appends live lift waits (`ski.lift_waits`); a no-op for none. */
+  insertLiftWaits(mountainId: number, rows: LiftWaitRow[]): Promise<void>;
   insertWeather(
     mountainId: number,
     observations: WeatherObservationRow[],
@@ -270,6 +296,14 @@ export async function ingestMountain(
       // Keep the page that broke the parser so it can become a fixture.
       patch.raw_path = await tryArchive(store, rawPath, page.html);
       throw new Error(`parse: ${errMsg(e)}`);
+    }
+
+    // Waits change every fetch, so they're kept even when the report isn't.
+    // A failure here is logged on the run but doesn't lose the snapshot.
+    try {
+      await store.insertLiftWaits(m.id, liftWaitRows(report, startedAt));
+    } catch (e) {
+      patch.error = joinErrors(patch.error, `lift waits: ${errMsg(e)}`);
     }
 
     const hash = contentHash(report);

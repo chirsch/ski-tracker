@@ -31,6 +31,21 @@ const parse = (terrain: string, snow: string) =>
 describe("parseVailConditions: Stowe (open)", () => {
   const r = parse(stoweTerrain, stoweSnow);
 
+  it("reads each lift's wait time when the feed has one", () => {
+    // The fixture has a few 0s and the rest null.
+    const waits = r.lifts.map((l) => l.waitMinutes);
+    expect(waits).toContain(0);
+    expect(waits).toContain(null);
+    // The page carries two copies of the feed, so change every null.
+    const withWait = stoweTerrain.replaceAll(
+      /"WaitTimeInMinutes":null/g,
+      '"WaitTimeInMinutes":11',
+    );
+    expect(
+      parse(withWait, stoweSnow).lifts.map((l) => l.waitMinutes),
+    ).toContain(11);
+  });
+
   it("counts lifts and trails from the feed", () => {
     expect([r.liftsOpen, r.liftsTotal, r.trailsOpen, r.trailsTotal]).toEqual([
       r.lifts.filter((l) => l.status === "open").length,
