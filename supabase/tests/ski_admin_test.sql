@@ -23,7 +23,7 @@ do $$ begin
   assert (select count(*) from public.app_members where app_id = 'ski') = 1, 'member sees only own row';
   begin
     insert into ski.mountains (slug, name, region, state, lat, lon, base_elev_ft, summit_elev_ft, conditions_url, adapter)
-    values ('jay-peak', 'Jay Peak', 'Northeast', 'VT', 44.93, -72.5, 1815, 3968, 'https://jaypeakresort.com', 'orda');
+    values ('mad-river-glen', 'Mad River Glen', 'Northeast', 'VT', 44.2025, -72.9175, 1600, 3637, 'https://www.madriverglen.com', 'orda');
     assert false, 'member cannot add mountains';
   exception when insufficient_privilege then null; end;
 end $$;
@@ -52,9 +52,9 @@ do $$ begin
   exception when insufficient_privilege then null; end;
 
   insert into ski.mountains (slug, name, region, state, lat, lon, base_elev_ft, summit_elev_ft, conditions_url, adapter)
-  values ('jay-peak', 'Jay Peak', 'Northeast', 'VT', 44.93, -72.5, 1815, 3968, 'https://jaypeakresort.com', 'orda');
-  update ski.mountains set active = false where slug = 'jay-peak';
-  assert not (select active from ski.mountains where slug = 'jay-peak'), 'admin toggles active';
+  values ('mad-river-glen', 'Mad River Glen', 'Northeast', 'VT', 44.2025, -72.9175, 1600, 3637, 'https://www.madriverglen.com', 'orda');
+  update ski.mountains set active = false where slug = 'mad-river-glen';
+  assert not (select active from ski.mountains where slug = 'mad-river-glen'), 'admin toggles active';
 
   delete from public.app_members where app_id = 'ski' and user_id = '00000000-0000-0000-0000-000000000001';
   assert exists (select 1 from public.app_members where app_id = 'ski' and user_id = '00000000-0000-0000-0000-000000000001'), 'admin cannot revoke the owner';

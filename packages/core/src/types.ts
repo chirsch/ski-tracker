@@ -63,6 +63,11 @@ export interface ConditionsReport {
 export interface AdapterOptions {
   /** IANA time zone the page's local times are in, e.g. "America/New_York". */
   timezone: string;
+  /**
+   * The time the page was fetched; defaults to now. Only used to fill in the
+   * year on pages that leave it out of the report date (Jay Peak).
+   */
+  now?: Date;
 }
 
 export type ConditionsAdapter = (

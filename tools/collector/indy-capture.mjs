@@ -25,7 +25,10 @@ const sites = {
   ],
   burke: ["https://www.skiburke.com/the-mountain/weather-conditions"],
   magic: ["https://www.magicmtn.com/snow-report"],
-  cannon: ["https://www.cannonmt.com/trails-lifts", "https://www.cannonmt.com/mountain-report"],
+  cannon: [
+    "https://www.cannonmt.com/trails-lifts",
+    "https://www.cannonmt.com/mountain-report",
+  ],
   waterville: [
     "https://www.waterville.com/snow-report-maps",
     "https://features.waterville.com/propsnow/",
@@ -40,7 +43,10 @@ const OUT = "/tmp/indy-capture";
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 const summary = [];
-const browser = await chromium.launch({ headless: false, args: ["--window-size=1200,800"] });
+const browser = await chromium.launch({
+  headless: false,
+  args: ["--window-size=1200,800"],
+});
 for (const [slug, urls] of Object.entries(sites)) {
   if (only.length && !only.includes(slug)) continue;
   mkdirSync(`${OUT}/${slug}`, { recursive: true });
@@ -53,29 +59,74 @@ for (const [slug, urls] of Object.entries(sites)) {
       if (!/json/.test(type) && !["xhr", "fetch"].includes(kind)) return;
       try {
         const body = await r.text();
-        if (body.length < 2_000_000) xhr.push({ url: r.url(), status: r.status(), type, method: r.request().method(), post: r.request().postData() ?? null, body });
+        if (body.length < 2_000_000)
+          xhr.push({
+            url: r.url(),
+            status: r.status(),
+            type,
+            method: r.request().method(),
+            post: r.request().postData() ?? null,
+            body,
+          });
       } catch {}
     });
-    let status = null, err = null;
+    let status = null,
+      err = null;
     try {
-      const res = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60_000 });
+      const res = await page.goto(url, {
+        waitUntil: "domcontentloaded",
+        timeout: 60_000,
+      });
       status = res?.status() ?? null;
-      await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
+      await page
+        .waitForLoadState("networkidle", { timeout: 20_000 })
+        .catch(() => {});
       await page.waitForTimeout(3000);
-    } catch (e) { err = String(e?.message ?? e); }
+    } catch (e) {
+      err = String(e?.message ?? e);
+    }
     const html = await page.content().catch(() => "");
     const title = await page.title().catch(() => "");
-    const links = await page.$$eval("a[href]", (as) => [...new Set(as.map((a) => a.href).filter((h) => /snow|condition|report|lift|trail|terrain/i.test(h)))]).catch(() => []);
+    const links = await page
+      .$$eval("a[href]", (as) => [
+        ...new Set(
+          as
+            .map((a) => a.href)
+            .filter((h) => /snow|condition|report|lift|trail|terrain/i.test(h)),
+        ),
+      ])
+      .catch(() => []);
     writeFileSync(`${OUT}/${slug}/page${i}.html`, html);
-    writeFileSync(`${OUT}/${slug}/page${i}.xhr.json`, JSON.stringify(xhr, null, 1));
-    const line = { slug, url, finalUrl: page.url(), status, err, title, bytes: html.length, xhr: xhr.map((x) => `${x.status} ${x.method} ${x.url}`), links: links.slice(0, 40) };
+    writeFileSync(
+      `${OUT}/${slug}/page${i}.xhr.json`,
+      JSON.stringify(xhr, null, 1),
+    );
+    const line = {
+      slug,
+      url,
+      finalUrl: page.url(),
+      status,
+      err,
+      title,
+      bytes: html.length,
+      xhr: xhr.map((x) => `${x.status} ${x.method} ${x.url}`),
+      links: links.slice(0, 40),
+    };
     summary.push(line);
-    console.log(`${slug} [${i}] http ${status} ${html.length} bytes, ${xhr.length} json/xhr, title: ${title}${err ? " ERROR " + err : ""}`);
+    console.log(
+      `${slug} [${i}] http ${status} ${html.length} bytes, ${xhr.length} json/xhr, title: ${title}${err ? " ERROR " + err : ""}`,
+    );
     await page.close();
     await new Promise((r) => setTimeout(r, 4000));
   }
 }
 await browser.close();
 writeFileSync(`${OUT}/summary.json`, JSON.stringify(summary, null, 1));
-execFileSync("tar", ["-czf", "/tmp/indy-capture.tgz", "-C", "/tmp", "indy-capture"]);
+execFileSync("tar", [
+  "-czf",
+  "/tmp/indy-capture.tgz",
+  "-C",
+  "/tmp",
+  "indy-capture",
+]);
 console.log("\nWrote /tmp/indy-capture.tgz");

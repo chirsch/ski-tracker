@@ -94,6 +94,39 @@ pre-season.
   their own scraper.
 - No webcams for the Ikon mountains yet.
 
+## Indy: what the pages hold (checked 2026-12-20)
+
+Chris asked for Indy Pass mountains on 2026-12-18 and the eight largest in New
+England were added (migration `20261220000000_ski_indy_mountains.sql`). Pages were
+captured on the collector box (CT 116) with `tools/collector/indy-capture.mjs`,
+which loads pages the way the collector does and saves the HTML plus every JSON
+response the page fetched, so a page's data feed is easy to spot.
+
+- **propsnow** (Jay Peak, Waterville): the same report software on each resort's
+  own subdomain. `dl.SnowReport-measure` pairs, `article.SnowReport-Lift`,
+  trail sections titled by difficulty with a `pti-*` icon. Jay Peak's report date
+  has no year; the adapter takes the year nearest the fetch time
+  (`AdapterOptions.now`). Waterville shows only open counts, so totals come from
+  the lists, and its surface rows are commented out.
+- **bolton**: a hand-templated JSON endpoint; list items can begin with a stray
+  comma, which `repairJson` drops before parsing.
+- **burke**: server-rendered tables after "Lift Status", "Trail Map", "Glades",
+  "Terrain Parks" headings; icons carry difficulty and status. No report time.
+- **cannon**: Next.js `__NEXT_DATA__`; trails come in one list per area. A
+  `toggleAllOverride<Area>` flag is read as "whole area closed" (a guess).
+- **smuggs**: WordPress tables per mountain (Morse, Sterling, Madonna); uphill
+  routes are skipped.
+- **magic**: Wix `wix-warmup-data`. The trail collections only carry their first
+  12 rows, so trails aren't listed and the trail total is null; the open count
+  comes from the SnowReport record. Lift "open" is free text and was empty for
+  every lift before opening day, so any non-blank value that isn't a "no" counts
+  as open; check it once Magic opens.
+- **lumiplan** (Saddleback): the JSON feed the resort's site reads. Only trails
+  with `countInTotals` are listed (the rest are upper/lower halves).
+  `FORECAST` (due later today) and `OUT_OF_PERIOD` read as closed.
+- Not added: Indy's smaller New England and New York areas (Pats Peak, Ragged,
+  Berkshire East, Greek Peak, West Mountain, Titus, Catamount and others).
+
 ## Not done yet
 
 - The admin page's Add mountain form has no field for extra pages, so a new Vail
