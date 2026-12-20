@@ -90,11 +90,34 @@ export function ScoreRing({
       aria-label={s ? goDaySummary(s) : "No go-day score"}
       title={s ? goDaySummary(s) : undefined}
     >
+      {big && v > 0 && (
+        // The glow: a blurred copy of the arc drawn as its own element. A CSS
+        // drop-shadow on the SVG arc gets clipped to a box around the ring.
+        <svg
+          width={size}
+          height={size}
+          viewBox={`0 0 ${size} ${size}`}
+          className="pointer-events-none absolute inset-0 -rotate-90 overflow-visible opacity-60 blur-[7px]"
+          aria-hidden
+        >
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={c}
+            strokeDashoffset={c * (1 - v / 100)}
+          />
+        </svg>
+      )}
       <svg
         width={size}
         height={size}
         viewBox={`0 0 ${size} ${size}`}
-        className="absolute inset-0 -rotate-90"
+        className="absolute inset-0 -rotate-90 overflow-visible"
         aria-hidden
       >
         <circle
@@ -117,7 +140,6 @@ export function ScoreRing({
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - v / 100)}
-          className={v > 0 && big ? "beta-ring-glow" : undefined}
         />
       </svg>
       <div aria-hidden className="relative text-center leading-none">

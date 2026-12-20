@@ -140,9 +140,6 @@ body:has([data-full-bleed]) > header > nav {
 .beta-chip {
   animation: beta-pop 480ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
-.beta-ring-glow {
-  filter: drop-shadow(0 0 6px currentColor);
-}
 
 /* A new mountain's panel rises in; its sections follow one after another. */
 .beta-enter {
