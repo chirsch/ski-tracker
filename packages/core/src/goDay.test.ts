@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  GO_DAY_DEFAULTS,
   goDayLabel,
   goDayScore,
   goDayWeek,
@@ -103,10 +104,86 @@ describe("goDayScore", () => {
   });
 
   it("scores what it has when fields are missing, at lower confidence", () => {
-    const s = goDayScore({ kind: "today", forecastHiF: 28, windMaxMph: 10 })!;
+    const s = goDayScore(
+      { kind: "today", forecastHiF: 28, windMaxMph: 10 },
+      { ...GO_DAY_DEFAULTS, missingSnow: "skip" },
+    )!;
     expect(s.score).toBe(100);
     expect(s.confidence).toBe("low");
     expect(s.factors.map((f) => f.key).sort()).toEqual(["temperature", "wind"]);
+  });
+
+  it("never scores a missing snow report above a reported 0 in", () => {
+    const base = { kind: "today" as const, trailsOpen: 70, trailsTotal: 90 };
+    const weather = { forecastHiF: 28, windMaxMph: 10 };
+    const none = goDayScore({ ...base, ...weather })!;
+    const zero = goDayScore({
+      ...base,
+      ...weather,
+      newSnow24hIn: 0,
+      newSnow7dIn: 0,
+    })!;
+    expect(none.score).toBe(zero.score);
+    expect(none.factors.find((f) => f.key === "freshSnow")?.text).toBe(
+      "No new-snow report",
+    );
+    // Missing the 24h figure: counted as none, not as "only the week matters".
+    const weekOnly = goDayScore({ ...base, ...weather, newSnow7dIn: 4 })!;
+    const weekAndZero = goDayScore({
+      ...base,
+      ...weather,
+      newSnow24hIn: 0,
+      newSnow7dIn: 4,
+    })!;
+    expect(weekOnly.score).toBe(weekAndZero.score);
+    // Missing the 7-day figure: at least the 24h snow.
+    const dayOnly = goDayScore({ ...base, ...weather, newSnow24hIn: 3 })!;
+    const dayAndSame = goDayScore({
+      ...base,
+      ...weather,
+      newSnow24hIn: 3,
+      newSnow7dIn: 3,
+    })!;
+    expect(dayOnly.score).toBe(dayAndSame.score);
+  });
+
+  it("doesn't call a mountain closed when only the lifts are shut for the night", () => {
+    const night = goDayScore({ ...ordinary, liftsOpen: 0 })!;
+    expect(night.label).not.toBe("Closed");
+    // The lift count is ignored, so terrain comes from trails alone.
+    const trailsOnly = goDayScore({
+      ...ordinary,
+      liftsOpen: null,
+      liftsTotal: null,
+    })!;
+    expect(night.score).toBe(trailsOnly.score);
+    // Nothing open at all is still closed.
+    expect(
+      goDayScore({ ...ordinary, liftsOpen: 0, trailsOpen: 0 })!.label,
+    ).toBe("Closed");
+  });
+
+  it("takes custom weights and tuning", () => {
+    const snowy = { ...ordinary, newSnow24hIn: 4, newSnow7dIn: 4 };
+    const def = goDayScore(snowy)!;
+    const snowOnly = goDayScore(snowy, {
+      ...GO_DAY_DEFAULTS,
+      weights: {
+        freshSnow: 1,
+        terrain: 0,
+        temperature: 0,
+        wind: 0,
+        snowFalling: 0,
+        surface: 0,
+      },
+    })!;
+    expect(snowOnly.factors.map((f) => f.key)).toEqual(["freshSnow"]);
+    expect(snowOnly.score).toBe(50);
+    const easier = goDayScore(snowy, {
+      ...GO_DAY_DEFAULTS,
+      tuning: { ...GO_DAY_DEFAULTS.tuning, powderDayIn: 4 },
+    })!;
+    expect(easier.score).toBeGreaterThan(def.score);
   });
 
   it("doesn't let a missing field drag the score", () => {

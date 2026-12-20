@@ -3,14 +3,16 @@
 
 import {
   GO_DAY_BANDS,
-  GO_DAY_TUNING as T,
-  GO_DAY_WEIGHTS as W,
+  GO_DAY_DEFAULTS,
   goDayScore,
   type GoDayFactorKey,
   type GoDayInput,
   type GoDayScore,
 } from "@ski/core";
 import { FACTOR_NAMES, GoDayBadge, GoDayBreakdown } from "@/components/go-day";
+
+const T = GO_DAY_DEFAULTS.tuning;
+const W = GO_DAY_DEFAULTS.weights;
 
 const muted = "text-black/60 dark:text-white/60";
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -139,8 +141,19 @@ export function GoDayExplainer() {
         <ul className="list-disc space-y-1 pl-5 text-sm">
           <li>
             The score is a weighted average of the factors that have data. If a
-            resort doesn&apos;t report something, that factor is left out rather
-            than counted as bad, and the others count for more.
+            resort doesn&apos;t report the weather or its surface, that factor
+            is left out rather than counted as bad, and the others count for
+            more.
+          </li>
+          <li>
+            Snow is the exception: an unreported snow figure counts as no new
+            snow, so a resort that doesn&apos;t report snowfall can never beat
+            one that honestly reports 0 in.
+          </li>
+          <li>
+            Many resorts show every lift closed outside operating hours. If
+            trails are open but no lifts are, we assume it&apos;s after hours
+            and go by the trails.
           </li>
           <li>
             Days after today use the weather forecast, forecast snow for the

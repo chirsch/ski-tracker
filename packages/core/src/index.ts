@@ -66,12 +66,14 @@ export {
 } from "./trails.ts";
 export {
   GO_DAY_BANDS,
+  GO_DAY_DEFAULTS,
   GO_DAY_TUNING,
   GO_DAY_WEIGHTS,
   goDayLabel,
   goDayScore,
   goDayWeek,
   surfaceQuality,
+  type GoDayConfig,
   type GoDayCurrent,
   type GoDayDay,
   type GoDayFactor,
@@ -82,6 +84,8 @@ export {
   type GoDayPenalty,
   type GoDayReason,
   type GoDayScore,
+  type GoDayTuning,
+  type GoDayWeights,
 } from "./goDay.ts";
 export {
   rankPlanner,
