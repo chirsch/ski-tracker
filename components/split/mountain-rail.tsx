@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSelectedLayoutSegment } from "next/navigation";
+import {
+  useRouter,
+  useSearchParams,
+  useSelectedLayoutSegments,
+} from "next/navigation";
+import { parseShow } from "@/lib/dashboard/filter";
+import { CLASSIC_PATH } from "@/lib/follows/view";
 import {
   Fragment,
   useLayoutEffect,
@@ -16,14 +22,14 @@ import { formatInches, formatTemp } from "@/lib/dashboard/format";
 import type { DashboardMountain } from "@/lib/dashboard/types";
 import {
   BAND_TEXT,
-  BETA_PATH,
+  MOUNTAIN_PATH,
   DEFAULT_RAIL_SORT,
   RAIL_SORTS,
   railMountains,
   share,
   stepSlug,
   type RailSort,
-} from "@/lib/beta/rail";
+} from "@/lib/split/rail";
 import { ScoreRing } from "./motion";
 
 /** A group as it crosses to the client: ids as an array. */
@@ -103,7 +109,7 @@ function RailRow({
   const tone = m.goDay ? BAND_TEXT[m.goDay.label] : BAND_TEXT.Closed;
   return (
     <Link
-      href={`${BETA_PATH}/${m.slug}`}
+      href={`${MOUNTAIN_PATH}/${m.slug}`}
       data-slug={m.slug}
       aria-current={active ? "page" : undefined}
       onClick={onPick}
@@ -185,9 +191,13 @@ export function MountainRail({
   initialSlug: string | null;
 }) {
   const router = useRouter();
-  const segment = useSelectedLayoutSegment();
+  // ["m", "<slug>"] on a mountain's page, [] on the home page.
+  const segments = useSelectedLayoutSegments();
+  const segment = segments[0] === "m" ? (segments[1] ?? null) : null;
+  // Old dashboard links such as /?show=epic still pick the filter.
+  const requestedShow = parseShow(useSearchParams().get("show") ?? undefined);
   const [sort, setSort] = useState<RailSort>(DEFAULT_RAIL_SORT);
-  const [show, setShow] = useState<string | null>(null);
+  const [show, setShow] = useState<string | null>(requestedShow);
   const [pending, setPending] = useState<string | null>(null);
 
   const followed = useMemo(
@@ -238,7 +248,7 @@ export function MountainRail({
   const go = (slug: string | null) => {
     if (!slug || slug === selected) return;
     setPending(slug);
-    router.push(`${BETA_PATH}/${slug}`);
+    router.push(`${MOUNTAIN_PATH}/${slug}`);
     const el = listRef.current?.querySelector<HTMLElement>(
       `[data-slug="${CSS.escape(slug)}"]`,
     );
@@ -334,6 +344,12 @@ export function MountainRail({
             ))}
           </ul>
         )}
+        <p className={`px-3 pt-6 text-xs ${muted}`}>
+          <Link href={CLASSIC_PATH} className="underline underline-offset-2">
+            Card view
+          </Link>{" "}
+          shows every mountain as a full card.
+        </p>
       </div>
     </nav>
   );

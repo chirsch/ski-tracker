@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { Dashboard } from "@/components/dashboard/dashboard";
 import { loadActiveAlerts } from "@/lib/alerts/data";
@@ -5,7 +6,7 @@ import { loadDashboard } from "@/lib/dashboard/data";
 import { parseShow } from "@/lib/dashboard/filter";
 import { parseSortKey } from "@/lib/dashboard/sort";
 
-async function DashboardData({ searchParams }: PageProps<"/">) {
+async function DashboardData({ searchParams }: PageProps<"/classic">) {
   const [{ sort, show }, result, alerts] = await Promise.all([
     searchParams,
     loadDashboard(),
@@ -48,10 +49,18 @@ function DashboardSkeleton() {
   );
 }
 
-export default function Home(props: PageProps<"/">) {
+export const metadata = { title: "Cards · Ski Tracker" };
+
+/** The card dashboard that used to be the home page. */
+export default function Classic(props: PageProps<"/classic">) {
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-semibold">Mountains</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="text-2xl font-semibold">Mountains</h1>
+        <Link href="/" className="text-sm underline underline-offset-2">
+          Back to the list view
+        </Link>
+      </div>
       <Suspense fallback={<DashboardSkeleton />}>
         <DashboardData {...props} />
       </Suspense>

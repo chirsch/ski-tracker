@@ -5,7 +5,6 @@ import { MountainDetail } from "@/components/mountain/mountain-detail";
 import { LogDayButton } from "@/components/ski-days/log-day-button";
 import { WeatherAlertBanner } from "@/components/weather-alerts";
 import { loadActiveAlerts } from "@/lib/alerts/data";
-import { BETA_PATH } from "@/lib/beta/rail";
 import { isStale, relativeTime } from "@/lib/dashboard/format";
 import { loadFollowedIds } from "@/lib/follows/data";
 import { goDayCurrent, goDayDays } from "@/lib/go-day";
@@ -93,7 +92,7 @@ export async function MountainPanel({
   picked = true,
 }: {
   slug: string;
-  /** False on /beta, where phones show the list instead of this panel. */
+  /** False on the home page, where phones show the list instead of this panel. */
   picked?: boolean;
   range: RangeKey;
   compare: boolean;
@@ -124,7 +123,7 @@ export async function MountainPanel({
       className="beta-enter space-y-10"
     >
       <Link
-        href={BETA_PATH}
+        href="/"
         className="text-sm text-black/55 hover:underline lg:hidden dark:text-white/55"
       >
         ← All mountains
@@ -155,7 +154,6 @@ export async function MountainPanel({
       <div className="beta-stagger">
         <MountainDetail
           variant="panel"
-          basePath={BETA_PATH}
           rows={result.rows}
           trailFollows={trailFollows}
           now={result.now}

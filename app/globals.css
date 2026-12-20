@@ -62,7 +62,7 @@ select optgroup {
 }
 
 /*
- * Split view (/beta). A page that opts in with data-full-bleed gets the whole
+ * Split view (the home page and /m/<slug>). A page that opts in with data-full-bleed gets the whole
  * width of <main> instead of the usual centred column.
  */
 main:has(> [data-full-bleed]) {
@@ -312,5 +312,45 @@ body:has([data-full-bleed]) > header > nav {
   }
   .beta-snow {
     display: none;
+  }
+}
+
+/* Navigation: the account menu pops, the phone More sheet slides up. */
+.nav-pop {
+  animation: nav-pop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.nav-sheet {
+  animation: nav-sheet 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.nav-fade {
+  animation: nav-fade 240ms ease both;
+}
+/* Room under the page for the phone tab bar. */
+@media (width < 48rem) {
+  body:has(.app-tabbar) {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+}
+@keyframes nav-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+@keyframes nav-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes nav-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-pop,
+  .nav-sheet,
+  .nav-fade {
+    animation: none;
   }
 }
