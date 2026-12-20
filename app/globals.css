@@ -60,3 +60,257 @@ select optgroup {
 select optgroup {
   font-weight: 600;
 }
+
+/*
+ * Split view (/beta). A page that opts in with data-full-bleed gets the whole
+ * width of <main> instead of the usual centred column.
+ */
+main:has(> [data-full-bleed]) {
+  max-width: none;
+  padding: 0;
+}
+body:has([data-full-bleed]) > header > nav {
+  max-width: 96rem;
+}
+
+/* Phones show the list or a picked mountain, not both. */
+@media (width < 64rem) {
+  .beta-shell:has([data-beta-picked]) .beta-rail,
+  .beta-shell:not(:has([data-beta-picked])) .beta-main {
+    display: none;
+  }
+}
+
+.beta-spring {
+  transition:
+    transform 560ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    height 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The highlight that slides behind the picked mountain in the list. */
+.beta-mark {
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.06),
+    0 8px 24px -12px rgb(0 0 0 / 0.25);
+}
+.beta-mark::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(#38bdf8, #10b981);
+}
+.beta-rail {
+  background: rgb(0 0 0 / 0.018);
+}
+@media (prefers-color-scheme: dark) {
+  .beta-mark {
+    background: rgb(255 255 255 / 0.07);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  }
+  .beta-rail {
+    background: rgb(255 255 255 / 0.015);
+  }
+}
+
+.beta-scroll {
+  scrollbar-width: thin;
+}
+
+.beta-row {
+  animation: beta-row-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 200ms ease;
+}
+.beta-row:active {
+  transform: scale(0.985);
+}
+
+.beta-meter {
+  transform-origin: left;
+  animation: beta-grow-x 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.beta-bar {
+  transform-origin: bottom;
+  animation: beta-grow-y 800ms cubic-bezier(0.34, 1.3, 0.64, 1) both;
+}
+.beta-chip {
+  animation: beta-pop 480ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.beta-ring-glow {
+  filter: drop-shadow(0 0 6px currentColor);
+}
+
+/* A new mountain's panel rises in; its sections follow one after another. */
+.beta-enter {
+  animation: beta-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.beta-title {
+  animation: beta-rise 700ms 60ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.beta-tile {
+  animation: beta-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.beta-tile:nth-child(2) {
+  animation-delay: 60ms;
+}
+.beta-tile:nth-child(3) {
+  animation-delay: 120ms;
+}
+.beta-tile:nth-child(4) {
+  animation-delay: 180ms;
+}
+.beta-stagger > article > * {
+  animation: beta-rise 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.beta-stagger > article > :nth-child(1) {
+  animation-delay: 250ms;
+}
+.beta-stagger > article > :nth-child(2) {
+  animation-delay: 320ms;
+}
+.beta-stagger > article > :nth-child(3) {
+  animation-delay: 390ms;
+}
+.beta-stagger > article > :nth-child(4) {
+  animation-delay: 460ms;
+}
+.beta-stagger > article > :nth-child(n + 5) {
+  animation-delay: 530ms;
+}
+
+/* The header's glow, tinted by today's go-day band (--glow is an RGB triple). */
+.beta-aurora {
+  background:
+    radial-gradient(
+      60% 80% at 12% 0%,
+      rgb(var(--glow) / 0.22),
+      transparent 70%
+    ),
+    radial-gradient(
+      50% 70% at 95% 10%,
+      rgb(56 189 248 / 0.14),
+      transparent 70%
+    ),
+    radial-gradient(
+      70% 60% at 60% 120%,
+      rgb(var(--glow) / 0.12),
+      transparent 70%
+    );
+  background-size: 140% 140%;
+  animation: beta-drift 18s ease-in-out infinite alternate;
+  transition: background 600ms ease;
+}
+
+.beta-snow > span {
+  position: absolute;
+  top: -10px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 6px rgb(255 255 255 / 0.8);
+  animation-name: beta-fall, beta-sway;
+  animation-timing-function: linear, ease-in-out;
+  animation-iteration-count: infinite, infinite;
+  animation-direction: normal, alternate;
+}
+@media (prefers-color-scheme: light) {
+  .beta-snow > span {
+    background: rgb(125 170 220);
+    box-shadow: none;
+  }
+}
+
+.beta-shimmer {
+  background: linear-gradient(
+    100deg,
+    rgb(0 0 0 / 0.04) 30%,
+    rgb(0 0 0 / 0.08) 50%,
+    rgb(0 0 0 / 0.04) 70%
+  );
+  background-size: 300% 100%;
+  animation: beta-shimmer 1.4s linear infinite;
+}
+@media (prefers-color-scheme: dark) {
+  .beta-shimmer {
+    background-image: linear-gradient(
+      100deg,
+      rgb(255 255 255 / 0.04) 30%,
+      rgb(255 255 255 / 0.08) 50%,
+      rgb(255 255 255 / 0.04) 70%
+    );
+  }
+}
+
+@keyframes beta-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+}
+@keyframes beta-row-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+@keyframes beta-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes beta-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes beta-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+@keyframes beta-drift {
+  from {
+    background-position: 0% 0%;
+  }
+  to {
+    background-position: 100% 60%;
+  }
+}
+@keyframes beta-fall {
+  to {
+    transform: translateY(520px);
+  }
+}
+@keyframes beta-sway {
+  from {
+    margin-left: -12px;
+  }
+  to {
+    margin-left: 12px;
+  }
+}
+@keyframes beta-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="beta-"],
+  [class*="beta-"] > *,
+  .beta-stagger > article > * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .beta-snow {
+    display: none;
+  }
+}

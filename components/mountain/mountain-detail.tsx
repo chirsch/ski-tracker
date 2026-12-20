@@ -125,6 +125,8 @@ export function MountainDetail({
   actions,
   notice,
   trailFollows,
+  variant = "page",
+  basePath = "/m",
 }: {
   rows: MountainDetailRows;
   now: Date;
@@ -137,6 +139,13 @@ export function MountainDetail({
   notice?: ReactNode;
   /** The viewer's followed trails here; omit to hide trail follow controls. */
   trailFollows?: readonly { trail_key: string; trail_name: string }[] | null;
+  /**
+   * `panel` leaves out the header and headline numbers, for the split view,
+   * which draws its own.
+   */
+  variant?: "page" | "panel";
+  /** Where the mountain's page lives, for the range and changes links. */
+  basePath?: string;
 }) {
   const { mountain: m, latest: l } = rows;
   const history = buildHistory(rows.daily, range, today);
@@ -156,107 +165,115 @@ export function MountainDetail({
 
   return (
     <article className="space-y-10">
-      <header className="space-y-1">
-        <Link href="/" className={`text-sm ${muted} hover:underline`}>
-          ← All mountains
-        </Link>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-3xl font-semibold">{m.name}</h1>
-          {actions}
-        </div>
-        <p className={muted}>
-          {m.region}, {m.state} ·{" "}
-          {website && (
-            <>
-              <a
-                href={website.href}
-                className="underline-offset-2 hover:underline"
-                rel="noreferrer"
-                target="_blank"
-              >
-                {website.label}
-              </a>
-              {" · "}
-            </>
-          )}
-          <a
-            href={m.conditions_url}
-            className="underline-offset-2 hover:underline"
-            rel="noreferrer"
-            target="_blank"
-          >
-            Resort report
-          </a>
-        </p>
-        <ReportTime rows={rows} now={now} />
-        <FreshnessBadge
-          f={freshness(rows.health ?? undefined, m.timezone, now)}
-          now={now}
-        />
-      </header>
+      {variant === "page" && (
+        <header className="space-y-1">
+          <Link href="/" className={`text-sm ${muted} hover:underline`}>
+            ← All mountains
+          </Link>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-3xl font-semibold">{m.name}</h1>
+            {actions}
+          </div>
+          <p className={muted}>
+            {m.region}, {m.state} ·{" "}
+            {website && (
+              <>
+                <a
+                  href={website.href}
+                  className="underline-offset-2 hover:underline"
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  {website.label}
+                </a>
+                {" · "}
+              </>
+            )}
+            <a
+              href={m.conditions_url}
+              className="underline-offset-2 hover:underline"
+              rel="noreferrer"
+              target="_blank"
+            >
+              Resort report
+            </a>
+          </p>
+          <ReportTime rows={rows} now={now} />
+          <FreshnessBadge
+            f={freshness(rows.health ?? undefined, m.timezone, now)}
+            now={now}
+          />
+        </header>
+      )}
 
       {notice}
 
-      <section aria-labelledby="now" className="space-y-4">
-        <h2 id="now" className="sr-only">
-          Current conditions
-        </h2>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
-          <Stat
-            label="Lifts"
-            value={formatCount(l?.lifts_open ?? null, l?.lifts_total ?? null)}
-          />
-          <Stat
-            label="Trails"
-            value={formatCount(l?.trails_open ?? null, l?.trails_total ?? null)}
-          />
-          <Stat
-            label="Base"
-            value={formatDepthRange(
-              l?.base_depth_min_in ?? null,
-              l?.base_depth_max_in ?? null,
-            )}
-          />
-          <Stat
-            label="24h snow"
-            value={formatInches(l?.new_snow_24h_in ?? null)}
-          />
-          <Stat
-            label="7-day snow"
-            value={formatInches(l?.new_snow_7d_in ?? null)}
-          />
-          <Stat
-            label="Season total"
-            value={formatInches(l?.season_total_in ?? null)}
-          />
-          <Stat label="Surface" value={l?.surface_primary ?? "–"} />
-          <Stat label="Wind" value={l?.wind ?? "–"} />
-        </dl>
-        {l?.surface_secondary && (
-          <p className="text-sm">
-            <span className={muted}>Also: </span>
-            {l.surface_secondary}
-          </p>
-        )}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <WeatherNow
-            label="Base"
-            elevFt={m.base_elev_ft}
-            w={base}
-            resortTempF={l?.base_temp_f ?? null}
-          />
-          <WeatherNow
-            label="Summit"
-            elevFt={m.summit_elev_ft}
-            w={summit}
-            resortTempF={l?.summit_temp_f ?? null}
-          />
-        </div>
-      </section>
+      {variant === "page" && (
+        <section aria-labelledby="now" className="space-y-4">
+          <h2 id="now" className="sr-only">
+            Current conditions
+          </h2>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
+            <Stat
+              label="Lifts"
+              value={formatCount(l?.lifts_open ?? null, l?.lifts_total ?? null)}
+            />
+            <Stat
+              label="Trails"
+              value={formatCount(
+                l?.trails_open ?? null,
+                l?.trails_total ?? null,
+              )}
+            />
+            <Stat
+              label="Base"
+              value={formatDepthRange(
+                l?.base_depth_min_in ?? null,
+                l?.base_depth_max_in ?? null,
+              )}
+            />
+            <Stat
+              label="24h snow"
+              value={formatInches(l?.new_snow_24h_in ?? null)}
+            />
+            <Stat
+              label="7-day snow"
+              value={formatInches(l?.new_snow_7d_in ?? null)}
+            />
+            <Stat
+              label="Season total"
+              value={formatInches(l?.season_total_in ?? null)}
+            />
+            <Stat label="Surface" value={l?.surface_primary ?? "–"} />
+            <Stat label="Wind" value={l?.wind ?? "–"} />
+          </dl>
+          {l?.surface_secondary && (
+            <p className="text-sm">
+              <span className={muted}>Also: </span>
+              {l.surface_secondary}
+            </p>
+          )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <WeatherNow
+              label="Base"
+              elevFt={m.base_elev_ft}
+              w={base}
+              resortTempF={l?.base_temp_f ?? null}
+            />
+            <WeatherNow
+              label="Summit"
+              elevFt={m.summit_elev_ft}
+              w={summit}
+              resortTempF={l?.summit_temp_f ?? null}
+            />
+          </div>
+        </section>
+      )}
 
       {changes && l?.snapshot_id != null && (
         <ChangesSection
           slug={m.slug}
+          basePath={basePath}
           view={changes}
           now={now}
           timeZone={m.timezone}
@@ -285,6 +302,7 @@ export function MountainDetail({
 
       <HistorySection
         slug={m.slug}
+        basePath={basePath}
         history={history}
         compare={compare}
         byDifficulty={difficultyHistory(rows.difficultyDaily, history.days)}
