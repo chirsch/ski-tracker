@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ClearOfflineData } from "@/components/pwa/clear-offline-data";
 
-const muted = "text-black/60 dark:text-white/60";
+const muted = "text-black/55 dark:text-white/55";
 
 /** Mountains the app tracks, by state. Keep in step with the mountain migrations. */
 export const TRACKED_MOUNTAINS: readonly {
@@ -162,26 +162,20 @@ export const FEATURES: readonly Feature[] = [
   },
 ];
 
-function SignUpButtons({ dark = false }: { dark?: boolean }) {
+const eyebrow = `text-[11px] font-medium tracking-[0.14em] uppercase ${muted}`;
+
+function SignUpButtons() {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Link
         href="/signup"
-        className={
-          dark
-            ? "rounded-lg bg-white px-5 py-2.5 font-semibold text-[#12304f] shadow-sm hover:bg-sky-50"
-            : "rounded-lg bg-[#12304f] px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-[#1b4470] dark:bg-sky-200 dark:text-[#12304f] dark:hover:bg-sky-100"
-        }
+        className="rounded-full bg-gradient-to-r from-sky-500 to-emerald-500 px-5 py-2.5 font-semibold text-white shadow-[0_8px_24px_-10px_rgb(14_165_233_/_0.8)] transition hover:brightness-110 active:scale-[0.98]"
       >
         Request access
       </Link>
       <Link
         href="/login"
-        className={
-          dark
-            ? "rounded-lg px-4 py-2.5 font-medium text-white ring-1 ring-white/40 hover:bg-white/10"
-            : "rounded-lg px-4 py-2.5 font-medium ring-1 ring-black/20 hover:bg-black/5 dark:ring-white/25 dark:hover:bg-white/10"
-        }
+        className="rounded-full border border-black/[0.1] bg-white/70 px-5 py-2.5 font-medium backdrop-blur-sm transition hover:bg-white dark:border-white/[0.12] dark:bg-white/[0.06] dark:hover:bg-white/[0.1]"
       >
         Sign in
       </Link>
@@ -189,50 +183,154 @@ function SignUpButtons({ dark = false }: { dark?: boolean }) {
   );
 }
 
-/** A made-up dashboard card, so visitors can see what the app shows. */
+/** Snow falling behind the hero, as on a mountain's page on a snowy day. */
+function Snowfall() {
+  // Rounded so the server's and the browser's style strings match.
+  const rand = (i: number, k: number) => {
+    const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
+    return Math.round((x - Math.floor(x)) * 1000) / 1000;
+  };
+  return (
+    <div aria-hidden className="beta-snow pointer-events-none absolute inset-0">
+      {Array.from({ length: 36 }, (_, i) => (
+        <span
+          key={i}
+          style={{
+            left: `${(rand(i, 1) * 100).toFixed(1)}%`,
+            width: `${(2 + rand(i, 2) * 4).toFixed(1)}px`,
+            height: `${(2 + rand(i, 2) * 4).toFixed(1)}px`,
+            animationDuration: `${(7 + rand(i, 3) * 9).toFixed(1)}s, ${(3 + rand(i, 4) * 3).toFixed(1)}s`,
+            animationDelay: `${(-rand(i, 5) * 14).toFixed(1)}s, ${(-rand(i, 6) * 4).toFixed(1)}s`,
+            opacity: (0.35 + rand(i, 7) * 0.5).toFixed(2),
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** A static go-day ring like the one on a mountain's page. */
+function ExampleRing({ score }: { score: number }) {
+  const size = 96;
+  const stroke = 8;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <div
+      className="relative inline-grid shrink-0 place-items-center text-emerald-500 dark:text-emerald-400"
+      style={{ width: size, height: size }}
+      aria-hidden
+    >
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        className="absolute inset-0 -rotate-90"
+      >
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="currentColor"
+          strokeOpacity={0.15}
+          strokeWidth={stroke}
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - score / 100)}
+          className="beta-ring-glow"
+        />
+      </svg>
+      <span className="text-center leading-none">
+        <span className="block text-3xl font-semibold tracking-tight text-black dark:text-white">
+          {score}
+        </span>
+        <span className="text-[10px] font-medium tracking-[0.14em] uppercase">
+          Epic
+        </span>
+      </span>
+    </div>
+  );
+}
+
+/** A made-up mountain, drawn like the top of a mountain's page. */
 function PreviewCard() {
-  const stat = (label: string, value: string) => (
-    <div>
-      <dt className="text-[0.65rem] tracking-wide text-white/60 uppercase">
-        {label}
-      </dt>
-      <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+  const tile = (
+    label: string,
+    value: string,
+    fill: number | null,
+    i: number,
+  ) => (
+    <div
+      key={label}
+      className="beta-tile rounded-2xl border border-black/[0.07] bg-white/70 p-3 backdrop-blur-sm dark:border-white/[0.08] dark:bg-white/[0.04]"
+      style={{ animationDelay: `${300 + i * 60}ms` }}
+    >
+      <dt className={eyebrow}>{label}</dt>
+      <dd className="mt-1 text-xl font-semibold tracking-tight tabular-nums">
+        {value}
+      </dd>
+      {fill != null && (
+        <div
+          aria-hidden
+          className="mt-2 h-1 overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]"
+        >
+          <div
+            className="beta-meter h-full rounded-full bg-gradient-to-r from-sky-400 to-emerald-500"
+            style={{ width: `${fill}%`, animationDelay: `${450 + i * 60}ms` }}
+          />
+        </div>
+      )}
     </div>
   );
   return (
-    <figure className="w-full max-w-sm">
-      <div className="rounded-xl bg-white/10 p-4 shadow-lg ring-1 ring-white/20 backdrop-blur">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-lg font-semibold">Whiteface</p>
-            <p className="text-xs text-white/60">NY · updated 12 min ago</p>
+    <figure className="beta-enter w-full max-w-md">
+      <div className="rounded-[24px] border border-black/[0.07] bg-white/60 p-5 shadow-[0_24px_60px_-30px_rgb(0_0_0_/_0.35)] backdrop-blur-md dark:border-white/[0.08] dark:bg-white/[0.04]">
+        <div className="flex items-center gap-4">
+          <ExampleRing score={82} />
+          <div className="min-w-0 space-y-1.5">
+            <p className="text-2xl font-semibold tracking-tight">Whiteface</p>
+            <p className={`text-sm ${muted}`}>
+              Northeast, NY · report updated 12 min ago
+            </p>
+            <ul className="flex flex-wrap gap-1.5 text-xs">
+              {["7″ new snow", "Most terrain open", "Light wind"].map(
+                (t, i) => (
+                  <li
+                    key={t}
+                    className="beta-chip rounded-full border border-black/[0.08] bg-white/70 px-2.5 py-0.5 dark:border-white/10 dark:bg-white/[0.06]"
+                    style={{ animationDelay: `${600 + i * 90}ms` }}
+                  >
+                    <span
+                      aria-hidden
+                      className="text-emerald-600 dark:text-emerald-400"
+                    >
+                      ▲{" "}
+                    </span>
+                    {t}
+                  </li>
+                ),
+              )}
+            </ul>
           </div>
-          <span className="rounded-full bg-emerald-400/90 px-2.5 py-1 text-xs font-bold text-emerald-950">
-            Go day 82
-          </span>
         </div>
-        <dl className="mt-4 grid grid-cols-3 gap-3">
-          {stat("Lifts", "9 / 11")}
-          {stat("Trails", "71 / 90")}
-          {stat("Base", '24–40"')}
-          {stat("New 24h", '7"')}
-          {stat("Summit", "14°F")}
-          {stat("Wind", "8 mph")}
+        <dl className="mt-4 grid grid-cols-2 gap-2.5">
+          {tile("Lifts", "9 / 11", 82, 0)}
+          {tile("Trails", "71 / 90", 79, 1)}
+          {tile("Base", "24–40″", null, 2)}
+          {tile("Summit", "14°F · 8 mph", null, 3)}
         </dl>
-        <div
-          className="mt-4 flex h-2 overflow-hidden rounded-full bg-white/10"
-          aria-hidden="true"
-        >
-          <span className="w-[30%] bg-emerald-400" />
-          <span className="w-[35%] bg-sky-400" />
-          <span className="w-[14%] bg-zinc-100" />
-        </div>
-        <p className="mt-3 text-xs text-white/70">
-          Fresh snow and most of the mountain open. Light wind.
-        </p>
       </div>
-      <figcaption className="mt-2 text-center text-xs text-white/50">
-        Example card. Real numbers once you&apos;re in.
+      <figcaption className={`mt-2 text-center text-xs ${muted}`}>
+        Example. Real numbers once you&apos;re in.
       </figcaption>
     </figure>
   );
@@ -240,23 +338,28 @@ function PreviewCard() {
 
 export function Landing() {
   return (
-    <div className="space-y-16">
+    <div className="space-y-20">
       <ClearOfflineData />
-      <section className="overflow-hidden rounded-2xl bg-gradient-to-br from-[#0d2440] via-[#12304f] to-[#1d5a87] px-6 py-10 text-white sm:px-10 sm:py-14">
-        <div className="grid items-center gap-10 md:grid-cols-[1.2fr_1fr]">
+      <section
+        className="relative isolate overflow-hidden rounded-[28px] border border-black/[0.07] px-6 py-10 sm:px-10 sm:py-14 dark:border-white/[0.08]"
+        style={{ ["--glow" as string]: "16 185 129" }}
+      >
+        <div aria-hidden className="beta-aurora absolute inset-0 -z-10" />
+        <Snowfall />
+        <div className="grid items-center gap-10 md:grid-cols-[1.15fr_1fr]">
           <div className="space-y-5">
-            <p className="text-sm font-medium tracking-wide text-sky-200 uppercase">
-              {MOUNTAIN_COUNT} Northeast mountains, updated hourly
+            <p className={eyebrow}>
+              {MOUNTAIN_COUNT} Northeast mountains · updated hourly
             </p>
-            <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">
+            <h1 className="beta-title text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
               Know where the snow is before you drive.
             </h1>
-            <p className="max-w-prose text-lg text-white/80">
+            <p className={`max-w-prose text-lg ${muted}`}>
               Ski Tracker checks every mountain&apos;s snow report and weather
               each hour and puts them side by side, so you can pick the best day
               and the best hill without opening {MOUNTAIN_COUNT} tabs.
             </p>
-            <SignUpButtons dark />
+            <SignUpButtons />
           </div>
           <div className="flex justify-center md:justify-end">
             <PreviewCard />
@@ -266,7 +369,8 @@ export function Landing() {
 
       <section aria-labelledby="features" className="space-y-6">
         <div className="space-y-2">
-          <h2 id="features" className="text-2xl font-semibold">
+          <p className={eyebrow}>Features</p>
+          <h2 id="features" className="text-3xl font-semibold tracking-tight">
             What you get
           </h2>
           <p className={`max-w-prose ${muted}`}>
@@ -274,16 +378,16 @@ export function Landing() {
             and the alerts they don&apos;t.
           </p>
         </div>
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f) => (
             <li
               key={f.title}
-              className="rounded-xl border border-black/10 p-5 dark:border-white/15"
+              className="rounded-2xl border border-black/[0.07] bg-white/60 p-5 transition hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-24px_rgb(0_0_0_/_0.35)] dark:border-white/[0.08] dark:bg-white/[0.03]"
             >
-              <span className="inline-flex rounded-lg bg-sky-100 p-2 text-[#12304f] dark:bg-sky-900/40 dark:text-sky-200">
+              <span className="inline-flex rounded-xl bg-gradient-to-br from-sky-400/15 to-emerald-400/15 p-2 text-sky-600 dark:text-sky-300">
                 {f.icon}
               </span>
-              <h3 className="mt-3 font-semibold">{f.title}</h3>
+              <h3 className="mt-3 font-semibold tracking-tight">{f.title}</h3>
               <p className={`mt-1 text-sm ${muted}`}>{f.body}</p>
             </li>
           ))}
@@ -292,7 +396,8 @@ export function Landing() {
 
       <section aria-labelledby="mountains" className="space-y-6">
         <div className="space-y-2">
-          <h2 id="mountains" className="text-2xl font-semibold">
+          <p className={eyebrow}>Coverage</p>
+          <h2 id="mountains" className="text-3xl font-semibold tracking-tight">
             The mountains
           </h2>
           <p className={`max-w-prose ${muted}`}>
@@ -300,15 +405,17 @@ export function Landing() {
             Epic, Ikon and Indy passes and the Ski3 trio.
           </p>
         </div>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {TRACKED_MOUNTAINS.map((s) => (
-            <div key={s.state}>
-              <h3
-                className={`text-xs font-semibold tracking-wide uppercase ${muted}`}
-              >
-                {s.state}
+            <div
+              key={s.state}
+              className="rounded-2xl border border-black/[0.07] p-5 dark:border-white/[0.08]"
+            >
+              <h3 className={eyebrow}>
+                {s.state}{" "}
+                <span className="tabular-nums">· {s.mountains.length}</span>
               </h3>
-              <ul className="mt-2 space-y-1">
+              <ul className="mt-3 space-y-1.5">
                 {s.mountains.map((m) => (
                   <li key={m}>{m}</li>
                 ))}
@@ -320,18 +427,22 @@ export function Landing() {
 
       <section
         aria-labelledby="join"
-        className="space-y-4 rounded-2xl border border-black/10 px-6 py-8 sm:px-10 dark:border-white/15"
+        className="relative isolate overflow-hidden rounded-[28px] border border-black/[0.07] px-6 py-10 sm:px-10 dark:border-white/[0.08]"
+        style={{ ["--glow" as string]: "14 165 233" }}
       >
-        <h2 id="join" className="text-2xl font-semibold">
-          Get on the list for the next storm
-        </h2>
-        <p className={`max-w-prose ${muted}`}>
-          Ski Tracker is invite-only for now. Create an account and tell Chris
-          who you are, and you&apos;ll get in as soon as the request is
-          approved. Already invited? Use the email the invite went to and
-          you&apos;ll go straight to the dashboard.
-        </p>
-        <SignUpButtons />
+        <div aria-hidden className="beta-aurora absolute inset-0 -z-10" />
+        <div className="space-y-4">
+          <h2 id="join" className="text-3xl font-semibold tracking-tight">
+            Get on the list for the next storm
+          </h2>
+          <p className={`max-w-prose ${muted}`}>
+            Ski Tracker is invite-only for now. Create an account and tell Chris
+            who you are, and you&apos;ll get in as soon as the request is
+            approved. Already invited? Use the email the invite went to and
+            you&apos;ll go straight to the dashboard.
+          </p>
+          <SignUpButtons />
+        </div>
       </section>
     </div>
   );
