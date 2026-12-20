@@ -19,13 +19,13 @@ describe("defaultView", () => {
 
 describe("dashboardHref", () => {
   it("leaves out default values", () => {
-    expect(dashboardHref("trails", "following", "following")).toBe("/");
-    expect(dashboardHref("trails", "all", "all")).toBe("/");
+    expect(dashboardHref("trails", "following", "following")).toBe("/classic");
+    expect(dashboardHref("trails", "all", "all")).toBe("/classic");
     expect(dashboardHref("snow", "all", "following")).toBe(
-      "/?show=all&sort=snow",
+      "/classic?show=all&sort=snow",
     );
     expect(dashboardHref("name", "following", "all")).toBe(
-      "/?show=following&sort=name",
+      "/classic?show=following&sort=name",
     );
   });
 });
@@ -41,7 +41,11 @@ describe("parseMountainId", () => {
 
 describe("dashboardHref with a group", () => {
   it("puts the group slug in show", () => {
-    expect(dashboardHref("trails", "epic", "following")).toBe("/?show=epic");
-    expect(dashboardHref("name", "ski3", "all")).toBe("/?show=ski3&sort=name");
+    expect(dashboardHref("trails", "epic", "following")).toBe(
+      "/classic?show=epic",
+    );
+    expect(dashboardHref("name", "ski3", "all")).toBe(
+      "/classic?show=ski3&sort=name",
+    );
   });
 });

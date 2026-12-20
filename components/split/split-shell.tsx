@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 /**
  * Two columns on wide screens: the mountain list stays put on the left while
  * the right side scrolls. On phones it is one or the other: the list at
- * /beta, a mountain once one is picked (the panel carries data-beta-picked;
+ * /, a mountain once one is picked (the panel carries data-beta-picked;
  * see globals.css).
  */
 export function SplitShell({

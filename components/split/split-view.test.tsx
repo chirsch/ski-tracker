@@ -7,7 +7,8 @@ import { DETAIL_NOW, DETAIL_ROWS, DETAIL_TODAY } from "@/lib/mountain/fixtures";
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
-  useSelectedLayoutSegment: () => "whiteface",
+  useSelectedLayoutSegments: () => ["m", "whiteface"],
+  useSearchParams: () => new URLSearchParams(),
   notFound: vi.fn(),
 }));
 // The panel's loaders and buttons pull in server-only modules; only the pure
@@ -45,7 +46,7 @@ describe("MountainRail", () => {
       />,
     );
     for (const m of mountains) {
-      expect(html).toContain(`href="/beta/${m.slug}"`);
+      expect(html).toContain(`href="/m/${m.slug}"`);
     }
     expect(text(html)).toContain("2/94 trails");
     expect(text(html)).toContain("No report yet");
@@ -62,7 +63,7 @@ describe("MountainRail", () => {
     );
     const current = html.match(/<a [^>]*aria-current="page"[^>]*>/g) ?? [];
     expect(current).toHaveLength(1);
-    expect(current[0]).toContain('href="/beta/whiteface"');
+    expect(current[0]).toContain('href="/m/whiteface"');
   });
 });
 

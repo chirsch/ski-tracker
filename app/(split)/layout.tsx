@@ -1,11 +1,8 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
-import { MountainRail } from "@/components/beta/mountain-rail";
-import { SplitShell } from "@/components/beta/split-shell";
-import { loadRail } from "@/lib/beta/data";
-import { defaultSlug } from "@/lib/beta/rail";
-
-export const metadata: Metadata = { title: "Split view · Ski Tracker" };
+import { MountainRail } from "@/components/split/mountain-rail";
+import { SplitShell } from "@/components/split/split-shell";
+import { loadRail } from "@/lib/split/data";
+import { defaultSlug } from "@/lib/split/rail";
 
 async function Rail() {
   const result = await loadRail();
@@ -47,7 +44,7 @@ function RailSkeleton() {
 }
 
 /** The split view: mountain list on the left, the picked mountain on the right. */
-export default function BetaLayout({ children }: LayoutProps<"/beta">) {
+export default function SplitLayout({ children }: LayoutProps<"/">) {
   return (
     <SplitShell
       rail={

@@ -1,8 +1,8 @@
 import { Suspense } from "react";
-import { MountainPanel } from "@/components/beta/mountain-panel";
-import { PanelSkeleton } from "@/components/beta/panel-skeleton";
-import { loadRail } from "@/lib/beta/data";
-import { defaultSlug } from "@/lib/beta/rail";
+import { MountainPanel } from "@/components/split/mountain-panel";
+import { PanelSkeleton } from "@/components/split/panel-skeleton";
+import { loadRail } from "@/lib/split/data";
+import { defaultSlug } from "@/lib/split/rail";
 import { DEFAULT_CHANGES_MODE } from "@/lib/mountain/changes";
 import { DEFAULT_RANGE } from "@/lib/mountain/history";
 
@@ -28,7 +28,7 @@ async function TopMountain() {
  * Before a mountain is picked, wide screens open on the best go-day score;
  * phones show only the list (the layout hides this side).
  */
-export default function BetaIndex() {
+export default function Home() {
   return (
     <Suspense fallback={<PanelSkeleton />}>
       <TopMountain />

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { GoDayScore } from "@ski/core";
 import { goDaySummary } from "@/components/go-day";
-import { BAND_TEXT } from "@/lib/beta/rail";
+import { BAND_TEXT } from "@/lib/split/rail";
 
 const easeOutExpo = (t: number) => (t >= 1 ? 1 : 1 - 2 ** (-10 * t));
 

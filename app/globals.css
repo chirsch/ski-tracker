@@ -62,7 +62,7 @@ select optgroup {
 }
 
 /*
- * Split view (/beta). A page that opts in with data-full-bleed gets the whole
+ * Split view (the home page and /m/<slug>). A page that opts in with data-full-bleed gets the whole
  * width of <main> instead of the usual centred column.
  */
 main:has(> [data-full-bleed]) {

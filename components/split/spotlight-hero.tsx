@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import type { GoDayDay, GoDayScore } from "@ski/core";
 import { WeatherIcon } from "@/components/dashboard/weather-icon";
 import { dayLabel, formatTemp } from "@/lib/dashboard/format";
-import { BAND_GLOW, BAND_TEXT, share } from "@/lib/beta/rail";
+import { BAND_GLOW, BAND_TEXT, share } from "@/lib/split/rail";
 import type { CurrentWeather } from "@/lib/mountain/types";
 import { CountUp, ScoreRing } from "./motion";
 

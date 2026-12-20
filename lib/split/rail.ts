@@ -6,8 +6,8 @@ import { resolveFilter, type MountainGroup } from "@/lib/dashboard/filter";
 import { sortMountains, type SortKey } from "@/lib/dashboard/sort";
 import type { DashboardMountain } from "@/lib/dashboard/types";
 
-/** Where the split view lives. */
-export const BETA_PATH = "/beta";
+/** Where a mountain's page lives; the split view's list stays beside it. */
+export const MOUNTAIN_PATH = "/m";
 
 /** The rail's sort choices, in the order the switch shows them. */
 export const RAIL_SORTS = [

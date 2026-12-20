@@ -161,7 +161,7 @@ describe("Dashboard", () => {
       );
       expect(text).toContain("All mountains (3)");
       expect(text).toContain("Browse all 3 mountains to follow more.");
-      expect(html).toContain('href="/?show=all"');
+      expect(html).toContain('href="/classic?show=all"');
     });
 
     it("lists everything with follow buttons when following none", () => {
@@ -187,7 +187,7 @@ describe("Dashboard", () => {
       const { html, text } = renderFollows([], "following");
       expect(cards(html)).toHaveLength(0);
       expect(text).toContain("You aren't following any mountains yet.");
-      expect(html).toContain('href="/"');
+      expect(html).toContain('href="/classic"');
     });
 
     it("filters to a pass and lists the passes in the menu", () => {
@@ -265,7 +265,9 @@ describe("Dashboard pass badges", () => {
     const wf = textOf(cardOf("Whiteface"));
     expect(wf).toContain("Ski3 Pass");
     expect(wf).toContain("Epic Pass");
-    expect(cardOf("Whiteface")).toContain('href="/?show=epic&amp;sort=name"');
+    expect(cardOf("Whiteface")).toContain(
+      'href="/classic?show=epic&amp;sort=name"',
+    );
     expect(textOf(cardOf("Gore"))).toContain("Ski3 Pass");
     expect(textOf(cardOf("Gore"))).not.toContain("Epic Pass");
   });

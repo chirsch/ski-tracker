@@ -1,5 +1,8 @@
 import { DEFAULT_SORT, type SortKey } from "@/lib/dashboard/sort";
 
+/** The card dashboard, kept while the split view at / beds in. */
+export const CLASSIC_PATH = "/classic";
+
 /** What the dashboard lists: the mountains you follow, or every tracked one. */
 export const VIEWS = ["following", "all"] as const;
 export type View = (typeof VIEWS)[number];
@@ -33,7 +36,7 @@ export function dashboardHref(
   if (show !== fallbackView) params.set("show", show);
   if (sort !== DEFAULT_SORT) params.set("sort", sort);
   const q = params.toString();
-  return q ? `/?${q}` : "/";
+  return q ? `${CLASSIC_PATH}?${q}` : CLASSIC_PATH;
 }
 
 /** Parses the follow form's mountain id; null unless it is a positive integer. */
