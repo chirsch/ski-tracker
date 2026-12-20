@@ -14,11 +14,12 @@ describe("Landing", () => {
     expect(MOUNTAIN_COUNT).toBe(25);
   });
 
-  it("links to sign-up and sign-in", () => {
+  it("asks visitors to request access, and links to sign-in", () => {
     const html = renderToStaticMarkup(<Landing />);
     expect(html).toContain('href="/signup"');
     expect(html).toContain('href="/login"');
     expect(html).toContain("invite-only");
+    expect(html).toContain("Request access");
   });
 
   it("shows every feature", () => {

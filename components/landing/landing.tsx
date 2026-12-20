@@ -173,7 +173,7 @@ function SignUpButtons({ dark = false }: { dark?: boolean }) {
             : "rounded-lg bg-[#12304f] px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-[#1b4470] dark:bg-sky-200 dark:text-[#12304f] dark:hover:bg-sky-100"
         }
       >
-        Create an account
+        Request access
       </Link>
       <Link
         href="/login"
@@ -326,10 +326,10 @@ export function Landing() {
           Get on the list for the next storm
         </h2>
         <p className={`max-w-prose ${muted}`}>
-          Ski Tracker is invite-only for now. If you&apos;ve been invited,
-          create your account with the email the invite went to and you&apos;ll
-          go straight to the dashboard. No invite yet? Create an account anyway
-          and ask Chris to let you in.
+          Ski Tracker is invite-only for now. Create an account and tell Chris
+          who you are, and you&apos;ll get in as soon as the request is
+          approved. Already invited? Use the email the invite went to and
+          you&apos;ll go straight to the dashboard.
         </p>
         <SignUpButtons />
       </section>
