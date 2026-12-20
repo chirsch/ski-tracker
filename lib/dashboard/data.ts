@@ -82,20 +82,28 @@ export async function loadDashboard(): Promise<DashboardResult> {
           new Date(now.getTime() - WEATHER_WINDOW_MS).toISOString(),
         )
         .lte("observed_at", now.toISOString()),
-      ski
-        .from("forecasts")
-        .select(
-          "mountain_id, elevation, fetched_at, forecast_date, hi_f, lo_f, snowfall_in, weather_code, wind_max_mph",
-        )
-        .in("mountain_id", ids)
-        // Summit rows too: the go-day score uses the summit's wind.
-        .in("elevation", ["base", "summit"])
-        .gte(
-          "fetched_at",
-          new Date(now.getTime() - FORECAST_WINDOW_MS).toISOString(),
-        )
-        .gte("forecast_date", addDays(utcToday, -1))
-        .lte("forecast_date", addDays(utcToday, FORECAST_DAYS)),
+      // One query per mountain. Forecasts are fetched hourly at two
+      // elevations, so twelve hours of them for every mountain is thousands
+      // of rows: a single query was cut off at the API's per-request row cap,
+      // and mountains past the cut scored today from an old fetch (or none).
+      Promise.all(
+        ids.map((id) =>
+          ski
+            .from("forecasts")
+            .select(
+              "mountain_id, elevation, fetched_at, forecast_date, hi_f, lo_f, snowfall_in, weather_code, wind_max_mph",
+            )
+            .eq("mountain_id", id)
+            // Summit rows too: the go-day score uses the summit's wind.
+            .in("elevation", ["base", "summit"])
+            .gte(
+              "fetched_at",
+              new Date(now.getTime() - FORECAST_WINDOW_MS).toISOString(),
+            )
+            .gte("forecast_date", addDays(utcToday, -1))
+            .lte("forecast_date", addDays(utcToday, FORECAST_DAYS)),
+        ),
+      ),
       // One query per latest snapshot (about a hundred rows each), so a
       // growing mountain list never runs into the API's per-request row cap.
       Promise.all(
@@ -175,7 +183,9 @@ export async function loadDashboard(): Promise<DashboardResult> {
       {
         conditions: rows,
         weather: rowsOf<WeatherRow>("weather_observations", weather),
-        forecasts: rowsOf<ForecastRow>("forecasts", forecasts),
+        forecasts: forecasts.flatMap((f) =>
+          rowsOf<ForecastRow>("forecasts", f),
+        ),
         trails: trails.flatMap((t) =>
           rowsOf<TrailStatusRow>("trail_status", t),
         ),
