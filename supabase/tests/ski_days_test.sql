@@ -39,9 +39,11 @@ do $$ begin
   exception when insufficient_privilege then null; end;
   update ski.ski_days set rating = 5 where day = '2026-12-21';
   assert (select rating from ski.ski_days where day = '2026-12-21') = 5, 'edit own day';
+  -- Share with every member (the default is friends only; see ski_social_test).
+  insert into ski.sharing (season_visibility) values ('members');
 end $$;
 
--- Another member reads my days but can't change them, or hand theirs to me.
+-- Another member reads my shared days but can't change them, or hand theirs to me.
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000007';
 do $$ declare n int; begin
   assert (select count(*) from ski.ski_days) = 2, 'members read each other''s days';
@@ -63,7 +65,8 @@ set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
 do $$ begin
   assert (select count(*) from ski.ski_days where note = 'hacked') = 0, 'notes unchanged';
   delete from ski.ski_days where day = '2026-12-21' and user_id = '00000000-0000-0000-0000-000000000001';
-  assert (select count(*) from ski.ski_days) = 2, 'delete own day';
+  assert (select count(*) from ski.ski_days where user_id = '00000000-0000-0000-0000-000000000001') = 1, 'delete own day';
+  assert (select count(*) from ski.ski_days) = 1, 'unshared days of a non-friend stay hidden';
 end $$;
 
 -- No ski membership (never had one, or revoked): nothing to read or write.

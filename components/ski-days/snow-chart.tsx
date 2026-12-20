@@ -18,7 +18,10 @@ export function SnowChart({
   charts,
   mountains,
   ticks: monthTicks,
+  whose = "your",
 }: {
+  /** "your", or a friend's name with "'s", for the headings. */
+  whose?: string;
   /** One chart per mountain skied, in the same order as `mountains`. */
   charts: Chart[];
   mountains: MountainTotal[];
@@ -46,10 +49,10 @@ export function SnowChart({
   return (
     <figure className="space-y-2" aria-labelledby="snow-chart-title">
       <figcaption id="snow-chart-title" className="text-lg font-semibold">
-        Conditions on your days
+        Conditions on {whose} days
       </figcaption>
       <p className={`text-sm ${mutedClass}`}>
-        Base depth at {name} this season. Dots are your days there.
+        Base depth at {name} this season. Dots are {whose} days there.
       </p>
       {mountains.length > 1 && (
         <div
@@ -202,7 +205,7 @@ export function SnowChart({
             className="inline-block size-2.5 rounded-full"
             style={{ background: "var(--chart-2)" }}
           />
-          Your days
+          {whose === "your" ? "Your" : `${whose}`} days
         </span>
         {!hasLine && <span>No snow reports recorded here this season.</span>}
       </p>

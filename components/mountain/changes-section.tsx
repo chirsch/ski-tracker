@@ -20,12 +20,12 @@ const pillActive = "rounded-full bg-foreground px-3 py-1 text-background";
 const MODES: ChangesMode[] = ["yesterday", "last"];
 
 /** Keeps the page's other choices (history range, comparison) in the link. */
-function href(slug: string, mode: ChangesMode, keep: URLSearchParams) {
+function href(path: string, mode: ChangesMode, keep: URLSearchParams) {
   const q = new URLSearchParams(keep);
   if (mode === DEFAULT_CHANGES_MODE) q.delete("changes");
   else q.set("changes", mode);
   const s = q.toString();
-  return `/m/${slug}${s ? `?${s}` : ""}`;
+  return `${path}${s ? `?${s}` : ""}`;
 }
 
 function nameOf(c: TerrainChange) {
@@ -146,8 +146,11 @@ export function ChangesSection({
   now,
   timeZone,
   keep = new URLSearchParams(),
+  basePath = "/m",
 }: {
   slug: string;
+  /** Where the mountain's page lives; the split view uses its own. */
+  basePath?: string;
   view: ChangesView;
   now: Date;
   timeZone: string;
@@ -166,7 +169,7 @@ export function ChangesSection({
           {MODES.map((mode) => (
             <Link
               key={mode}
-              href={href(slug, mode, keep)}
+              href={href(`${basePath}/${slug}`, mode, keep)}
               aria-current={mode === view.mode ? "page" : undefined}
               scroll={false}
               className={mode === view.mode ? pillActive : pill}

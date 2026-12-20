@@ -41,11 +41,20 @@ export async function UserMenu() {
     <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm">
       {role && (
         <>
+          <Link href="/beta" className="hover:underline">
+            Split view
+          </Link>
           <Link href="/compare" className="hover:underline">
             Planner
           </Link>
           <Link href="/season" className="hover:underline">
             My season
+          </Link>
+          <Link href="/friends" className="hover:underline">
+            Friends
+          </Link>
+          <Link href="/challenges" className="hover:underline">
+            Challenges
           </Link>
           <Link href="/alerts" className="hover:underline">
             Alerts

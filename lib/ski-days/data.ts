@@ -37,9 +37,14 @@ export type MySeasonResult =
  * The signed-in user's days in one season, with the conditions recorded on
  * each. RLS lets members read everyone's days, so this filters to the user.
  */
-export async function loadMySeason(season: number): Promise<MySeasonResult> {
-  const user = await getCurrentUser();
-  if (!user) return { ok: false, message: "Sign in to see your season." };
+export async function loadMySeason(
+  season: number,
+  /** Someone else's season (RLS hides their days unless they share them). */
+  ownerId?: string,
+): Promise<MySeasonResult> {
+  const signedIn = await getCurrentUser();
+  if (!signedIn) return { ok: false, message: "Sign in to see your season." };
+  const user = { id: ownerId ?? signedIn.id };
   const ski = (await createClient()).schema("ski");
   const { from, to } = seasonRange(season);
 
@@ -115,7 +120,7 @@ export async function loadMySeason(season: number): Promise<MySeasonResult> {
     names: names.error
       ? (console.error("profiles failed:", names.error.message), [])
       : (names.data ?? []),
-    me: user.id,
+    me: signedIn.id,
   };
 }
 
