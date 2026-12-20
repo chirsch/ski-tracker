@@ -2,6 +2,7 @@ import Link from "next/link";
 import { atLeast, getSkiRole } from "@/lib/admin/access";
 import { getCurrentUser } from "@/lib/auth/user";
 import { createClient } from "@/lib/supabase/server";
+import { AppNav, type NavItem } from "./app-nav";
 import { SignOutButton } from "./sign-out-button";
 
 /** How many people are waiting on an access request (admins only). */
@@ -17,7 +18,18 @@ async function pendingRequestCount(): Promise<number> {
   return Array.isArray(data) ? data.length : 0;
 }
 
-/** Header email and sign-out button. Reads the session, so render it inside <Suspense>. */
+/** The main pages: header links on wide screens, the tab bar on phones. */
+const PRIMARY: NavItem[] = [
+  { href: "/", label: "Mountains", icon: "mountains" },
+  { href: "/compare", label: "Planner", icon: "planner" },
+  { href: "/season", label: "My season", short: "Season", icon: "season" },
+  { href: "/friends", label: "Friends", icon: "friends" },
+];
+
+/**
+ * The header's navigation, or Sign in / Request access when signed out.
+ * Reads the session, so render it inside <Suspense>.
+ */
 export async function UserMenu() {
   const user = await getCurrentUser();
   if (!user) {
@@ -36,46 +48,31 @@ export async function UserMenu() {
     );
   }
   const role = await getSkiRole();
+  if (!role) {
+    // Signed in without access to Ski Tracker yet: nothing to navigate to.
+    return (
+      <div className="flex items-center gap-3 text-sm">
+        <span className="hidden text-black/60 sm:inline dark:text-white/60">
+          {user.email}
+        </span>
+        <SignOutButton />
+      </div>
+    );
+  }
   const waiting = atLeast(role, "admin") ? await pendingRequestCount() : 0;
+  const secondary: NavItem[] = [
+    { href: "/challenges", label: "Challenges", icon: "challenges" },
+    { href: "/alerts", label: "Alerts", icon: "alerts" },
+  ];
+  if (atLeast(role, "admin")) {
+    secondary.push({
+      href: "/admin",
+      label: "Admin",
+      icon: "admin",
+      badge: waiting,
+    });
+  }
   return (
-    <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm">
-      {role && (
-        <>
-          <Link href="/compare" className="hover:underline">
-            Planner
-          </Link>
-          <Link href="/season" className="hover:underline">
-            My season
-          </Link>
-          <Link href="/friends" className="hover:underline">
-            Friends
-          </Link>
-          <Link href="/challenges" className="hover:underline">
-            Challenges
-          </Link>
-          <Link href="/alerts" className="hover:underline">
-            Alerts
-          </Link>
-        </>
-      )}
-      {atLeast(role, "admin") && (
-        <Link href="/admin" className="hover:underline">
-          Admin
-          {waiting > 0 && (
-            <span
-              className="ml-1 rounded-full bg-amber-500 px-1.5 py-0.5 text-xs font-semibold text-black"
-              title={`${waiting} waiting for access`}
-            >
-              {waiting}
-              <span className="sr-only"> waiting for access</span>
-            </span>
-          )}
-        </Link>
-      )}
-      <span className="hidden text-black/60 sm:inline dark:text-white/60">
-        {user.email}
-      </span>
-      <SignOutButton />
-    </div>
+    <AppNav email={user.email ?? ""} primary={PRIMARY} secondary={secondary} />
   );
 }
