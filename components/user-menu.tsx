@@ -40,7 +40,7 @@ export async function UserMenu() {
         </Link>
         <Link
           href="/signup"
-          className="rounded-md bg-[#12304f] px-2.5 py-1 font-medium text-white hover:bg-[#1b4470] dark:bg-sky-200 dark:text-[#12304f] dark:hover:bg-sky-100"
+          className="rounded-full bg-gradient-to-r from-sky-500 to-emerald-500 px-3 py-1 font-medium text-white hover:brightness-110"
         >
           Request access
         </Link>
