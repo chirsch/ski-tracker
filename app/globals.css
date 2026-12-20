@@ -62,14 +62,17 @@ select optgroup {
 }
 
 /*
- * Split view (the home page and /m/<slug>). A page that opts in with data-full-bleed gets the whole
- * width of <main> instead of the usual centred column.
+ * Split view (the home page and /m/<slug>). A page that opts in with
+ * data-full-bleed gets the whole width of <main> instead of the usual
+ * centred column. With Cache Components, Next keeps the page you left mounted but hidden
+ * (React Activity sets display: none on it) so Back is instant. A hidden
+ * split view must not keep widening the page you moved to.
  */
-main:has(> [data-full-bleed]) {
+main:has(> [data-full-bleed]:not([style*="display: none"])) {
   max-width: none;
   padding: 0;
 }
-body:has([data-full-bleed]) > header > nav {
+body:has([data-full-bleed]:not([style*="display: none"])) > header > nav {
   max-width: 96rem;
 }
 
@@ -139,9 +142,6 @@ body:has([data-full-bleed]) > header > nav {
 }
 .beta-chip {
   animation: beta-pop 480ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-.beta-ring-glow {
-  filter: drop-shadow(0 0 6px currentColor);
 }
 
 /* A new mountain's panel rises in; its sections follow one after another. */
