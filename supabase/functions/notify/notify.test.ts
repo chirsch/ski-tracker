@@ -392,3 +392,63 @@ describe("scraper health alerts", () => {
     expect(JSON.parse(String(calls[0].body)).headers).toBeUndefined();
   });
 });
+
+describe("access request alerts", () => {
+  function request(over: Partial<ClaimedDelivery> = {}): ClaimedDelivery {
+    return row({
+      event_kind: "access_request",
+      total_in: 0,
+      start_date: "2026-12-20",
+      end_date: "2026-12-20",
+      mountain_slug: "",
+      mountain_name: "Ski Tracker",
+      details: {
+        headline: "Sam asked for access to Ski Tracker",
+        lines: ["sam@example.com", '"Ski buddy from Gore"', "Approve or decline it on the admin page."],
+        path: "/admin",
+        subject: "Ski Tracker access request",
+        audience: "admin",
+        icon: "🙋",
+        link_label: "Open the admin page",
+      },
+      ...over,
+    });
+  }
+
+  it("emails admins with the request and no unsubscribe or health footer", () => {
+    const [b] = buildBatches([request()], SITE);
+    if (b.message?.kind !== "email") throw new Error("expected email");
+    expect(b.message.subject).toBe("Sam asked for access to Ski Tracker");
+    expect(b.message.text).toContain("sam@example.com");
+    expect(b.message.text).toContain(`${SITE}/admin`);
+    expect(b.message.text).toContain("Sent to Ski Tracker admins.");
+    expect(b.message.text).not.toContain("Health alerts");
+    expect(b.message.html).not.toContain("unsubscribe");
+    expect(b.message.unsubscribeUrl).toBeNull();
+  });
+
+  it("uses its icon and link label on Telegram", () => {
+    const [b] = buildBatches([request({ channel_kind: "telegram", target: "42" })], SITE);
+    if (b.message?.kind !== "telegram") throw new Error("expected telegram");
+    expect(b.message.text.startsWith("🙋 Sam asked for access")).toBe(true);
+    expect(b.message.text).toContain(`<a href="${SITE}/admin">Open the admin page</a>`);
+  });
+
+  it("gets a generic admin subject next to a health alert", () => {
+    const health = request({
+      id: 2,
+      event_kind: "health_problem",
+      details: { headline: "Gore: checks failed", audience: "admin", subject: "Ski Tracker data problem" },
+    });
+    const [b] = buildBatches([request(), health], SITE);
+    if (b.message?.kind !== "email") throw new Error("expected email");
+    expect(b.message.subject).toBe("Ski Tracker admin alerts");
+    expect(b.message.text).toContain("Sent to Ski Tracker admins.");
+  });
+
+  it("leaves itself out of a snow-alert subject", () => {
+    const [b] = buildBatches([request(), row({ id: 2 })], SITE);
+    if (b.message?.kind !== "email") throw new Error("expected email");
+    expect(b.message.subject).toBe("Snow alerts: Whiteface");
+  });
+});

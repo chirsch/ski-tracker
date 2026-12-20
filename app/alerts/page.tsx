@@ -146,11 +146,15 @@ async function Alerts() {
       {isAdmin && (
         <section className="space-y-4" aria-labelledby="health-heading">
           <h2 id="health-heading" className="text-xl font-semibold">
-            Admin: data problems
+            Admin alerts
           </h2>
           <div className="rounded-md border border-black/10 p-4 dark:border-white/10">
             <HealthToggle on={healthOn} />
           </div>
+          <p className={`text-sm ${mutedClass}`}>
+            When someone asks for access, every admin gets a message the same
+            way, with a link to approve or decline it.
+          </p>
         </section>
       )}
 

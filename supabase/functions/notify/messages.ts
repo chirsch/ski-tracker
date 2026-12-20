@@ -85,8 +85,10 @@ type CustomDetails = {
   subject?: unknown;
   /** Telegram line prefix instead of the snowflake. */
   icon?: unknown;
-  /** "admin": a scraper-health alert, which the email unsubscribe link doesn't stop. */
+  /** "admin": a scraper-health alert or access request, which the email unsubscribe link doesn't stop. */
   audience?: unknown;
+  /** Link text instead of "Open <mountain>". */
+  link_label?: unknown;
 };
 
 function custom(d: ClaimedDelivery): CustomDetails | null {
@@ -135,6 +137,11 @@ export function detailLines(d: ClaimedDelivery): string[] {
   return ["From the resort's report."];
 }
 
+function linkLabel(d: ClaimedDelivery): string {
+  const label = custom(d)?.link_label;
+  return typeof label === "string" && label ? label : `Open ${d.mountain_name}`;
+}
+
 function linkFor(siteUrl: string, d: ClaimedDelivery): string {
   const path = custom(d)?.path;
   if (typeof path === "string" && path.startsWith("/") && !path.startsWith("//")) return `${siteUrl}${path}`;
@@ -149,9 +156,25 @@ function escapeHtml(s: string): string {
     .replaceAll('"', "&quot;");
 }
 
-/** True when every row is an admin-only health alert (20261129093500_ski_health_alerts.sql). */
+/** True when every row is an admin-only alert (health problems, access requests). */
 function adminOnly(rows: ClaimedDelivery[]): boolean {
   return rows.length > 0 && rows.every((r) => custom(r)?.audience === "admin");
+}
+
+/** Health alerts can be switched off on the Alerts page; access requests can't. */
+function healthOnly(rows: ClaimedDelivery[]): boolean {
+  return adminOnly(rows) && rows.every((r) => r.event_kind.startsWith("health_"));
+}
+
+/** The admin email footer, as [text, html]. */
+function adminFooter(rows: ClaimedDelivery[], settingsUrl: string): [string, string] {
+  if (healthOnly(rows)) {
+    return [
+      `Health alerts go to Ski Tracker admins. Turn them off: ${settingsUrl}`,
+      `Health alerts go to Ski Tracker admins. <a href="${escapeHtml(settingsUrl)}">Turn them off</a>`,
+    ];
+  }
+  return ["Sent to Ski Tracker admins.", "Sent to Ski Tracker admins."];
 }
 
 function subjectFor(rows: ClaimedDelivery[]): string {
@@ -160,7 +183,8 @@ function subjectFor(rows: ClaimedDelivery[]): string {
     const [only] = subjects;
     if (typeof only === "string" && only) return only;
   }
-  if (rows.length > 1 && adminOnly(rows)) return "Ski Tracker data health";
+  if (rows.length > 1 && healthOnly(rows)) return "Ski Tracker data health";
+  if (rows.length > 1 && adminOnly(rows)) return "Ski Tracker admin alerts";
   if (rows.length === 1) {
     const d = rows[0];
     if (custom(d)) return headline(d);
@@ -168,7 +192,7 @@ function subjectFor(rows: ClaimedDelivery[]): string {
       ? `Fresh snow: ${d.mountain_name}, ${inches(d.total_in)}`
       : `${d.reason === "upgrade" ? "Bigger storm" : "Snow alert"}: ${d.mountain_name}, ${inches(d.total_in)} ${dateSpan(d.start_date, d.end_date)}`;
   }
-  const names = [...new Set(rows.map((r) => r.mountain_name))];
+  const names = [...new Set(rows.filter((r) => r.mountain_slug).map((r) => r.mountain_name))];
   return `Snow alerts: ${names.join(", ")}`;
 }
 
@@ -184,11 +208,10 @@ export function emailMessage(rows: ClaimedDelivery[], siteUrl: string): EmailMes
   // Admins get health alerts whatever their snow-alert email setting, so the
   // unsubscribe link wouldn't stop them; point to the Alerts page instead.
   const admin = adminOnly(rows);
+  const [adminText, adminHtml] = adminFooter(rows, settingsUrl);
   const text = [
     ...textBlocks,
-    admin
-      ? `Health alerts go to Ski Tracker admins. Turn them off: ${settingsUrl}`
-      : `Change your alerts: ${settingsUrl}\nStop these emails: ${unsubscribeUrl}`,
+    admin ? adminText : `Change your alerts: ${settingsUrl}\nStop these emails: ${unsubscribeUrl}`,
   ].join("\n\n");
 
   const htmlBlocks = rows.map(
@@ -201,8 +224,7 @@ export function emailMessage(rows: ClaimedDelivery[], siteUrl: string): EmailMes
     `<div style="font-family:system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5">` +
     htmlBlocks.join("") +
     (admin
-      ? `<p style="color:#666;font-size:13px">Health alerts go to Ski Tracker admins. ` +
-        `<a href="${escapeHtml(settingsUrl)}">Turn them off</a></p></div>`
+      ? `<p style="color:#666;font-size:13px">${adminHtml}</p></div>`
       : `<p style="color:#666;font-size:13px"><a href="${escapeHtml(settingsUrl)}">Change your alerts</a> · ` +
         `<a href="${escapeHtml(unsubscribeUrl)}">Stop these emails</a></p></div>`);
 
@@ -226,7 +248,7 @@ export function telegramMessage(rows: ClaimedDelivery[], siteUrl: string): Teleg
     return [
       `${typeof icon === "string" && icon ? icon : "❄️"} ${escapeHtml(headline(d))}`,
       ...detailLines(d).map(escapeHtml),
-      link(linkFor(siteUrl, d), `Open ${d.mountain_name}`),
+      link(linkFor(siteUrl, d), linkLabel(d)),
     ].join("\n");
   });
   const text = [
