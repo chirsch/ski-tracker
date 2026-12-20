@@ -23,14 +23,17 @@ const sites = {
     "https://www.boltonvalley.com/winter/trail-maps-snow-reports/snow-reports/",
     "https://www.boltonvalley.com/wp-admin/admin-ajax.php?action=get_prop_conditions",
   ],
-  burke: ["https://www.skiburke.com/ski-ride/weather-conditions"],
+  burke: ["https://www.skiburke.com/the-mountain/weather-conditions"],
   magic: ["https://www.magicmtn.com/snow-report"],
   cannon: ["https://www.cannonmt.com/trails-lifts", "https://www.cannonmt.com/mountain-report"],
   waterville: [
     "https://www.waterville.com/snow-report-maps",
     "https://features.waterville.com/propsnow/",
   ],
-  saddleback: ["https://www.saddlebackmaine.com/the-mountain/snow--weather/"],
+  saddleback: [
+    "https://saddlebackapi.netlify.app/.netlify/functions/getAll",
+    "https://www.saddlebackmaine.com/mountain-report/",
+  ],
 };
 const only = process.argv.slice(2);
 const OUT = "/tmp/indy-capture";
