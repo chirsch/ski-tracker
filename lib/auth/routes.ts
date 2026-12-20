@@ -11,6 +11,8 @@ export const RESET_PASSWORD_PATH = "/reset-password";
 export const UNSUBSCRIBE_PATH = "/unsubscribe";
 /** Admin pages. Only app admins (and owners) may open them. */
 export const ADMIN_PATH = "/admin";
+/** The public landing page. Signed-out visitors to / are sent here. */
+export const WELCOME_PATH = "/welcome";
 
 export function isAdminPath(pathname: string): boolean {
   return pathname === ADMIN_PATH || pathname.startsWith(`${ADMIN_PATH}/`);
@@ -25,7 +27,8 @@ export function isPublicPath(pathname: string): boolean {
   return (
     isAuthPage(pathname) ||
     pathname.startsWith("/auth/") ||
-    pathname === UNSUBSCRIBE_PATH
+    pathname === UNSUBSCRIBE_PATH ||
+    pathname === WELCOME_PATH
   );
 }
 
@@ -67,6 +70,9 @@ export async function decideGate(opts: {
 
   if (!signedIn) {
     if (isPublicPath(pathname)) return { action: "continue" };
+    // The home page is the dashboard, which needs an account. A signed-out
+    // visitor gets the landing page instead, which says what the app does.
+    if (pathname === "/") return { action: "redirect", to: WELCOME_PATH };
     const next = safeNextPath(pathname + search);
     const to =
       next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`;
@@ -78,7 +84,8 @@ export async function decideGate(opts: {
   if (
     pathname.startsWith("/auth/") ||
     pathname === RESET_PASSWORD_PATH ||
-    pathname === UNSUBSCRIBE_PATH
+    pathname === UNSUBSCRIBE_PATH ||
+    pathname === WELCOME_PATH
   ) {
     return { action: "continue" };
   }

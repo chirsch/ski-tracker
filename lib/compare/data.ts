@@ -10,6 +10,7 @@ import {
   assembleCompare,
   type CompareForecastRow,
   type CompareMountain,
+  type CompareRows,
 } from "./assemble";
 
 /** Forecasts older than this are skipped, as on the dashboard. */
@@ -27,21 +28,17 @@ export type CompareResult =
     }
   | { ok: false; message: string };
 
-/**
- * Every mountain's latest report and the next week of forecasts, as the
- * signed-in user (RLS applies). Forecasts are read in one query per mountain
- * so a long mountain list never hits the API's per-request row cap.
- */
-export async function loadCompare(): Promise<CompareResult> {
+/** The raw rows behind the planner, also used by the admin score simulator. */
+export async function loadCompareRows(): Promise<
+  { ok: true; rows: CompareRows; now: Date } | { ok: false; message: string }
+> {
   const supabase = await createClient();
   const ski = supabase.schema("ski");
   const now = new Date();
-
-  const [conditions, followedIds, groups] = await Promise.all([
-    ski.from("latest_conditions").select("*").order("name"),
-    loadFollowedIds(),
-    loadMountainGroups(),
-  ]);
+  const conditions = await ski
+    .from("latest_conditions")
+    .select("*")
+    .order("name");
   if (conditions.error) {
     console.error("latest_conditions failed:", conditions.error.message);
     return { ok: false, message: "Couldn't load mountain conditions." };
@@ -69,20 +66,36 @@ export async function loadCompare(): Promise<CompareResult> {
   return {
     ok: true,
     now,
+    rows: {
+      conditions: rows,
+      forecasts: forecasts.flatMap((f) => {
+        if (f.error) {
+          console.error("forecasts failed:", f.error.message);
+          return [];
+        }
+        return (f.data ?? []) as CompareForecastRow[];
+      }),
+    },
+  };
+}
+
+/**
+ * Every mountain's latest report and the next week of forecasts, as the
+ * signed-in user (RLS applies). Forecasts are read in one query per mountain
+ * so a long mountain list never hits the API's per-request row cap.
+ */
+export async function loadCompare(): Promise<CompareResult> {
+  const [result, followedIds, groups] = await Promise.all([
+    loadCompareRows(),
+    loadFollowedIds(),
+    loadMountainGroups(),
+  ]);
+  if (!result.ok) return result;
+  return {
+    ok: true,
+    now: result.now,
     followedIds,
     groups,
-    mountains: assembleCompare(
-      {
-        conditions: rows,
-        forecasts: forecasts.flatMap((f) => {
-          if (f.error) {
-            console.error("forecasts failed:", f.error.message);
-            return [];
-          }
-          return (f.data ?? []) as CompareForecastRow[];
-        }),
-      },
-      now,
-    ),
+    mountains: assembleCompare(result.rows, result.now),
   };
 }

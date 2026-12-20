@@ -1,5 +1,6 @@
 import { adapters } from "@ski/core";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ConfirmButton } from "@/components/admin/confirm-button";
@@ -13,7 +14,12 @@ import {
 import { buttonClass, mutedClass } from "@/components/admin/ui";
 import { atLeast, getAdminContext, type AppRole } from "@/lib/admin/access";
 import { APP_ID } from "@/lib/supabase/env";
-import { cancelInvite, revokeMember, setMountainActive } from "./actions";
+import {
+  cancelInvite,
+  decideAccessRequest,
+  revokeMember,
+  setMountainActive,
+} from "./actions";
 
 export const metadata: Metadata = { title: "Admin · Ski Tracker" };
 
@@ -30,6 +36,13 @@ type MemberRow = {
   user_id: string;
   email: string | null;
   role: AppRole;
+  created_at: string;
+};
+type AccessRequestRow = {
+  user_id: string;
+  email: string;
+  name: string;
+  note: string | null;
   created_at: string;
 };
 type InviteRow = {
@@ -59,7 +72,7 @@ async function Admin() {
   if (!ctx) notFound();
   const { supabase } = ctx;
 
-  const [mountains, members, invites, webcams] = await Promise.all([
+  const [mountains, members, invites, webcams, requests] = await Promise.all([
     supabase
       .schema("ski")
       .from("mountains")
@@ -78,12 +91,14 @@ async function Admin() {
       .select("id, mountain_id, label, page_url, image_url, sort")
       .order("sort")
       .order("id"),
+    supabase.schema("ski").rpc("list_access_requests"),
   ]);
   for (const [what, r] of [
     ["mountains", mountains],
     ["members", members],
     ["invites", invites],
     ["webcams", webcams],
+    ["access requests", requests],
   ] as const) {
     if (r.error)
       console.error(`admin: loading ${what} failed:`, r.error.message);
@@ -91,7 +106,24 @@ async function Admin() {
 
   return (
     <div className="space-y-12">
-      <h1 className="text-2xl font-semibold">Admin</h1>
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold">Admin</h1>
+        <p className="text-sm">
+          <Link href="/admin/go-score" className="underline underline-offset-2">
+            Go-day score simulator
+          </Link>
+        </p>
+      </div>
+
+      <section className="space-y-4" aria-labelledby="requests-heading">
+        <h2 id="requests-heading" className="text-xl font-semibold">
+          Access requests
+        </h2>
+        <AccessRequests
+          rows={(requests.data ?? []) as AccessRequestRow[]}
+          failed={Boolean(requests.error)}
+        />
+      </section>
 
       <section className="space-y-4" aria-labelledby="mountains-heading">
         <h2 id="mountains-heading" className="text-xl font-semibold">
@@ -285,5 +317,60 @@ function Invites({ rows }: { rows: InviteRow[] }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+function AccessRequests({
+  rows,
+  failed,
+}: {
+  rows: AccessRequestRow[];
+  failed: boolean;
+}) {
+  if (failed) return <LoadError what="access requests" />;
+  if (!rows.length)
+    return <p className={mutedClass}>No one is waiting for access.</p>;
+  return (
+    <ul className="divide-y divide-black/10 rounded-md border border-black/10 dark:divide-white/10 dark:border-white/10">
+      {rows.map((r) => (
+        <li
+          key={r.user_id}
+          className="flex flex-wrap items-start justify-between gap-3 p-4"
+        >
+          <div className="min-w-0 space-y-1">
+            <p className="font-medium">
+              {r.name} <span className={mutedClass}>· {r.email}</span>
+            </p>
+            {r.note && <p className="text-sm whitespace-pre-line">{r.note}</p>}
+            <p className={`text-sm ${mutedClass}`}>
+              Asked {dateFmt.format(new Date(r.created_at))}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <form action={decideAccessRequest}>
+              <input type="hidden" name="user_id" value={r.user_id} />
+              <input type="hidden" name="decision" value="approve" />
+              <button
+                type="submit"
+                aria-label={`Approve ${r.email}`}
+                className={buttonClass}
+              >
+                Approve
+              </button>
+            </form>
+            <form action={decideAccessRequest}>
+              <input type="hidden" name="user_id" value={r.user_id} />
+              <input type="hidden" name="decision" value="decline" />
+              <ConfirmButton
+                confirm={`Decline ${r.email}? They can't ask again.`}
+                label={`Decline ${r.email}`}
+              >
+                Decline
+              </ConfirmButton>
+            </form>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

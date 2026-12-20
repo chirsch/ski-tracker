@@ -11,7 +11,7 @@ export default function SignUpPage() {
   return (
     <AuthPage
       title="Create an account"
-      intro="You'll need an invite to see mountain data. Use the email the invite was sent to."
+      intro="Ski Tracker is invite-only. Create an account, then tell Chris who you are on the next page. If you were invited, use the email the invite went to and you'll go straight in."
     >
       <Suspense>
         <AuthForm
