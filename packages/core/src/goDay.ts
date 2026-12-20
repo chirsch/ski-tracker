@@ -138,6 +138,36 @@ export const GO_DAY_BANDS: readonly { min: number; label: GoDayLabel }[] = [
   { min: 0, label: "Poor" },
 ];
 
+export type GoDayWeights = Record<GoDayFactorKey, number>;
+
+/** The tuning constants, widened so a simulator can change them. */
+export type GoDayTuning = {
+  -readonly [K in keyof typeof GO_DAY_TUNING]: K extends "idealHiF"
+    ? readonly [number, number]
+    : number;
+};
+
+/**
+ * Everything adjustable about the score. The app uses `GO_DAY_DEFAULTS`; the
+ * admin simulator passes its own to see how a change would rank mountains.
+ */
+export interface GoDayConfig {
+  weights: GoDayWeights;
+  tuning: GoDayTuning;
+  /**
+   * How to treat a snow figure the resort doesn't report. `"zero"` counts it
+   * as no new snow, so leaving it out can never beat reporting 0 in. `"skip"`
+   * leaves the factor out of the average (the original behaviour).
+   */
+  missingSnow: "zero" | "skip";
+}
+
+export const GO_DAY_DEFAULTS: Readonly<GoDayConfig> = {
+  weights: { ...GO_DAY_WEIGHTS },
+  tuning: { ...GO_DAY_TUNING },
+  missingSnow: "zero",
+};
+
 /**
  * Surface reports to a 0–1 quality. Matched as lower-case substrings, and
  * the longest match wins, so "Frozen Granular" isn't read as "granular".
@@ -195,10 +225,19 @@ function share(
   return clamp01(open / total);
 }
 
-function terrainFactor(i: GoDayInput): GoDayFactor | null {
-  const t = GO_DAY_TUNING;
+/**
+ * Many resorts show every lift closed outside operating hours while the trail
+ * list still shows what's open for the day. Zero lifts with trails open is
+ * that overnight state, not a closed mountain, so the lift count is ignored.
+ */
+function liftsAfterHours(i: GoDayInput): boolean {
+  return i.liftsOpen === 0 && isNum(i.trailsOpen) && i.trailsOpen > 0;
+}
+
+function terrainFactor(i: GoDayInput, c: GoDayConfig): GoDayFactor | null {
+  const t = c.tuning;
   const trails = share(i.trailsOpen, i.trailsTotal);
-  const lifts = share(i.liftsOpen, i.liftsTotal);
+  const lifts = liftsAfterHours(i) ? null : share(i.liftsOpen, i.liftsTotal);
   if (trails == null && lifts == null) return null;
   const curve = (x: number) => clamp01(x / t.fullTerrainShare);
   const value =
@@ -213,13 +252,27 @@ function terrainFactor(i: GoDayInput): GoDayFactor | null {
       : value >= 0.5
         ? `${pct}% of ${what} open`
         : `Only ${pct}% of ${what} open`;
-  return { key: "terrain", value, weight: GO_DAY_WEIGHTS.terrain, text };
+  return { key: "terrain", value, weight: c.weights.terrain, text };
 }
 
-function freshSnowFactor(i: GoDayInput): GoDayFactor | null {
-  const t = GO_DAY_TUNING;
-  const d24 = isNum(i.newSnow24hIn) ? Math.max(0, i.newSnow24hIn) : null;
-  const d7 = isNum(i.newSnow7dIn) ? Math.max(0, i.newSnow7dIn) : null;
+function freshSnowFactor(i: GoDayInput, c: GoDayConfig): GoDayFactor | null {
+  const t = c.tuning;
+  let d24 = isNum(i.newSnow24hIn) ? Math.max(0, i.newSnow24hIn) : null;
+  let d7 = isNum(i.newSnow7dIn) ? Math.max(0, i.newSnow7dIn) : null;
+  if (c.missingSnow === "zero") {
+    if (d24 == null && d7 == null) {
+      return {
+        key: "freshSnow",
+        value: 0,
+        weight: c.weights.freshSnow,
+        text: "No new-snow report",
+      };
+    }
+    // Unreported 24h snow counts as none. Unreported 7-day snow is at least
+    // the 24h figure, which is all we know.
+    d24 ??= 0;
+    d7 ??= d24;
+  }
   if (d24 == null && d7 == null) return null;
   const v24 = d24 != null ? clamp01(d24 / t.powderDayIn) : null;
   const v7 = d7 != null ? clamp01(d7 / t.goodWeekIn) : null;
@@ -237,13 +290,13 @@ function freshSnowFactor(i: GoDayInput): GoDayFactor | null {
   else if (d7 != null && d7 >= 1)
     text = `${value < 0.5 ? "Only " : ""}${inches(d7)} of snow this week`;
   else text = d7 != null ? "No new snow this week" : "No new snow";
-  return { key: "freshSnow", value, weight: GO_DAY_WEIGHTS.freshSnow, text };
+  return { key: "freshSnow", value, weight: c.weights.freshSnow, text };
 }
 
-function snowFallingFactor(i: GoDayInput): GoDayFactor | null {
+function snowFallingFactor(i: GoDayInput, c: GoDayConfig): GoDayFactor | null {
   if (!isNum(i.forecastSnowIn)) return null;
   const s = Math.max(0, i.forecastSnowIn);
-  const value = clamp01(s / GO_DAY_TUNING.snowingDayIn);
+  const value = clamp01(s / c.tuning.snowingDayIn);
   const text =
     s >= 0.5
       ? `${inches(s)} of snow forecast during the day`
@@ -251,13 +304,13 @@ function snowFallingFactor(i: GoDayInput): GoDayFactor | null {
   return {
     key: "snowFalling",
     value,
-    weight: GO_DAY_WEIGHTS.snowFalling,
+    weight: c.weights.snowFalling,
     text,
   };
 }
 
-function temperatureFactor(i: GoDayInput): GoDayFactor | null {
-  const t = GO_DAY_TUNING;
+function temperatureFactor(i: GoDayInput, c: GoDayConfig): GoDayFactor | null {
+  const t = c.tuning;
   const hi = isNum(i.forecastHiF) ? i.forecastHiF : null;
   const lo = isNum(i.forecastLoF) ? i.forecastLoF : null;
   if (hi == null && lo == null) return null;
@@ -282,14 +335,14 @@ function temperatureFactor(i: GoDayInput): GoDayFactor | null {
   return {
     key: "temperature",
     value,
-    weight: GO_DAY_WEIGHTS.temperature,
+    weight: c.weights.temperature,
     text,
   };
 }
 
-function windFactor(i: GoDayInput): GoDayFactor | null {
+function windFactor(i: GoDayInput, c: GoDayConfig): GoDayFactor | null {
   if (!isNum(i.windMaxMph)) return null;
-  const t = GO_DAY_TUNING;
+  const t = c.tuning;
   const w = i.windMaxMph;
   const value = clamp01((t.maxWindMph - w) / (t.maxWindMph - t.calmWindMph));
   const text =
@@ -298,23 +351,23 @@ function windFactor(i: GoDayInput): GoDayFactor | null {
       : w < t.windHoldMph
         ? `Breezy, up to ${Math.round(w)} mph`
         : `Windy, up to ${Math.round(w)} mph`;
-  return { key: "wind", value, weight: GO_DAY_WEIGHTS.wind, text };
+  return { key: "wind", value, weight: c.weights.wind, text };
 }
 
-function surfaceFactor(i: GoDayInput): GoDayFactor | null {
+function surfaceFactor(i: GoDayInput, c: GoDayConfig): GoDayFactor | null {
   if (i.kind !== "today") return null;
   const q = surfaceQuality(i.surface);
   if (q == null) return null;
   return {
     key: "surface",
     value: q,
-    weight: GO_DAY_WEIGHTS.surface,
+    weight: c.weights.surface,
     text: `Surface: ${i.surface!.trim()}`,
   };
 }
 
-function penaltiesFor(i: GoDayInput): GoDayPenalty[] {
-  const t = GO_DAY_TUNING;
+function penaltiesFor(i: GoDayInput, c: GoDayConfig): GoDayPenalty[] {
+  const t = c.tuning;
   const out: GoDayPenalty[] = [];
   if (isNum(i.weatherCode) && FREEZING_RAIN_CODES.has(i.weatherCode)) {
     out.push({
@@ -351,28 +404,41 @@ export function goDayLabel(score: number): GoDayLabel {
  * penalties (rain, wind hold). If the resort reports nothing open, the day
  * scores 0 and is labelled "Closed".
  */
-export function goDayScore(input: GoDayInput): GoDayScore | null {
-  // Order breaks ties between reasons: snow is the more useful thing to say.
-  const factors = [
-    freshSnowFactor(input),
-    terrainFactor(input),
-    snowFallingFactor(input),
-    temperatureFactor(input),
-    windFactor(input),
-    surfaceFactor(input),
+export function goDayScore(
+  input: GoDayInput,
+  config: GoDayConfig = GO_DAY_DEFAULTS,
+): GoDayScore | null {
+  const c = config;
+  const others = [
+    terrainFactor(input, c),
+    snowFallingFactor(input, c),
+    temperatureFactor(input, c),
+    windFactor(input, c),
+    surfaceFactor(input, c),
   ].filter((f): f is GoDayFactor => f != null);
+  // A missing snow report only counts against a day that has other data.
+  const snow =
+    others.length > 0 || isNum(input.newSnow24hIn) || isNum(input.newSnow7dIn)
+      ? freshSnowFactor(input, c)
+      : null;
+  // Order breaks ties between reasons: snow is the more useful thing to say.
+  // Factors with no weight can't move the score, so they're left out.
+  const factors = (snow ? [snow, ...others] : others).filter(
+    (f) => f.weight > 0,
+  );
   if (factors.length === 0) return null;
 
-  const totalWeight = Object.values(GO_DAY_WEIGHTS).reduce((a, b) => a + b, 0);
+  const totalWeight = Object.values(c.weights).reduce((a, b) => a + b, 0);
   const usedWeight = factors.reduce((a, f) => a + f.weight, 0);
-  const lowData = usedWeight / totalWeight < GO_DAY_TUNING.minWeightShare;
+  const lowData = usedWeight / totalWeight < c.tuning.minWeightShare;
   const confidence = input.kind === "future" || lowData ? "low" : "high";
 
   const closed =
     (isNum(input.liftsOpen) &&
       isNum(input.liftsTotal) &&
       input.liftsTotal > 0 &&
-      input.liftsOpen === 0) ||
+      input.liftsOpen === 0 &&
+      !liftsAfterHours(input)) ||
     (isNum(input.trailsOpen) &&
       isNum(input.trailsTotal) &&
       input.trailsTotal > 0 &&
@@ -388,7 +454,7 @@ export function goDayScore(input: GoDayInput): GoDayScore | null {
     };
   }
 
-  const penalties = penaltiesFor(input);
+  const penalties = penaltiesFor(input, c);
   const average =
     factors.reduce((a, f) => a + f.weight * f.value, 0) / usedWeight;
   const multiplier = penalties.reduce((a, p) => a * p.multiplier, 1);
@@ -471,6 +537,7 @@ export function goDayWeek(
   current: GoDayCurrent | null,
   forecast: readonly GoDayForecastDay[],
   today: string,
+  config: GoDayConfig = GO_DAY_DEFAULTS,
 ): GoDayDay[] {
   const days: GoDayForecastDay[] = [...forecast]
     .filter((d) => d.date >= today)
@@ -517,6 +584,6 @@ export function goDayWeek(
     const snow = isNum(d.snowfallIn) ? Math.max(0, d.snowfallIn) : null;
     prevSnow = snow;
     snowSinceToday += snow ?? 0;
-    return { date: d.date, score: goDayScore(input) };
+    return { date: d.date, score: goDayScore(input, config) };
   });
 }

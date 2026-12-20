@@ -1,5 +1,6 @@
 import { adapters } from "@ski/core";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ConfirmButton } from "@/components/admin/confirm-button";
@@ -91,7 +92,14 @@ async function Admin() {
 
   return (
     <div className="space-y-12">
-      <h1 className="text-2xl font-semibold">Admin</h1>
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold">Admin</h1>
+        <p className="text-sm">
+          <Link href="/admin/go-score" className="underline underline-offset-2">
+            Go-day score simulator
+          </Link>
+        </p>
+      </div>
 
       <section className="space-y-4" aria-labelledby="mountains-heading">
         <h2 id="mountains-heading" className="text-xl font-semibold">
