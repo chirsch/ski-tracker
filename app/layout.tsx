@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -49,6 +50,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
           {children}
         </main>
+        {/* Vercel Web Analytics: page views only, no cookies. Suspense because it reads search params. */}
+        <Suspense>
+          <Analytics />
+        </Suspense>
       </body>
     </html>
   );
