@@ -2,7 +2,9 @@
 // detail page's 7-day row score today from exactly the same numbers.
 
 import {
+  crowdWeek,
   goDayWeek,
+  type CrowdDay,
   type GoDayCurrent,
   type GoDayDay,
   type GoDayForecastDay,
@@ -68,4 +70,19 @@ export function goDayDays(
   today: string,
 ): GoDayDay[] {
   return goDayWeek(current, forecast.map(goDayForecastDay), today);
+}
+
+/** Crowd estimates for the same days, with today's live average wait if any. */
+export function crowdDays(
+  current: GoDayCurrent | null,
+  forecast: readonly GoDayForecastCells[],
+  today: string,
+  liveWaitMinutes: number | null,
+): CrowdDay[] {
+  return crowdWeek(
+    current,
+    forecast.map(goDayForecastDay),
+    today,
+    liveWaitMinutes,
+  );
 }

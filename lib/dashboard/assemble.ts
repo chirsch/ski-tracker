@@ -1,5 +1,11 @@
-import { netOpenChange, trailBreakdown, type NetOpenChange } from "@ski/core";
+import {
+  crowdWeek,
+  netOpenChange,
+  trailBreakdown,
+  type NetOpenChange,
+} from "@ski/core";
 import { goDayCurrent, goDayDays } from "@/lib/go-day";
+import { currentWaits, type LiftWaitObservation } from "@/lib/lift-waits";
 import { addDays, localDate } from "./format";
 import { freshness, type MountainHealthRow } from "./freshness";
 import type {
@@ -31,6 +37,8 @@ export interface DashboardRows {
   baselines?: BaselineRow[];
   /** ski.mountain_health rows; optional (the badge is left out without them). */
   health?: MountainHealthRow[];
+  /** Recent ski.lift_waits rows; optional (crowds are estimated without them). */
+  liftWaits?: (LiftWaitObservation & { mountain_id: number })[];
 }
 
 function groupBy<T>(
@@ -172,6 +180,7 @@ export function assembleDashboard(
     (rows.baselines ?? []).map((b) => [b.mountain_id, b]),
   );
   const health = new Map((rows.health ?? []).map((h) => [h.mountain_id, h]));
+  const waits = groupBy(rows.liftWaits ?? [], (r) => r.mountain_id);
 
   return rows.conditions.map((c) => {
     const today = localDate(now, c.timezone);
@@ -205,6 +214,13 @@ export function assembleDashboard(
       forecast,
       cheapestTicket: cheapestTicket(tickets.get(c.mountain_id), today),
       goDay: todayScore(c, forecast, today),
+      crowd:
+        crowdWeek(
+          goDayCurrent(c),
+          forecast,
+          today,
+          currentWaits(waits.get(c.mountain_id) ?? [], now)?.average ?? null,
+        ).find((d) => d.date === today)?.crowd ?? null,
       sinceYesterday: sinceYesterday(c, baselines.get(c.mountain_id)),
       freshness: freshness(health.get(c.mountain_id), c.timezone, now),
     };

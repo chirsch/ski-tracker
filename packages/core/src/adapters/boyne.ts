@@ -14,6 +14,7 @@
 //   currentConditions.resortLocations        snow numbers per location
 //   facilities.areas.area[]                  { name, lifts.lift[], trails.trail[] }
 import { parseHtml } from "../dom.ts";
+import { waitMinutes } from "./numbers.ts";
 import {
   DIFFICULTY_LABELS,
   dedupeTrails,
@@ -49,6 +50,8 @@ interface BoyneLift {
   type?: string | null;
   openTime?: string | null;
   closeTime?: string | null;
+  /** Live lift-line wait for skiers; null when not published. */
+  skierWaitTime?: number | string | null;
 }
 
 interface BoyneTrail {
@@ -158,6 +161,7 @@ function parseLifts(areas: BoyneArea[]): LiftReport[] {
         status: liftStatus(l.status),
         hours:
           l.openTime && l.closeTime ? `${l.openTime} - ${l.closeTime}` : null,
+        waitMinutes: waitMinutes(l.skierWaitTime),
       });
     }
   }

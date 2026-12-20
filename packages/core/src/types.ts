@@ -14,6 +14,12 @@ export interface LiftReport {
   status: LiftStatus | null;
   /** Operating hours as shown, e.g. "09:00 AM - 04:00 PM". */
   hours: string | null;
+  /**
+   * Live lift-line wait in minutes, where the site publishes one (Vail's
+   * terrain feed, Boyne's report). Left out or null elsewhere. Not part of the
+   * snapshot: it changes every fetch, so ingest stores it in `ski.lift_waits`.
+   */
+  waitMinutes?: number | null;
 }
 
 export interface TrailReport {

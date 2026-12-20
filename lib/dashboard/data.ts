@@ -3,6 +3,10 @@ import { startOfLocalDay } from "@ski/core";
 import { loadFollowedIds } from "@/lib/follows/data";
 import { loadMountainGroups } from "@/lib/groups/data";
 import { createClient } from "@/lib/supabase/server";
+import {
+  LIVE_WAIT_WINDOW_MS,
+  type LiftWaitObservation,
+} from "@/lib/lift-waits";
 import { assembleDashboard, FORECAST_DAYS, TICKET_PRODUCT } from "./assemble";
 import { addDays, localDate } from "./format";
 import type { MountainGroup } from "./filter";
@@ -70,7 +74,7 @@ export async function loadDashboard(): Promise<DashboardResult> {
   // them to each mountain's own local "today".
   const utcToday = now.toISOString().slice(0, 10);
 
-  const [weather, forecasts, trails, baselines, health, ...tickets] =
+  const [weather, forecasts, trails, baselines, health, liftWaits, ...tickets] =
     await Promise.all([
       ski
         .from("weather_observations")
@@ -141,6 +145,15 @@ export async function loadDashboard(): Promise<DashboardResult> {
         .from("mountain_health")
         .select("mountain_id, last_success_at, open_incidents")
         .in("mountain_id", ids),
+      // The last run or two of live lift waits: a few hundred rows at most.
+      ski
+        .from("lift_waits")
+        .select("mountain_id, lift_name, wait_minutes, observed_at")
+        .in("mountain_id", ids)
+        .gte(
+          "observed_at",
+          new Date(now.getTime() - LIVE_WAIT_WINDOW_MS).toISOString(),
+        ),
       // One small query per mountain: the cheapest row only, instead of every
       // observation of every date.
       ...rows.map((r) => {
@@ -191,6 +204,10 @@ export async function loadDashboard(): Promise<DashboardResult> {
         ),
         tickets: tickets.flatMap((t) => rowsOf<TicketRow>("ticket_prices", t)),
         health: rowsOf<MountainHealthRow>("mountain_health", health),
+        liftWaits: rowsOf<LiftWaitObservation & { mountain_id: number }>(
+          "lift_waits",
+          liftWaits,
+        ),
         baselines: baselines.flatMap((b) =>
           rowsOf<BaselineRow>("condition_snapshots", b),
         ),

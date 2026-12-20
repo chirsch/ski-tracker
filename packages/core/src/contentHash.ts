@@ -22,7 +22,15 @@ export const VOLATILE_FIELDS = [
 export function contentHash(report: ConditionsReport): string {
   const copy: Record<string, unknown> = { ...report };
   for (const k of VOLATILE_FIELDS) delete copy[k];
-  copy.lifts = [...report.lifts].sort((a, b) => a.name.localeCompare(b.name));
+  // Wait times change every fetch and are stored outside the snapshot, so
+  // they don't count as a change. Dropping the key keeps old hashes valid.
+  copy.lifts = report.lifts
+    .map((lift) => {
+      const rest: Partial<typeof lift> = { ...lift };
+      delete rest.waitMinutes;
+      return rest;
+    })
+    .sort((a, b) => a.name!.localeCompare(b.name!));
   copy.trails = [...report.trails].sort(
     (a, b) =>
       (a.area ?? "").localeCompare(b.area ?? "") ||

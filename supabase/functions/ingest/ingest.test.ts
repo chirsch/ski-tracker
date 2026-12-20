@@ -7,6 +7,8 @@ import {
   dryRun,
   fetchConditions,
   ingestAll,
+  ingestMountain,
+  liftWaitRows,
   ingestPushed,
   pruneRaw,
   rawObjectPath,
@@ -61,6 +63,7 @@ function memoryStore() {
   const weather: (WeatherObservationRow & { mountain_id: number })[] = [];
   const forecasts: (ForecastRow & { mountain_id: number })[] = [];
   const raw = new Map<string, { html: string; createdAt: string }>();
+  const liftWaits: { mountain_id: number; observed_at: string; lift_name: string; wait_minutes: number }[] = [];
   const alerts: (WeatherAlertRow & { mountain_id: number; fetched_at: string; cleared_at: string | null })[] = [];
   let now = "2026-11-29T14:07:00.000Z";
 
@@ -95,6 +98,9 @@ function memoryStore() {
       snapshots.push({ id, mountain_id, run_id, report });
       return id;
     },
+    async insertLiftWaits(mountain_id, rows) {
+      liftWaits.push(...rows.map((r) => ({ ...r, mountain_id })));
+    },
     async insertWeather(mountain_id, obs, fc) {
       // Mirrors the unique keys + ignoreDuplicates upsert.
       for (const o of obs)
@@ -125,7 +131,7 @@ function memoryStore() {
       for (const p of paths) raw.delete(p);
     },
   };
-  return { store, runs, snapshots, weather, forecasts, raw, alerts, setNow: (t: string) => (now = t) };
+  return { store, runs, snapshots, weather, forecasts, raw, alerts, liftWaits, setNow: (t: string) => (now = t) };
 }
 
 function fakeFetch(overrides: Record<string, () => Response | Promise<Response>> = {}) {
@@ -474,6 +480,23 @@ describe("helpers", () => {
   });
 });
 
+describe("liftWaitRows", () => {
+  it("keeps only open lifts with a published wait", () => {
+    const lift = { type: null, hours: null };
+    const report = {
+      lifts: [
+        { ...lift, name: "A", status: "open", waitMinutes: 4 },
+        { ...lift, name: "B", status: "open", waitMinutes: null },
+        { ...lift, name: "C", status: "closed", waitMinutes: 0 },
+        { ...lift, name: "D", status: "open" },
+      ],
+    } as unknown as ConditionsReport;
+    expect(liftWaitRows(report, "2026-12-21T16:05:00.000Z")).toEqual([
+      { observed_at: "2026-12-21T16:05:00.000Z", lift_name: "A", wait_minutes: 4 },
+    ]);
+  });
+});
+
 describe("mountains with more than one page (Vail)", () => {
   const terrain = "https://www.stowe.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx";
   const snow = "https://www.stowe.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx";
@@ -505,6 +528,26 @@ describe("mountains with more than one page (Vail)", () => {
     expect(calls).toHaveLength(1);
     const res = await dryRun(fetch, stowe);
     expect(res.error).toMatch(/^HTTP 503 from https:\/\/www\.stowe\.com\/.*terrain-and-lift-status/);
+  });
+
+  it("stores open lifts' waits on every run, even when the report is unchanged", async () => {
+    // Give every lift a 6-minute wait; the fixture's open lifts keep theirs.
+    const busy = fx("vail/stowe-terrain-20261129.html").replaceAll(
+      /"WaitTimeInMinutes":(null|0)/g,
+      '"WaitTimeInMinutes":6',
+    );
+    const { fetch } = fakeFetch({ ...pages, [terrain]: () => new Response(busy) });
+    const mem = memoryStore();
+    const first = await ingestMountain({ store: mem.store, fetch }, stowe, { weather: false });
+    expect(first.status).toBe("ok");
+    const open = mem.snapshots[0]!.report.lifts.filter((l) => l.status === "open").length;
+    expect(open).toBeGreaterThan(0);
+    expect(mem.liftWaits).toHaveLength(open);
+    expect(mem.liftWaits.every((w) => w.wait_minutes === 6 && w.mountain_id === 9)).toBe(true);
+
+    const second = await ingestMountain({ store: mem.store, fetch }, stowe, { weather: false });
+    expect(second.status).toBe("unchanged");
+    expect(mem.liftWaits).toHaveLength(open * 2);
   });
 
   it("a single-page mountain is unchanged", async () => {

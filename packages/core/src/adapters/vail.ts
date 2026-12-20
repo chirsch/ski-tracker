@@ -9,6 +9,7 @@
 // string (the terrain page first). Either one alone still parses; the report
 // just has nulls for the other page's fields. See docs/more-mountains.md.
 import { parseLocalDateTime } from "../time.ts";
+import { waitMinutes } from "./numbers.ts";
 import { dedupeTrails } from "../trails.ts";
 import type {
   AdapterOptions,
@@ -25,6 +26,8 @@ interface VailLift {
   Type?: string | null;
   OpenTime?: string | null;
   CloseTime?: string | null;
+  /** Live lift-line wait; null when the resort isn't publishing one. */
+  WaitTimeInMinutes?: number | null;
 }
 
 interface VailTrail {
@@ -114,6 +117,7 @@ function parseLifts(feed: VailFeed): LiftReport[] {
       status: liftStatus(l.Status),
       hours:
         l.OpenTime && l.CloseTime ? `${l.OpenTime} - ${l.CloseTime}` : null,
+      waitMinutes: waitMinutes(l.WaitTimeInMinutes),
     }));
 }
 

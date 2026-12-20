@@ -1,4 +1,5 @@
 import type {
+  CrowdEstimate,
   GoDayScore,
   NetOpenChange,
   SkiDatabase,
@@ -92,6 +93,11 @@ export interface DashboardMountain {
   cheapestTicket: CheapestTicket | null;
   /** Today's go-day score; null without any data to score. */
   goDay: GoDayScore | null;
+  /**
+   * Today's crowd: from live lift waits where the resort publishes them, else
+   * estimated from the calendar and conditions. Null with no terrain open.
+   */
+  crowd: CrowdEstimate | null;
   /**
    * Change in open lifts and trails since the end of yesterday; null when
    * there is no report from before today to compare with.

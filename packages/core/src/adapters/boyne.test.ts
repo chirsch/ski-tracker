@@ -36,6 +36,7 @@ describe("parseBoyneConditions: Sugarloaf", () => {
       type: "Magic Carpet",
       status: "closed",
       hours: null,
+      waitMinutes: null,
     });
     expect(r.trails.find((t) => t.name === "Gin Pole")).toEqual({
       name: "Gin Pole",
@@ -52,6 +53,14 @@ describe("parseBoyneConditions: Sugarloaf", () => {
 
 describe("parseBoyneConditions: Loon", () => {
   const r = parseBoyneConditions(loon);
+
+  it("reads skierWaitTime as the lift's wait", () => {
+    expect(r.lifts.every((l) => l.waitMinutes === null)).toBe(true);
+    const busy = loon.replace('"skierWaitTime":null', '"skierWaitTime":8');
+    expect(
+      parseBoyneConditions(busy).lifts.filter((l) => l.waitMinutes === 8),
+    ).toHaveLength(1);
+  });
 
   it("leaves out Nordic and uphill routes", () => {
     expect([r.trailsOpen, r.trailsTotal]).toEqual([0, 73]);
