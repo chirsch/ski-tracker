@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import type { CrowdEstimate } from "@ski/core";
 import { CrowdBadge, CrowdWeek, crowdSummary } from "./crowd";
 import { LiftTable } from "./mountain/terrain-tables";
 
@@ -15,18 +16,18 @@ const text = (html: string) =>
 
 describe("CrowdBadge", () => {
   it("names the band and says whether it is live", () => {
-    const live = {
+    const live: CrowdEstimate = {
       label: "Busy",
       level: 0.5,
       basis: "live",
       reasons: ["Lift lines average 9 min right now"],
-    } as const;
+    };
     expect(crowdSummary(live)).toBe(
       "Crowds: busy (live lift waits). Lift lines average 9 min right now.",
     );
     const html = renderToStaticMarkup(<CrowdBadge c={live} />);
     expect(html).not.toContain("outline-dashed");
-    const guess = { ...live, basis: "estimate" } as const;
+    const guess: CrowdEstimate = { ...live, basis: "estimate" };
     expect(renderToStaticMarkup(<CrowdBadge c={guess} />)).toContain(
       "outline-dashed",
     );
