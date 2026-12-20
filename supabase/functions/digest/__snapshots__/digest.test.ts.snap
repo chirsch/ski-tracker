@@ -1,0 +1,26 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`digestEmail > matches the snapshot > html 1`] = `"<div style="font-family:system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5;max-width:560px"><p style="margin:0 0 16px">Your mountains this morning, Sun Dec 20.</p><div style="margin:0 0 16px;padding:12px 14px;border:1px solid #ddd;border-radius:8px"><div style="font-weight:600;font-size:16px"><a href="https://ski.example.com/m/whiteface" style="color:inherit">Whiteface · Great 77</a></div><div>6&quot; new in 24h · 74/88 trails · 9/11 lifts · base 18–30&quot; · Packed Powder (report 6:40 AM)</div><div>Today: 24° / 12°F, 2&quot; snow, wind 35 mph</div><div>Next 3 days: 8&quot; forecast</div><div>⚠ Winter Storm Warning</div></div><div style="margin:0 0 16px;padding:12px 14px;border:1px solid #ddd;border-radius:8px"><div style="font-weight:600;font-size:16px"><a href="https://ski.example.com/m/gore" style="color:inherit">Gore · Fair 41</a></div><div>20/110 trails · 3/14 lifts · base 12&quot; · Machine Groomed (report Sat Dec 19)</div><div>Today: 30° / 18°F, wind 10 mph</div></div><p>Skiing today? <a href="https://ski.example.com/season">Log your day</a> so next season has something to compare with.</p><p style="color:#666;font-size:13px"><a href="https://ski.example.com/alerts#digest">Change the digest</a> · <a href="https://ski.example.com/unsubscribe/digest?token=11111111-2222-3333-4444-555555555555">Stop these emails</a></p></div>"`;
+
+exports[`digestEmail > matches the snapshot > subject 1`] = `"Sun Dec 20: Whiteface Great 77, Gore Fair 41"`;
+
+exports[`digestEmail > matches the snapshot > text 1`] = `
+"Your mountains this morning, Sun Dec 20.
+
+Whiteface · Great 77
+6" new in 24h · 74/88 trails · 9/11 lifts · base 18–30" · Packed Powder (report 6:40 AM)
+Today: 24° / 12°F, 2" snow, wind 35 mph
+Next 3 days: 8" forecast
+⚠ Winter Storm Warning
+https://ski.example.com/m/whiteface
+
+Gore · Fair 41
+20/110 trails · 3/14 lifts · base 12" · Machine Groomed (report Sat Dec 19)
+Today: 30° / 18°F, wind 10 mph
+https://ski.example.com/m/gore
+
+Skiing today? Log your day so next season has something to compare with. https://ski.example.com/season
+
+Change the digest: https://ski.example.com/alerts#digest
+Stop these emails: https://ski.example.com/unsubscribe/digest?token=11111111-2222-3333-4444-555555555555"
+`;
